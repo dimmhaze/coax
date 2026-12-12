@@ -184,6 +184,15 @@ object QueueTimeline {
         }
     }
 
+    fun upcomingUserQueueIndices(tiers: List<QueueTier>, currentIndex: Int): List<Int> =
+        ((currentIndex + 1).coerceAtLeast(0) until tiers.size).filter { tiers[it] == QueueTier.USER_QUEUE }
+
+    fun playedUserQueueIndices(tiers: List<QueueTier>, currentIndex: Int): List<Int> {
+        if (currentIndex !in tiers.indices || currentIndex == 0) return emptyList()
+        if (tiers[currentIndex] != QueueTier.CONTEXT) return emptyList()
+        return (0 until currentIndex).filter { tiers[it] == QueueTier.USER_QUEUE }
+    }
+
     fun shuffledStartingOrder(songs: List<Song>, startIndex: Int): List<Song> {
         if (songs.isEmpty()) return songs
         val at = startIndex.coerceIn(songs.indices)
@@ -193,6 +202,19 @@ object QueueTimeline {
             rest.filter { it.queueTier == QueueTier.CONTEXT }.shuffled() +
             rest.filter { it.queueTier == QueueTier.AUTOPLAY }.shuffled()
     }
+
+    fun shuffledUpcomingOrder(upcoming: List<QueueTier>): List<Int> {
+        val user = upcoming.indices.filter { upcoming[it] == QueueTier.USER_QUEUE }
+        val context = upcoming.indices.filter { upcoming[it] == QueueTier.CONTEXT }
+        val autoplay = upcoming.indices.filter { upcoming[it] == QueueTier.AUTOPLAY }
+        return user + avoidIdentityShuffle(context, context.shuffled()) +
+            avoidIdentityShuffle(autoplay, autoplay.shuffled())
+    }
+
+    fun sectionedOrder(restored: List<Int>, upcoming: List<QueueTier>): List<Int> =
+        restored.filter { upcoming[it] == QueueTier.USER_QUEUE } +
+            restored.filter { upcoming[it] == QueueTier.CONTEXT } +
+            restored.filter { upcoming[it] == QueueTier.AUTOPLAY }
 
     fun avoidIdentityShuffle(original: List<Int>, shuffled: List<Int>): List<Int> {
         if (original.size <= 1 || shuffled != original) return shuffled

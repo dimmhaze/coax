@@ -16,6 +16,15 @@ object TtmlLyrics {
     fun parse(ttml: String): List<LyricLine> = runCatching {
         val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = false
+            // Lyrics arrive from a third-party host; refuse to resolve
+            // anything the document asks us to go and fetch.
+            //
+            // Every one of these is optional, and asking a parser for a feature
+            // it does not have is an exception rather than a no — Android's
+            // Expat-backed factory rejects the Apache name outright, which
+            // aborted the whole parse and left every Apple source on the device
+            // returning nothing at all. So each is attempted on its own, and
+            // the hardening is whatever the parser in hand will agree to.
             harden("http://apache.org/xml/features/disallow-doctype-decl")
             harden("http://xml.org/sax/features/external-general-entities", false)
             harden("http://xml.org/sax/features/external-parameter-entities", false)

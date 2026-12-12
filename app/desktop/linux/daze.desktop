@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Daze
+GenericName=Music Player
+Comment=A music player for YouTube Music
+Exec=Daze
+Icon=daze
+Categories=AudioVideo;Audio;Player;
+Terminal=false
+StartupWMClass=app-daze-night-desktop-MainKt

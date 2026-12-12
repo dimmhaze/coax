@@ -124,6 +124,18 @@ object DazeIcons {
         }.build()
     }
 
+    /**
+     * The phone tab bar's Explore, Library and Search glyphs: solid-weight
+     * iOS shapes rather than this file's stroked family, taken from the
+     * outlines of Flutter's cupertino_icons font (MIT) — square_grid_2x2
+     * with its four counters dropped so the squares fill solid,
+     * square_stack_fill and search.
+     *
+     * Each is the glyph laid out the way the font sets it: the 512-unit em
+     * box is the viewport, the baseline sits at the font's ascent share of
+     * it, and the advance is centred. So they keep the font's own optical
+     * size and weight against one another at any icon size.
+     */
     val TabExplore: ImageVector by lazy {
         fontGlyph(
             "bc_tab_explore",

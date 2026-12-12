@@ -204,6 +204,7 @@ private const val QUEUE_CARRY_FRACTION = 0.3f
 private const val QUEUE_FLICK_VELOCITY = 450f
 private val DISMISS_STRIP_HEIGHT = 32.dp
 private val ART_BOX_TOP_PAD = 8.dp
+private val VERSION_PILL_ART_INSET = 12.dp
 private const val HERO_FADE_FRACTION = 0.42f
 private const val SUBVIEW_STATUS_SCRIM_MIN_ALPHA = 0.40f
 

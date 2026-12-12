@@ -22,7 +22,18 @@ jobs:
           :mobile:assembleDevDebug :tv:assembleDevDebug
           :sharedAndroid:testDebugUnitTest :tv:testDevDebugUnitTest
           :shared:jvmTest :sharedUi:jvmTest
-          :desktop:compileKotlin
+
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and test
+        run: core/gradlew :app:desktop:test
 
   relay:
     runs-on: ubuntu-latest
@@ -37,11 +48,25 @@ jobs:
       - run: npm ci
       - run: npm run check
 
+  # Installers are built on the system they target; each runner bundles its own Java runtime.
   desktop-package:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest, macos-13]
+        include:
+          - os: windows-latest
+            name: Windows-x64
+            tasks: :app:desktop:packageReleaseExe :app:desktop:packageReleaseMsi
+          - os: macos-latest
+            name: macOS-arm64
+            tasks: :app:desktop:packageReleaseDmg
+          - os: macos-13
+            name: macOS-x64
+            tasks: :app:desktop:packageReleaseDmg
+          - os: ubuntu-latest
+            name: Linux-x64
+            tasks: :app:desktop:packageReleaseDeb :app:desktop:packageReleaseRpm :app:desktop:createReleaseDistributable
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -50,9 +75,24 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: core/gradlew :desktop:packageDistributionForCurrentOS
+      - name: Package
         shell: bash
+        run: core/gradlew ${{ matrix.tasks }}
+      - name: AppImage
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          app/desktop/linux/appimage.sh app/desktop/build/compose/binaries/main-release/app/Daze dist/Daze-${{ matrix.name }}.AppImage ./appimagetool
+      - name: Name artifacts
+        shell: bash
+        run: |
+          mkdir -p dist
+          for f in app/desktop/build/compose/binaries/main-release/*/*.{exe,msi,dmg,deb,rpm}; do
+            [ -f "$f" ] && cp "$f" "dist/Daze-${{ matrix.name }}.${f##*.}"
+          done
+          ls dist
       - uses: actions/upload-artifact@v4
         with:
-          name: daze-desktop-${{ matrix.os }}
-          path: app/shared/desktop/build/compose/binaries/main/*/*
+          name: Daze-${{ matrix.name }}
+          path: dist/*

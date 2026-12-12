@@ -8,6 +8,15 @@ Daze is a fork of BitChord.
   License:     GNU General Public License v3.0 (the root LICENSE file)
   Contributors (GitHub): kushagrasinghx, Galaxyyss, MaverickRox, AbhiDevkota, KabirSinghBhatia, claude, Rudraksh88, HeyTurcios, ArekatlaNishanthchowdary, itsmeadarsh2008, penetratorcwl, justcontributor, Kaaaaii, ciaranwhiteside, aaditya079, hongducdev, kmmiio99o, AbhiTheModder, byburak3525, cengo12, omprakashparida, tadikwa, samlehoy, uveshm003, apricotbucket28, nitinbhat972, santhoshg-io, kavinned, rairulyle, heydarihesam390-lab, avishekrezal, AngelCas04, CHEYCKIT, tmyt105, Mra1k3r0, hawk200545, hasanbkaylan, chaudharyjatin115, andriepu, rishabhnjadhav, Eful97, aryasarukkai, AniXDex, Paritosh2681, impin2rex, prakhar3030s, pranavsh1408, SHUBH-snippet, Sourabhnamdev9981, mmw1984, datingesp-hash, github-actions[bot], nishilchavda, nxfu, peledson11, saliltimalsina, shteeeb, yxyydev, Om-anand-0, nimalanrao, Nishad-Amit, Mickael81, MaximeLeBesnerais, jhojhocraazy, InfantAjith96, Hitomatito, hermes-agent-galaxyyss[bot], Elitenotavailable, BernoldM, bazilbycom, airmaxx, Aimar-18
 
+The Daze desktop app (app/desktop) is based on Vyon.
+
+  Project:     Vyon (desktop)
+  Creator:     bxane
+  License:     GNU General Public License v3.0
+  Desktop-only libraries it bundles (FFmpeg via JavaCPP, OpenJFX, ONNX Runtime,
+  GraalJS, dbus-java, JNA, sqlite-jdbc, ZXing) are listed in the app under
+  Settings > About > Licenses.
+
 Daze remains licensed under the GPL-3.0. Upstream copyright notices in source
 files are kept as they are.
 

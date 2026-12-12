@@ -169,6 +169,11 @@ private fun isRtl(text: String): Boolean {
     return rtlCount > ltrCount
 }
 
+private fun textDirectionFor(text: String): androidx.compose.ui.text.style.TextDirection {
+    return if (isRtl(text)) androidx.compose.ui.text.style.TextDirection.Rtl
+    else androidx.compose.ui.text.style.TextDirection.Ltr
+}
+
 private fun usesArabicScript(text: String): Boolean = text.any { ch ->
     val code = ch.code
     code in 0x0600..0x06FF || code in 0x0750..0x077F ||

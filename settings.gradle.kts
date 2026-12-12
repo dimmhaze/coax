@@ -20,8 +20,8 @@ include(":shared")
 project(":shared").projectDir = file("app/shared")
 include(":sharedUi")
 project(":sharedUi").projectDir = file("app/shared/ui")
-include(":desktop")
-project(":desktop").projectDir = file("app/shared/desktop")
+// One desktop app for Windows, macOS and Linux; per-system parts live in app/desktop/{windows,macos,linux}.
+include(":app:desktop")
 
 val androidSdk: String? = file("local.properties")
     .takeIf { it.isFile }
