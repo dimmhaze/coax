@@ -488,17 +488,6 @@ suspend fun browse(browseId: String, params: String? = null, language: String? =
     private fun JsonObject.trackingUrl(key: String): String? =
         this[key]?.jsonObject?.get("baseUrl")?.jsonPrimitive?.content
 
-    /**
-     * The "playback started" ping real YouTube Music clients send once a track
-     * becomes audible. This is what creates the history entry the home feed
-     * feeds off. [cpn] is the client-playback-nonce identifying this one play:
-     * it must be the same value used for every [pingWatchtime] that follows.
-     *
-     * No `el` here. The base URL already carries `el=detailpage` — Google puts
-     * it there — and a repeated query parameter is not a stronger statement of
-     * the same thing, it is an ambiguous request whose resolution is Google's
-     * to decide.
-     */
     suspend fun pingPlayback(baseUrl: String, cpn: String) = pingStats(baseUrl, cpn) {}
 
     suspend fun pingWatchtime(baseUrl: String, cpn: String, seconds: Long, final: Boolean = false) =
@@ -712,7 +701,6 @@ class NotSignedInException : IllegalStateException("Sign in to YouTube Music to 
         }
     }
 
-    /** A fresh client-playback-nonce, identifying one play of one track. */
     fun newCpn(): String = (1..16).map { CPN_ALPHABET.random() }.joinToString("")
 
     private const val CPN_ALPHABET =
@@ -826,26 +814,6 @@ private suspend fun postMusic(
         else -> null
     }
 
-    /**
-     * The API-signing secret out of a cookie header.
-     *
-     * Three names for one value, and all three have to be looked for. `SAPISID`
-     * is the one everybody documents, and it is also the one a cookie jar can
-     * be missing: on a third-party-cookie-partitioned or `__Host`-prefixed
-     * login, Google sets only the `__Secure-` forms. Any of them signs a
-     * request; the digest does not care which it came from.
-     *
-     * The cost of not looking was invisible and total. `AuthStore.isSignedIn`
-     * tests the cookie for the *substring* `SAPISID`, which `__Secure-3PAPISID`
-     * satisfies — so the app knew it was signed in, sent the cookie, and sent
-     * no `Authorization` header, which Google reads as a request from nobody.
-     * Every write and every history ping was silently anonymous for those
-     * users, while the UI showed them signed in.
-     *
-     * Order matters: the plain form first because it is what Google's own
-     * origin-scoped hash is documented against, then the third-party form, then
-     * the first-party one.
-     */
     private fun sapisidFrom(cookieHeader: String): String? {
         val jar = cookieHeader.split(';')
             .mapNotNull { entry ->

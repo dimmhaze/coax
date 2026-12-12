@@ -197,30 +197,6 @@ fun PlayerPlayPauseGlyph(
     )
 }
 
-@Composable
-internal fun Modifier.playerPlayPausePressCircle(
-    motion: PlayerPlayPauseMotion,
-    interactionSource: MutableInteractionSource,
-    tint: Color,
-    glyphSize: Dp,
-    diameter: Dp,
-): Modifier = playerPressCircle(
-    interactionSource = interactionSource,
-    trigger = motion.taps,
-    enabled = motion.visible.value,
-    reduceMotion = motion.reduceMotion.value,
-    tint = tint,
-    glyphSize = glyphSize,
-    diameter = diameter,
-    minimumHoldMs = PlayPauseMotionSpec.CircleHoldMs,
-    hasMotion = { false },
-    settled = {
-        val target = if (motion.playing.value) 1f else 0f
-        abs(motion.morph.value - target) <=
-            abs(motion.morphStart - target) * PlayPauseMotionSpec.CircleRemaining
-    },
-)
-
 private val morphContourCache =
     java.util.concurrent.ConcurrentHashMap<Pair<ImageVector, ImageVector>, List<Pair<FloatArray, FloatArray>>>()
 

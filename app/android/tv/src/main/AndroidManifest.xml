@@ -48,7 +48,7 @@
         android:required="false" />
 
     <application
-        android:name=".DazeApplication"
+        android:name="app.daze.night.DazeApplication"
         android:allowBackup="true"
         android:appCategory="audio"
         android:banner="@drawable/tv_banner"
@@ -98,10 +98,10 @@
             android:resource="@xml/automotive_app_desc" />
 
         <activity-alias
-            android:name=".MainActivity"
+            android:name="app.daze.night.MainActivity"
             android:banner="@drawable/tv_banner"
             android:exported="true"
-            android:targetActivity=".TvActivity">
+            android:targetActivity="app.daze.night.TvActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -169,7 +169,7 @@
         </activity-alias>
 
         <activity
-            android:name=".TvActivity"
+            android:name="app.daze.night.TvActivity"
             android:banner="@drawable/tv_banner"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
@@ -180,7 +180,7 @@
             android:theme="@style/Theme.Daze.Tv" />
 
         <service
-            android:name=".playback.PlaybackService"
+            android:name="app.daze.night.playback.PlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
@@ -199,7 +199,7 @@
         </receiver>
 
         <service
-            android:name=".download.DownloadService"
+            android:name="app.daze.night.download.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
@@ -209,7 +209,7 @@
             tools:node="merge" />
 
         <receiver
-            android:name=".widget.MediaWidgetSquare"
+            android:name="app.daze.night.widget.MediaWidgetSquare"
             android:exported="false"
             android:label="@string/widget_square_label">
             <intent-filter>
@@ -221,7 +221,7 @@
         </receiver>
 
         <receiver
-            android:name=".widget.MediaWidgetWide"
+            android:name="app.daze.night.widget.MediaWidgetWide"
             android:exported="false"
             android:label="@string/widget_wide_label">
             <intent-filter>
@@ -233,7 +233,7 @@
         </receiver>
 
         <receiver
-            android:name=".widget.MediaWidgetPill"
+            android:name="app.daze.night.widget.MediaWidgetPill"
             android:exported="false"
             android:label="@string/widget_pill_label">
             <intent-filter>
@@ -245,7 +245,7 @@
         </receiver>
 
         <receiver
-            android:name=".widget.MediaWidgetActions"
+            android:name="app.daze.night.widget.MediaWidgetActions"
             android:exported="false" />
 
         <provider

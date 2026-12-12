@@ -69,28 +69,16 @@ extern "C" {
 
 #define ERROR_STRING_BUFFER_LENGTH 256
 
-// Output format corresponding to AudioFormat.ENCODING_PCM_16BIT.
 static const AVSampleFormat OUTPUT_FORMAT_PCM_16BIT = AV_SAMPLE_FMT_S16;
-// Output format corresponding to AudioFormat.ENCODING_PCM_FLOAT.
 static const AVSampleFormat OUTPUT_FORMAT_PCM_FLOAT = AV_SAMPLE_FMT_FLT;
 
-// LINT.IfChange
 static const int AUDIO_DECODER_ERROR_INVALID_DATA = -1;
 static const int AUDIO_DECODER_ERROR_OTHER = -2;
-// LINT.ThenChange(../java/androidx/media3/decoder/ffmpeg/FfmpegAudioDecoder.java)
 
 static jmethodID growOutputBufferMethod;
 
-/**
- * Returns the AVCodec with the specified name, or NULL if it is not available.
- */
 const AVCodec* getCodecByName(JNIEnv* env, jstring codecName);
 
-/**
- * Allocates and opens a new AVCodecContext for the specified codec, passing the
- * provided extraData as initialization data for the decoder if it is non-NULL.
- * Returns the created context.
- */
 AVCodecContext* createContext(JNIEnv* env, const AVCodec* codec,
                               jbyteArray extraData, jboolean outputFloat,
                               jint rawSampleRate, jint rawChannelCount);
@@ -103,36 +91,18 @@ struct GrowOutputBufferCallback {
   jobject decoderOutputBuffer;
 };
 
-/**
- * Decodes the packet into the output buffer, returning the number of bytes
- * written, or a negative AUDIO_DECODER_ERROR constant value in the case of an
- * error.
- */
 int decodePacket(AVCodecContext* context, AVPacket* packet,
                  uint8_t* outputBuffer, int outputSize,
                  GrowOutputBufferCallback growBuffer);
 
-/**
- * Transforms ffmpeg AVERROR into a negative AUDIO_DECODER_ERROR constant value.
- */
 int transformError(int errorNumber);
 
-/**
- * Outputs a log message describing the avcodec error number.
- */
 void logError(const char* functionName, int errorNumber);
 
-/**
- * Converts [frame]'s samples to interleaved [outputFormat] (s16 or float) in
- * [output]. Returns false for a sample format it has no conversion for.
- */
 bool convertFrame(const AVFrame* frame, AVSampleFormat inputFormat,
                   int channelCount, AVSampleFormat outputFormat,
                   uint8_t* output);
 
-/**
- * Releases the specified context.
- */
 void releaseContext(AVCodecContext* context);
 
 jint JNI_OnLoad(JavaVM* vm, void* reserved) {
@@ -255,8 +225,6 @@ AUDIO_DECODER_FUNC(jlong, ffmpegReset, jlong jContext, jbyteArray extraData) {
   if (codecId == AV_CODEC_ID_TRUEHD) {
     jboolean outputFloat =
         (jboolean)(context->request_sample_fmt == OUTPUT_FORMAT_PCM_FLOAT);
-    // Release and recreate the context if the codec is TrueHD.
-    // TODO: Figure out why flushing doesn't work for this codec.
     releaseContext(context);
     const AVCodec* codec = avcodec_find_decoder(codecId);
     if (!codec) {
@@ -264,8 +232,8 @@ AUDIO_DECODER_FUNC(jlong, ffmpegReset, jlong jContext, jbyteArray extraData) {
       return 0L;
     }
     return (jlong)createContext(env, codec, extraData, outputFloat,
-                                /* rawSampleRate= */ -1,
-                                /* rawChannelCount= */ -1);
+ -1,
+ -1);
   }
 
   avcodec_flush_buffers(context);
@@ -329,14 +297,12 @@ int decodePacket(AVCodecContext* context, AVPacket* packet,
                  uint8_t* outputBuffer, int outputSize,
                  GrowOutputBufferCallback growBuffer) {
   int result = 0;
-  // Queue input data.
   result = avcodec_send_packet(context, packet);
   if (result) {
     logError("avcodec_send_packet", result);
     return transformError(result);
   }
 
-  // Dequeue output data until it runs out.
   int outSize = 0;
   while (true) {
     AVFrame* frame = av_frame_alloc();
@@ -354,7 +320,6 @@ int decodePacket(AVCodecContext* context, AVPacket* packet,
       return transformError(result);
     }
 
-    // Convert to the requested output format.
     AVSampleFormat sampleFormat = context->sample_fmt;
     int channelCount = context->ch_layout.nb_channels;
     int sampleCount = frame->nb_samples;
@@ -365,8 +330,6 @@ int decodePacket(AVCodecContext* context, AVPacket* packet,
           "Output buffer size (%d) too small for output data (%d), "
           "reallocating buffer.",
           outputSize, outSize + bufferOutSize);
-      // growBuffer keeps what was already written but hands back the start
-      // of the buffer, so the write position has to be re-applied.
       outputSize = outSize + bufferOutSize;
       uint8_t* grown = growBuffer(outputSize);
       if (!grown) {
@@ -438,8 +401,6 @@ bool convertFrame(const AVFrame* frame, AVSampleFormat inputFormat,
     return false;
   }
   const int samples = frame->nb_samples;
-  // Already exactly what was asked for: a straight copy, which is also what
-  // keeps a 16-bit source bit-exact on the 16-bit path.
   if (!planar && packed == outputFormat) {
     memcpy(output, frame->data[0],
            (size_t)samples * channelCount * av_get_bytes_per_sample(packed));

@@ -264,7 +264,7 @@ fun rememberMixPulse(mixBlend: () -> MixBlend?, enabled: Boolean): MixPulse {
                 val blend = pulse.blendNow()
                 val beatNanos = blend?.beatMs?.takeIf { it > 0f }?.let { it * 1_000_000.0 }
                 var phase = pulse.phase
-                if (beatNanos != null && blend != null) {
+                if (beatNanos != null) {
                     phase += dt / beatNanos
                     val target = Math.floorMod(now - blend.beatAnchorNanos, beatNanos.toLong()) / beatNanos
                     val error = ((target - phase) % 1.0 + 1.5) % 1.0 - 0.5

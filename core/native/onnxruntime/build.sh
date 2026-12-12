@@ -1,29 +1,4 @@
 #!/usr/bin/env bash
-# Builds app/android/mobile/libs/onnxruntime-android-<version>-automix.aar: the official
-# onnxruntime-android AAR with its libonnxruntime.so replaced by one built from
-# the same tag with only the operators Automix's two models use.
-#
-# Why: the published AAR's libonnxruntime.so is ~28 MB per ABI, because it
-# carries every ONNX operator plus the WebGPU, NNAPI and XNNPACK execution
-# providers. Daze runs two fixed models on the CPU provider, so almost all
-# of it is dead weight in every APK.
-#
-# What changes and what does not: the Java classes and libonnxruntime4j_jni.so
-# are the official ones, byte for byte. The JNI layer talks to the runtime only
-# through ORT's versioned C API, and this script refuses to finish unless every
-# symbol the official JNI library imports is exported by the reduced runtime.
-# Kernels that are kept are the same code; ones not listed in
-# required_operators.config are not compiled, so a model needing one fails at
-# session creation (BeatTracker/VocalTracker then retry at BASIC optimisation,
-# whose graph holds only the model's own operators).
-#
-# Changing either model means regenerating required_operators.config with
-# opconfig.py (beside this script) and rerunning this.
-#
-# Runs on Linux, e.g. WSL:
-#   wsl -d Ubuntu -- bash /mnt/d/AndroidPorjects/Daze/core/native/onnxruntime/build.sh
-# Needs: git, python3, curl, unzip, zip, cmake >= 3.28 and ninja on PATH (or
-# CMAKE / NINJA), and the Linux Android NDK r27 (ANDROID_NDK).
 set -euo pipefail
 
 ORT_VERSION=1.28.0
@@ -38,14 +13,12 @@ NDK="${ANDROID_NDK:-$WORK/android-ndk-r27}"
 CMAKE="${CMAKE:-$(command -v cmake || echo "$WORK/tools/cmake/bin/cmake")}"
 NINJA="${NINJA:-$(command -v ninja || echo "$WORK/tools/ninja")}"
 SRC="$WORK/onnxruntime"
-OUT="$REPO/app/android/mobile/libs/onnxruntime-android-$ORT_VERSION-automix.aar"
+OUT="$REPO/app/shared/android/libs/onnxruntime-android-$ORT_VERSION-automix.aar"
 JOBS="${JOBS:-$(nproc)}"
 
 export PATH="$(dirname "$NINJA"):$(dirname "$CMAKE"):$PATH"
 mkdir -p "$WORK"
 
-# ORT's operator-reduction script parses the config through flatbuffers; kept in
-# a private directory so the system Python is left alone.
 export PYTHONPATH="$WORK/pydeps${PYTHONPATH:+:$PYTHONPATH}"
 python3 -c "import flatbuffers" 2>/dev/null \
     || python3 -m pip install -q --target "$WORK/pydeps" flatbuffers
@@ -55,8 +28,6 @@ if [ ! -d "$SRC/.git" ]; then
 fi
 [ "$(git -C "$SRC" rev-parse HEAD)" = "$ORT_COMMIT" ] || { echo "onnxruntime is not at v$ORT_VERSION"; exit 1; }
 
-# build.py insists on an SDK path for Android; nothing here uses it (no Java
-# build, no tests), so an empty directory satisfies it.
 mkdir -p "$WORK/android-sdk-stub"
 
 for abi in "${ABIS[@]}"; do
@@ -79,7 +50,6 @@ for abi in "${ABIS[@]}"; do
         --cmake_extra_defines onnxruntime_BUILD_UNIT_TESTS=OFF
 done
 
-# The official AAR supplies everything but the runtime itself.
 AAR_DIR="$WORK/aar"
 rm -rf "$AAR_DIR" && mkdir -p "$AAR_DIR"
 curl -fsSL -o "$WORK/official.aar" \
@@ -90,7 +60,6 @@ READELF="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
 STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
 for abi in $(ls "$AAR_DIR/jni"); do
     if [[ ! " ${ABIS[*]} " =~ " $abi " ]]; then
-        # Daze ships no other native code for this ABI, so no device runs it.
         rm -rf "$AAR_DIR/jni/$abi"
         continue
     fi
@@ -98,7 +67,6 @@ for abi in $(ls "$AAR_DIR/jni"); do
     cp "$built" "$AAR_DIR/jni/$abi/libonnxruntime.so"
     "$STRIP" --strip-unneeded "$AAR_DIR/jni/$abi/libonnxruntime.so"
 
-    # Every function the official JNI library calls into must be exported here.
     needed=$("$READELF" --dyn-syms -W "$AAR_DIR/jni/$abi/libonnxruntime4j_jni.so" \
         | awk '$7 == "UND" {print $8}' | sed 's/@.*//' | grep -E '^(Ort|OrtSessionOptions)' | sort -u)
     exported=$("$READELF" --dyn-syms -W "$AAR_DIR/jni/$abi/libonnxruntime.so" \

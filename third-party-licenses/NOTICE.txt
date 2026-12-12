@@ -19,15 +19,15 @@ Bundled source
   Signalsmith Linear 0.6.6, https://github.com/Signalsmith-Audio/linear
     core/native/third_party/signalsmith-linear, MIT, see MIT-signalsmith-linear.txt
   DST decoder (Peter Ross, via DSD-Nexus b3f443d), https://github.com/wichers/dsd-nexus
-    app/android/mobile/src/main/cpp/dsd/dst, LGPL-2.1-or-later, see LGPL-2.1.txt and the NOTICE.md beside it
+    app/shared/android/src/main/cpp/dsd/dst, LGPL-2.1-or-later, see LGPL-2.1.txt and the NOTICE.md beside it
   Mornye bit-perfect output, Copyright 2026 zarzet, https://github.com/mornyeapp/Mornye
-    app/android/mobile/src/main/cpp/bitperfect and playback/audio/bitperfect, LGPL-3.0-only, see LGPL-3.0.txt
+    app/shared/android/src/main/cpp/bitperfect and playback/audio/bitperfect, LGPL-3.0-only, see LGPL-3.0.txt
   Media3 FFmpeg decoder bindings, Copyright The Android Open Source Project
-    app/android/mobile/src/main/java/androidx/media3/decoder/ffmpeg, Apache-2.0, see Apache-2.0.txt
+    app/shared/android/src/main/java/androidx/media3/decoder/ffmpeg, Apache-2.0, see Apache-2.0.txt
   Backdrop, Copyright 2025 Kyant0, https://github.com/Kyant0/backdrop
-    app/android/mobile/src/main/java/app/daze/night/ui/components/backdrop, Apache-2.0, see Apache-2.0.txt
+    app/shared/android/src/main/java/app/daze/night/ui/components/backdrop, Apache-2.0, see Apache-2.0.txt
   NewPipeExtractor v0.26.3 Utils.java, https://github.com/TeamNewPipe/NewPipeExtractor
-    app/android/mobile/src/main/java/org/schabi/newpipe, GPL-3.0-or-later
+    app/shared/android/src/main/java/org/schabi/newpipe, GPL-3.0-or-later
 
 
 Fetched or built from source
@@ -48,7 +48,7 @@ Fonts and icons
 
   Vazirmatn, https://github.com/rastikerdar/vazirmatn, SIL OFL 1.1, see OFL-Vazirmatn.txt
   Jetpack SF Symbols, https://github.com/cosmictaserdev-creator/Jetpack_SF_Symbols, MIT, see Jetpack_SF_Symbols-LICENSE.txt
-  SF Pro Display (app/android/mobile/src/main/res/font), Google Sans and the Minecraft
+  SF Pro Display (app/shared/android/src/main/res/font), Google Sans and the Minecraft
   fonts (app/android/tv/src/main/res/font), and the SF Symbols glyph designs belong to
   their owners and carry no redistribution license in this repository.
 

@@ -13,7 +13,6 @@ class_name = "Inbox"
 tag = "v1"
 new_sqlite_classes = ["Inbox"]
 
-# Calls through the relay: 60 a minute per IP.
 [[ratelimits]]
 name = "CALL_LIMIT"
 namespace_id = "1101"

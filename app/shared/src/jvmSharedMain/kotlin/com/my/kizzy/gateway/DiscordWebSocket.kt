@@ -323,8 +323,6 @@ open class DiscordWebSocket(
         return sinceAckMs > interval + STALE_GRACE.inWholeMilliseconds
     }
 
-    fun isWebSocketConnected(): Boolean = isSocketConnectedToAccount()
-
     private suspend inline fun <reified T> send(op: OpCode, d: T?): Boolean {
         val socket = websocket?.takeIf { it.isActive } ?: return false
         val payload = json.encodeToString(

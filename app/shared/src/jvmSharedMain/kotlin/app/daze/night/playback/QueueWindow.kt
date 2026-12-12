@@ -210,7 +210,6 @@ class QueueWindow(
             return restored
         }
 
-        fun fromSnapshot(snapshot: QueueWindowSnapshot): QueueWindow = restore(snapshot)
     }
 
     fun extendTo(newCanonicalSize: Int): QueueWindow {
@@ -296,8 +295,6 @@ class QueueWindow(
         repeatAll: Boolean = false,
     ): List<QueueWindowEntry> = upcoming(count, repeatAll)
 
-    fun upcomingCount(repeatAll: Boolean = false): Int = upcoming(WINDOW_AHEAD, repeatAll).size
-
     fun exclude(entry: QueueWindowEntry): Boolean {
         if (currentIndex == null || entry.canonicalIndex !in 0 until canonicalCount) return false
         if (entry.cycleId < activeCycleId) return false
@@ -332,8 +329,6 @@ class QueueWindow(
     }
 
     fun advance(repeatAll: Boolean = false): QueueWindowEntry? = advanceAutomatically(repeatAll)
-
-    fun nextAutomatic(repeatAll: Boolean = false): QueueWindowEntry? = advanceAutomatically(repeatAll)
 
     fun next(repeatAll: Boolean = false): QueueWindowEntry? {
         if (currentIndex == null || logicalOrder.isEmpty()) return null

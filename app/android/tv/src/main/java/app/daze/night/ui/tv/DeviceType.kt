@@ -18,16 +18,4 @@ object DeviceType {
                 pm.hasSystemFeature("android.hardware.type.television")
     }
 
-    fun hasTouchScreen(context: Context): Boolean {
-        return context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
-    }
-
-    fun isLowRam(context: Context): Boolean {
-        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
-        return am.isLowRamDevice
-    }
-
-    fun hasMicrophone(context: Context): Boolean {
-        return context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
-    }
 }

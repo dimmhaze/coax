@@ -24,11 +24,13 @@ A music player for YouTube Music with an Apple Music–style interface, offline 
 app/
   shared/          Kotlin Multiplatform code for Android and desktop (models, networking, lyrics, playback logic)
     ui/            Shared Compose UI: components, theme, player, icons, resources
+    android/       Android library with everything the phone and TV apps share (playback, downloads, screens, native code)
+    desktop/       Desktop app code, one module for all three systems
   android/
-    mobile/        Phone and tablet app
-    tv/            TV app; reuses the mobile sources and replaces the screens TV needs
-  desktop/         Desktop app (one module for all three systems)
-    macos/ windows/ linux/   Per-system packaging icons
+    mobile/        Phone and tablet app shell
+    tv/            TV app: TV screens on top of the shared Android library
+  desktop/
+    macos/ windows/ linux/   Per-system packaging resources
 core/
   relay/           Cloudflare Worker that relays device-to-device calls (link.daze.icu)
   native/          C++ audio analysis, loop mixing, FFmpeg and ONNX Runtime build scripts
@@ -52,7 +54,7 @@ core/gradlew :desktop:packageDistributionForCurrentOS
 Tests:
 
 ```
-core/gradlew :mobile:testDevDebugUnitTest :tv:testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest
+core/gradlew :sharedAndroid:testDebugUnitTest :tv:testDevDebugUnitTest :shared:jvmTest :sharedUi:jvmTest
 ```
 
 Release builds read signing details from `keystore.properties` (see `keystore.properties.example`). Without an Android SDK only the desktop module is configured.

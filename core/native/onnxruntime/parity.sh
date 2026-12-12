@@ -1,12 +1,4 @@
 #!/usr/bin/env bash
-# Checks the reduced runtime against the official one on a connected phone.
-#
-# For each ABI the phone can run, both models go through the official AAR's
-# libonnxruntime.so and through app/libs' reduced one at ALL_OPT (what the app
-# uses), and through the reduced one at BASIC_OPT (the trackers' fallback).
-# Every output is compared with the official result. Run after build.sh, from
-# the same Linux shell; ADB may point at the Windows adb.exe under WSL, with
-# PARITY_DIR somewhere under /mnt/c.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -15,15 +7,12 @@ WORK="${WORK:-$HOME/ort-build}"
 NDK="${ANDROID_NDK:-$WORK/android-ndk-r27}"
 ADB="${ADB:-adb}"
 SRC="$WORK/onnxruntime"
-AAR="$REPO/app/android/mobile/libs/onnxruntime-android-1.28.0-automix.aar"
+AAR="$REPO/app/shared/android/libs/onnxruntime-android-1.28.0-automix.aar"
 OFFICIAL="$WORK/official.aar"
 DEV=/data/local/tmp/ortparity
 TC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 LOCAL="${PARITY_DIR:-$WORK/parity}"
 
-# adb.exe driven from WSL drops its connection to the Windows server now and
-# then, mostly on large transfers to \wsl.localhost paths; a retry rides over
-# it. PARITY_DIR on /mnt/c avoids those paths altogether.
 adbx() {
     local i
     for i in 1 2 3 4; do
@@ -40,7 +29,7 @@ echo "phone runs: $abilist"
 rm -rf "$LOCAL" && mkdir -p "$LOCAL"
 adbx shell "rm -rf $DEV && mkdir -p $DEV"
 for model in beat_this_final0_q8.onnx vocals_umxhq_int8.onnx; do
-    adbx push -q "$(wslpath -w "$REPO/app/android/mobile/src/main/assets/$model" 2>/dev/null || echo "$REPO/app/android/mobile/src/main/assets/$model")" "$DEV/$model" >/dev/null
+    adbx push -q "$(wslpath -w "$REPO/app/shared/android/src/main/assets/$model" 2>/dev/null || echo "$REPO/app/shared/android/src/main/assets/$model")" "$DEV/$model" >/dev/null
 done
 
 host() { wslpath -w "$1" 2>/dev/null || echo "$1"; }
@@ -62,10 +51,6 @@ for abi in arm64-v8a armeabi-v7a x86_64; do
             adbx shell </dev/null "cd $DEV/$abi && ./parity ./$lib.so ../$model $kind $level $kind-$lib-$level.bin" | tr -d '\r'
             adbx pull -q "$DEV/$abi/$kind-$lib-$level.bin" "$(host "$LOCAL/$abi/")" >/dev/null
         done
-        # reduced-all is what the app runs and must match the official runtime;
-        # it is expected to be bit-identical, the same kernels on the same graph.
-        # reduced-basic is the trackers' fallback: an unfused graph whose dynamic
-        # quantisation rounds differently, so its distance is reported, not judged.
         for other in reduced-all reduced-basic; do
             strict=$([ $other = reduced-all ] && echo 1 || echo 0)
             python3 - "$LOCAL/$abi/$kind-official-all.bin" "$LOCAL/$abi/$kind-$other.bin" "$abi $kind official-all vs $other" "$strict" <<'EOF' || fail=1

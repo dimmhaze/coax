@@ -116,13 +116,6 @@ fun isVocalClash(outgoingActivity: Double?, incomingActivity: Double?): Boolean 
         outgoingActivity >= VOCAL_ACTIVE_THRESHOLD &&
         incomingActivity >= VOCAL_ACTIVE_THRESHOLD
 
-fun vocalOverlapAmount(outgoingActivity: Double?, incomingActivity: Double?): Double {
-    if (outgoingActivity == null || incomingActivity == null) return 0.0
-    val both = min(outgoingActivity, incomingActivity)
-    if (both <= VOCAL_ACTIVE_THRESHOLD) return 0.0
-    return ((both - VOCAL_ACTIVE_THRESHOLD) / (1.0 - VOCAL_ACTIVE_THRESHOLD)).coerceIn(0.0, 1.0)
-}
-
 fun simultaneousVocalFraction(
     outgoing: TrackAnalysis,
     incoming: TrackAnalysis,

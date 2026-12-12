@@ -353,7 +353,7 @@ fun moodFor(now: LocalDateTime): TopPickMood {
             async {
                 val playlistId = item.browseId!!.removePrefix("VL")
                 YtMusicRepository.playlistAsAudio(playlistId).getOrNull()?.takeIf { it.isNotEmpty() }
-                    ?: YtMusicRepository.browseSongs(item.browseId!!).getOrNull()?.songs.orEmpty()
+                    ?: YtMusicRepository.browseSongs(item.browseId).getOrNull()?.songs.orEmpty()
             }
         }.awaitAll().flatten()
             .distinctBy { it.videoId }

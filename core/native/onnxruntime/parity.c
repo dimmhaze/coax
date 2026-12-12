@@ -1,11 +1,3 @@
-// Runs one Automix model through a given libonnxruntime.so and writes every
-// output tensor to a file, so the reduced runtime can be compared with the
-// official one on a real phone: same model, same input, same thread count.
-//
-//   parity <libonnxruntime.so> <model.onnx> <beat|vocals> <all|basic> <out.bin>
-//
-// Built and run by parity.sh beside this file. The input is a fixed
-// pseudo-random tensor of the model's shape, identical on every run.
 #include <dlfcn.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -51,7 +43,6 @@ int main(int argc, char** argv) {
     size_t count = 1;
     for (size_t i = 0; i < rank; i++) count *= (size_t)shape[i];
 
-    // A log-mel-like range for the beat model, a magnitude-like one for vocals.
     float* input = malloc(count * sizeof(float));
     uint32_t state = 12345;
     for (size_t i = 0; i < count; i++) {
@@ -88,7 +79,6 @@ int main(int argc, char** argv) {
     size_t outputs = beat ? 2 : 1;
     OrtValue* results[2] = {NULL, NULL};
 
-    // One warm-up, then the timed run whose outputs are written.
     CHECK(api->Run(session, NULL, in_names, (const OrtValue* const*)&tensor, 1, out_names, outputs, results));
     for (size_t i = 0; i < outputs; i++) { api->ReleaseValue(results[i]); results[i] = NULL; }
     t0 = now_ms();

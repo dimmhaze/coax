@@ -418,16 +418,3 @@ fun TvDialogButton(
             .tvInitialFocus(initialFocus),
     )
 }
-
-@Composable
-fun TvDialogList(
-    modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(13.dp),
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-        content = content,
-    )
-}

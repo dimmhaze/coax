@@ -21,7 +21,7 @@ project(":shared").projectDir = file("app/shared")
 include(":sharedUi")
 project(":sharedUi").projectDir = file("app/shared/ui")
 include(":desktop")
-project(":desktop").projectDir = file("app/desktop")
+project(":desktop").projectDir = file("app/shared/desktop")
 
 val androidSdk: String? = file("local.properties")
     .takeIf { it.isFile }
@@ -32,6 +32,8 @@ val androidSdk: String? = file("local.properties")
     ?: System.getenv("ANDROID_SDK_ROOT")
 
 if (androidSdk != null && file(androidSdk).isDirectory) {
+    include(":sharedAndroid")
+    project(":sharedAndroid").projectDir = file("app/shared/android")
     include(":mobile")
     project(":mobile").projectDir = file("app/android/mobile")
     include(":tv")

@@ -20,7 +20,7 @@ jobs:
         run: >
           core/gradlew
           :mobile:assembleDevDebug :tv:assembleDevDebug
-          :mobile:testDevDebugUnitTest :tv:testDevDebugUnitTest
+          :sharedAndroid:testDebugUnitTest :tv:testDevDebugUnitTest
           :shared:jvmTest :sharedUi:jvmTest
           :desktop:compileKotlin
 
@@ -55,4 +55,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: daze-desktop-${{ matrix.os }}
-          path: app/desktop/build/compose/binaries/main/*/*
+          path: app/shared/desktop/build/compose/binaries/main/*/*

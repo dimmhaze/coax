@@ -63,20 +63,6 @@ object VocalSpectrogram {
     @JvmStatic private external fun nativeFftSize(): Int
 }
 
-/**
- * Vocal-presence tracking with open-unmix's "vocals" target (Stöter & Liutkus, Inria/SigSep).
- *
- * The transition policy uses this to avoid mixing two vocals over each other: a blend where both
- * tracks are singing is the one case that reliably sounds wrong however well the beats line up.
- *
- * Chosen because its **weights** are MIT, confirmed on the Zenodo deposit rather than inferred from
- * the code repository. Meta's htdemucs separates better but releases its pretrained weights under
- * CC-BY-NC-4.0, which a distributed application cannot ship, and its ONNX export additionally has
- * unresolved blockers around complex-valued STFT ops.
- *
- * Only the vocals target is used. open-unmix trains four independent checkpoints; Daze needs to
- * know how much vocal content is present at an instant, not to reconstruct four stems.
- */
 class VocalTracker(
     private val modelPath: () -> String,
     private val inferenceThreads: () -> Int,

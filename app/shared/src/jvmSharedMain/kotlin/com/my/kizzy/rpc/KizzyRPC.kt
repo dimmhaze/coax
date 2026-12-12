@@ -43,10 +43,6 @@ open class KizzyRPC(
         discordApiClient.close()
     }
 
-    fun isRpcRunning(): Boolean {
-        return discordWebSocket.isWebSocketConnected()
-    }
-
     fun wakeUp() {
         discordWebSocket.connect()
         discordWebSocket.retryNow()
@@ -152,7 +148,7 @@ open class KizzyRPC(
                     header("X-Super-Properties", superPropertiesBase64)
                 }
             }.bodyAsText()
-            val json = Json { ignoreUnknownKeys = true }
+            val json = lenientJson
                 .parseToJsonElement(response).jsonObject
             fun field(name: String): String? =
                 json[name]?.jsonPrimitive?.contentOrNull?.takeIf { it != "null" }
@@ -171,3 +167,5 @@ open class KizzyRPC(
         }
     }
 }
+
+private val lenientJson = Json { ignoreUnknownKeys = true }
