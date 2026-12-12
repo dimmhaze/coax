@@ -26,14 +26,23 @@ internal object DesktopWindowBackdrop {
     internal const val KEY = "window_backdrop"
 
     /**
-     * Whether this window can carry a material: Windows 11 with the native frame library in this
-     * build, or macOS. Decided once, at start, because it decides whether the window is created
-     * transparent; a transparent window with no material behind it shows nothing at all.
+     * Whether this system has the materials at all: Windows 11, or macOS. Settings offers them here.
      */
     val available: Boolean =
         (DesktopPlatform.isWindows && DesktopPlatform.drawsOwnWindowFrame &&
-            System.getProperty("os.name").orEmpty().contains("11") && DesktopWindowsFrame.available) ||
+            System.getProperty("os.name").orEmpty().contains("11")) ||
         DesktopPlatform.isMac
+
+    /**
+     * Whether the window is created transparent for them, decided once at start. Only with the
+     * native frame library in this build: a transparent window with no material shows nothing.
+     */
+    val transparentWindow: Boolean by lazy {
+        available && (DesktopPlatform.isMac || DesktopWindowsFrame.available)
+    }
+
+    /** Why a chosen material is not showing: this copy was built without the window library. */
+    val missingFromBuild: Boolean get() = available && !transparentWindow
 
     private val _selected = MutableStateFlow(
         runCatching { DesktopBackdrop.valueOf(DesktopPersistence().string(KEY, DesktopBackdrop.MICA.name)) }

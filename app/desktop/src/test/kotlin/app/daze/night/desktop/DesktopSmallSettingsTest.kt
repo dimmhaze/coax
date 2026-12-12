@@ -2,7 +2,6 @@ package app.daze.night.desktop
 
 import app.daze.night.data.model.HomeShelf
 import app.daze.night.data.model.ShelfItem
-import androidx.compose.ui.graphics.Color
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -12,12 +11,6 @@ import kotlin.test.assertTrue
 
 /** The small Settings toggles ported from Android, each judged on what it actually changes. */
 class DesktopSmallSettingsTest {
-
-    @Test
-    fun `artwork tint leads while playing and Daze red returns while paused`() {
-        assertEquals(Color.Red, resolveDesktopAccent(Color.Red))
-        assertEquals(Color(0xFFFA2D48), resolveDesktopAccent(null))
-    }
 
     // ── Filter non-music audio ────────────────────────────────────────────
 

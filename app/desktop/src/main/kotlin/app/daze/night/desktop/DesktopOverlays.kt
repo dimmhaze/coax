@@ -67,7 +67,6 @@ internal enum class DesktopSettingsPage {
     TRANSLATION_LANGUAGE,
     SPOTIFY_CANVAS,
     INTEGRATIONS,
-    LICENSES,
 }
 
 internal enum class DesktopSettingsCategory {
