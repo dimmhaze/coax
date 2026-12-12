@@ -1114,17 +1114,20 @@ fun NowPlayingScreen(
             onListenTogether = onListenTogether,
             onOpenListenTogetherMembers = openListenTogetherMembers,
         )
-        if (!(sideways && !fullscreenInPlace) && PlayerSettings.showOutputCaption) {
+        if (!(sideways && !fullscreenInPlace)) {
             Spacer(Modifier.height(18.dp))
+            // The row keeps its height without the caption, so the controls above stay put.
             Box(
                 modifier = Modifier.fillMaxWidth().height(20.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                OutputCaption(
-                    accountName = accountName,
-                    onOpenOutput = openAudioOutput,
-                    onOpenMembers = openListenTogetherMembers,
-                )
+                if (PlayerSettings.showOutputCaption) {
+                    OutputCaption(
+                        accountName = accountName,
+                        onOpenOutput = openAudioOutput,
+                        onOpenMembers = openListenTogetherMembers,
+                    )
+                }
             }
         }
     }

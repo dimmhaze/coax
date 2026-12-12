@@ -4,10 +4,8 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Daze red, as on the phone, unless the playing artwork lends its own tint. */
-internal fun resolveDesktopAccent(artworkTint: Color?): Color = artworkTint ?: DazeAccent
-
-internal val DazeAccent = Color(0xFFFA2D48)
+/** The desktop's chrome is monochrome; only the player and the artwork carry colour. */
+internal val DazeAccent = Color.White
 
 /**
  * The toggles read far from the Settings sheet that sets them.

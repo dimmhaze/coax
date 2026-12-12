@@ -361,10 +361,10 @@ private val LocalDesktopBottomInset = staticCompositionLocalOf { 0.dp }
 
 /** Android's own edge on these bars: `Color.White.copy(alpha = 0.10f)`. */
 private val DesktopBarEdge = Color(0x1AFFFFFF)
-internal var DesktopAccent by mutableStateOf(Color(0xFFC8102E))
+internal var DesktopAccent by mutableStateOf(Color.White)
 
-/** Deleting, signing out, and anything that failed — the one place a colour survives, as on Android. */
-internal val DesktopDestructive = Color(0xFFFF453A)
+/** Deleting, signing out, and anything that failed. White: the desktop app is monochrome outside the music. */
+internal val DesktopDestructive = Color.White
 
 /** A chip the way Android draws a chosen segment: solid white with black on it, or nothing at all. */
 @Composable
@@ -1864,11 +1864,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         }
     }
     val playback by playbackEngine.state.collectAsState()
-    val tintUrl = selectedSong?.thumbnailUrl.takeIf { playback.isPlaying }
-    val tintPalette = app.daze.night.ui.theme.rememberArtworkPalette(tintUrl)
-    val dazeArtworkTint = tintUrl?.let { tintPalette.accent }
-    val desktopAccent = resolveDesktopAccent(dazeArtworkTint)
-    SideEffect { DesktopAccent = desktopAccent }
+    val desktopAccent = DazeAccent
 
     // The shared player reads the playhead off this one object, and only where it
     // draws it — see PlaybackPosition — so a tick never recomposes the player.
@@ -3987,7 +3983,6 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                         }
                                     },
                                     onOpenIntegrations = { overlays.settingsPage = DesktopSettingsPage.INTEGRATIONS },
-                                    onOpenLicenses = { overlays.settingsPage = DesktopSettingsPage.LICENSES },
                                 )
                                 DesktopSettingsPage.EQUALIZER -> DesktopEqualizerDialog(onDismiss = ::goBack)
                                 DesktopSettingsPage.AUDIO_OUTPUT -> DesktopAudioOutputDialog(onDismiss = ::goBack)
@@ -4045,7 +4040,6 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                     onOpenDiscordToken = { overlays.discordToken = true },
                                     onDismiss = ::goBack,
                                 )
-                                DesktopSettingsPage.LICENSES -> DesktopLicensesPage(onDismiss = ::goBack)
                             }
                             }
                         }
@@ -5964,7 +5958,6 @@ private fun DesktopSettingsScreen(
     onMoveSource: (DesktopSourceConfig, Int) -> Unit,
     onTestSource: (DesktopSourceConfig) -> Unit,
     onOpenIntegrations: () -> Unit,
-    onOpenLicenses: () -> Unit,
 ) {
     val reduceMotion by DesktopAppearanceSettings.reduceAnimation.collectAsState()
     var editingSource by remember { mutableStateOf<DesktopSourceConfig?>(null) }
@@ -6032,7 +6025,6 @@ private fun DesktopSettingsScreen(
                         DazeAbout(
                             versionName = DesktopUpdateChecker.currentVersion,
                             versionCode = DesktopUpdateChecker.currentVersionCode,
-                            onLicenses = onOpenLicenses,
                         )
                     }
                     activeCategory == null && settingsQuery.isBlank() -> CompositionLocalProvider(
@@ -6428,8 +6420,11 @@ private fun DesktopSettingsScreen(
                                 Text(
                                     when {
                                         backdropChoice != DesktopBackdrop.OFF && backdropActive == DesktopBackdrop.OFF ->
-                                            if (DesktopPlatform.isMac) "Native vibrancy could not be attached"
-                                            else "Needs Windows 11 version 22H2 or later"
+                                            when {
+                                                DesktopPlatform.isMac -> "Native vibrancy could not be attached"
+                                                DesktopWindowBackdrop.missingFromBuild -> "This copy of daze was built without the window library it needs"
+                                                else -> "Needs Windows 11 version 22H2 or later"
+                                            }
                                         backdropChoice == DesktopBackdrop.MICA ->
                                             if (DesktopPlatform.isMac) "A subtle blur of your desktop wallpaper"
                                             else "A soft tint taken from your wallpaper"
@@ -6711,71 +6706,6 @@ private fun DesktopSettingsScreen(
             },
             onTest = onTestSource,
         )
-    }
-}
-
-/** Everything this build is assembled from, and the terms each part came under. A page of Settings. */
-@Composable
-private fun DesktopLicensesPage(onDismiss: () -> Unit) {
-    DesktopSettingsPageFrame {
-        Text(
-            DesktopStrings["d_third_party_licenses", "Third-party licenses"],
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
-        )
-        Text(
-            DesktopStrings["d_daze_is_free_software_and_so_is_everything_it_is_bui", "daze is free software, and so is everything it is built on."],
-            color = DesktopSecondary,
-            style = MaterialTheme.typography.bodySmall,
-        )
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            DesktopLicenses.groups.forEach { group ->
-                item(key = group.title) {
-                    SettingsGroup(group.title) {
-                        group.entries.forEach { entry ->
-                            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(entry.name, fontWeight = FontWeight.Medium)
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(
-                                        entry.license,
-                                        color = DesktopAccent,
-                                        style = MaterialTheme.typography.labelMedium,
-                                    )
-                                }
-                                if (entry.note.isNotBlank()) {
-                                    Text(
-                                        entry.note,
-                                        color = DesktopSecondary,
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                                Text(
-                                    entry.url,
-                                    color = DesktopSecondary.copy(alpha = 0.7f),
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 18.dp),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            Button(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = DesktopAccent, contentColor = Color.Black),
-            ) { Text(DesktopStrings["done", "Done"]) }
-        }
     }
 }
 

@@ -71,9 +71,9 @@ internal fun DazeStartupPulse(onFinished: () -> Unit) {
     }
 }
 
-/** The About page: the phone's footer, plus the credit the desktop code carries from Vyon. */
+/** The About page: the phone's footer. */
 @Composable
-internal fun DazeAbout(versionName: String, versionCode: Int, onLicenses: () -> Unit) {
+internal fun DazeAbout(versionName: String, versionCode: Int) {
     Column(
         Modifier.fillMaxWidth().padding(vertical = 40.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -90,15 +90,7 @@ internal fun DazeAbout(versionName: String, versionCode: Int, onLicenses: () -> 
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = { DesktopExternalLinks.open("https://github.com/syrrnight/daze") }) { Text("GitHub") }
             TextButton(onClick = { DesktopExternalLinks.open("https://daze.icu/") }) { Text("Website") }
-            TextButton(onClick = onLicenses) { Text("Licenses") }
         }
-        Text(
-            "The desktop app is based on Vyon by bxane. " +
-                "Free software under the GNU GPL v3.0.",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
