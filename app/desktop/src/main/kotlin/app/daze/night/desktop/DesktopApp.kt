@@ -4442,7 +4442,7 @@ private fun DesktopTopBar(
                 // The mark leads the player's own controls, now that the sidebar runs to the top.
                 DazeLogo(
                     contentDescription = "daze",
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier.size(17.dp),
                 )
                 Text("daze", style = MaterialTheme.typography.titleLarge, color = Color.White)
                 Spacer(Modifier.width(14.dp))
@@ -4534,7 +4534,7 @@ private fun DesktopTopBar(
                             Box(Modifier.fillMaxSize()) {
                                 if (song == null) {
                                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                        DazeLogo(Modifier.size(56.dp))
+                                        DazeLogo(Modifier.size(28.dp))
                                     }
                                 } else {
                                     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -4771,25 +4771,6 @@ private fun DesktopSidebar(
                     onHide = { DesktopSidebarVisibility.hide(HISTORY_KEY, "History") },
                 )
             }
-            val queued by DesktopDownloadQueue.active.collectAsState()
-            if (DOWNLOADS_KEY !in hiddenSidebar) {
-                DesktopSidebarItem(
-                    DazeIcons.Download,
-                    if (queued.isEmpty()) "Downloads" else "Downloads · ${queued.size}",
-                    destination == DesktopDestination.DOWNLOADS,
-                    onClick = { onDestinationSelected(DesktopDestination.DOWNLOADS) },
-                    onHide = { DesktopSidebarVisibility.hide(DOWNLOADS_KEY, "Downloads") },
-                )
-            }
-            if (LOCAL_MUSIC_KEY !in hiddenSidebar) {
-                DesktopSidebarItem(
-                    app.daze.night.ui.icons.SfIcons.Library,
-                    "Local Music",
-                    destination == DesktopDestination.LOCAL_MUSIC,
-                    onClick = { onDestinationSelected(DesktopDestination.LOCAL_MUSIC) },
-                    onHide = { DesktopSidebarVisibility.hide(LOCAL_MUSIC_KEY, "Local Music") },
-                )
-            }
             Spacer(Modifier.height(6.dp))
             HorizontalDivider(color = desktopChromeDivider())
             Spacer(Modifier.height(12.dp))
@@ -4909,8 +4890,6 @@ private fun DesktopSidebarItem(
 
 /** The secondary destinations that can be tucked away, by the key they hide under. */
 private const val HISTORY_KEY = "dest:HISTORY"
-private const val DOWNLOADS_KEY = "dest:DOWNLOADS"
-private const val LOCAL_MUSIC_KEY = "dest:LOCAL_MUSIC"
 
 /**
  * The "N hidden" row that brings tucked-away rows back: a menu of everything

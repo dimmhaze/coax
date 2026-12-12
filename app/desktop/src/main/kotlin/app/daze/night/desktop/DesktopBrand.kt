@@ -64,7 +64,7 @@ internal fun DazeStartupPulse(onFinished: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         DazeLogo(
-            Modifier.size(64.dp).graphicsLayer { scaleX = pulse; scaleY = pulse },
+            Modifier.size(32.dp).graphicsLayer { scaleX = pulse; scaleY = pulse },
             tint = Color.White,
         )
     }
@@ -78,7 +78,7 @@ internal fun DazeAbout(versionName: String, versionCode: Int, onLicenses: () -> 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        DazeLogo(Modifier.size(56.dp), tint = Color.White)
+        DazeLogo(Modifier.size(28.dp), tint = Color.White)
         Text("daze", style = MaterialTheme.typography.headlineMedium, color = Color.White)
         Text(
             "Version $versionName ($versionCode)\nmaintained by night",
