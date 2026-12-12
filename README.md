@@ -1,7 +1,3 @@
-# Daze
-
-A music player for YouTube Music with an Apple Music–style interface, offline downloads, lyrics, Listen Together parties and device-to-device control. Daze is a fork of [BitChord](https://github.com/kushagrasinghx/BitChord).
-
 ## Features
 
 - YouTube Music browsing, search, library and account sign-in
