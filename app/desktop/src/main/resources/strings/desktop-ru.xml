@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">Узкая полоса над панелью инструментов с кнопками окна. Если выключено, у окна нет строки заголовка вовсе.</string>
     <string name="d_about_artist">Об исполнителе</string>
     <string name="d_account">Аккаунт</string>
     <string name="d_addon_url">URL дополнения</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">Лицензии третьих сторон</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">Этот трек не из YouTube Music, поэтому он может попасть только в плейлист, хранящийся здесь.</string>
     <string name="d_time">ВРЕМЯ</string>
-    <string name="d_title_bar">Строка заголовка</string>
     <string name="d_top_result">Лучший результат</string>
     <string name="d_tray_icon">Значок в трее</string>
     <string name="d_turn_off">Выключить</string>

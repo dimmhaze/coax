@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">شريط رفيع فوق شريط الأدوات يضم أزرار النافذة. عند إيقافه، لا تحتوي النافذة على شريط عنوان.</string>
     <string name="d_about_artist">نبذة عن الفنان</string>
     <string name="d_account">الحساب</string>
     <string name="d_addon_url">عنوان URL للإضافة</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">تراخيص الجهات الخارجية</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">هذا المقطع ليس من YouTube Music، لذا لا يمكن إضافته إلا إلى قائمة تشغيل محفوظة هنا.</string>
     <string name="d_time">الوقت</string>
-    <string name="d_title_bar">شريط العنوان</string>
     <string name="d_top_result">أفضل نتيجة</string>
     <string name="d_tray_icon">أيقونة منطقة النظام</string>
     <string name="d_turn_off">إيقاف</string>

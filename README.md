@@ -1,6 +1,6 @@
 # Daze
 
-A music player for YouTube Music with an Apple Music–style interface, offline downloads, lyrics, Listen Together parties and device-to-device control. Daze is a fork of [BitChord](https://github.com/kushagrasinghx/BitChord).
+A music player for YouTube Music with an Apple Music–style interface, offline downloads, lyrics, Listen Together parties and device-to-device control.
 
 ## Features
 
@@ -73,6 +73,6 @@ Desktop packages are built on the system they target and bundle their own Java r
 
 ## Credits and licenses
 
-Daze is built on BitChord by Kushagra Singh and its contributors, licensed under the GNU GPL v3.0. The desktop app is based on Vyon by bxane, also GPL v3.0. Bundled code, models, fonts and libraries are listed with their licenses in [`third-party-licenses/`](third-party-licenses/NOTICE.txt).
+The desktop app is based on Vyon by bxane, licensed under the GNU GPL v3.0. Upstream projects, bundled code, models, fonts and libraries are listed with their licenses in [`third-party-licenses/`](third-party-licenses/NOTICE.txt).
 
 Daze is licensed under the [GNU General Public License v3.0](LICENSE). Maintained by [night](https://github.com/syrrnight).

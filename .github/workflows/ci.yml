@@ -75,9 +75,26 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      # The Windows frame (Mica, Acrylic, caption buttons), WASAPI output and the Automix analyser
+      # are native; Gradle quietly skips them without CMake, Ninja and MinGW.
+      - name: Native toolchain
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          choco install -y --no-progress ninja mingw
+          for d in /c/ProgramData/mingw64/mingw64/bin /c/mingw64/bin; do
+            [ -x "$d/g++.exe" ] && { cygpath -w "$d" >> "$GITHUB_PATH"; break; }
+          done
       - name: Package
         shell: bash
         run: core/gradlew ${{ matrix.tasks }}
+      - name: Check natives
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          for lib in daze_window daze_analysis; do
+            test -f "app/desktop/build/resources/main/native/$lib.dll" || { echo "::error::$lib.dll was not built"; exit 1; }
+          done
       - name: AppImage
         if: runner.os == 'Linux'
         run: |

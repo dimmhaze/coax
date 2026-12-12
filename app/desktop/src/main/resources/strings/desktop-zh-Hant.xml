@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">工具欄上方的一條窄欄，帶有視窗自己的按鈕。 關閉後，視窗將完全沒有標題欄。</string>
     <string name="d_about_artist">關於藝人</string>
     <string name="d_account">賬戶</string>
     <string name="d_addon_url">外掛 URL</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">第三方許可</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">這首歌曲不來自 YouTube Music，因此只能加入儲存在本機的播放列表。</string>
     <string name="d_time">時長</string>
-    <string name="d_title_bar">標題欄</string>
     <string name="d_top_result">最佳結果</string>
     <string name="d_tray_icon">托盤圖示</string>
     <string name="d_turn_off">關閉</string>

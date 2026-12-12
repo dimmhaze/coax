@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">टूलबार के ऊपर एक पतली पट्टी, जिसमें विंडो के अपने बटन होते हैं। बंद होने पर विंडो में कोई शीर्षक पट्टी नहीं होती।</string>
     <string name="d_about_artist">कलाकार के बारे में</string>
     <string name="d_account">खाता</string>
     <string name="d_addon_url">ऐडऑन URL</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">तृतीय-पक्ष लाइसेंस</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">यह ट्रैक YouTube Music का नहीं है, इसलिए यह केवल यहाँ रखी प्लेलिस्ट में जा सकता है।</string>
     <string name="d_time">समय</string>
-    <string name="d_title_bar">शीर्षक पट्टी</string>
     <string name="d_top_result">शीर्ष परिणाम</string>
     <string name="d_tray_icon">ट्रे आइकन</string>
     <string name="d_turn_off">बंद करें</string>

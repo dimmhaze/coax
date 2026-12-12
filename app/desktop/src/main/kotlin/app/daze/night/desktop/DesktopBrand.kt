@@ -92,7 +92,7 @@ internal fun DazeAbout(versionName: String, versionCode: Int, onLicenses: () -> 
             TextButton(onClick = onLicenses) { Text("Licenses") }
         }
         Text(
-            "Daze is a fork of BitChord by Kushagra Singh. The desktop app is based on Vyon by bxane. " +
+            "The desktop app is based on Vyon by bxane. " +
                 "Free software under the GNU GPL v3.0.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

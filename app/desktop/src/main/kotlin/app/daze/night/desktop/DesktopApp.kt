@@ -4131,8 +4131,6 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             pullState = rememberPullToRefreshState(),
                             contentPadding = sharedPagePadding,
                             title = null,
-                            signedIn = youtubeSignedIn,
-                            onSignIn = { overlays.accounts = true },
                             onItemLongPress = { item -> if (item.videoId != null) openMenu(item.toSong()) },
                             onLoadMore = ::loadMoreHome,
                             loadingMore = homeLoadingMore,
@@ -4403,8 +4401,7 @@ private fun DesktopTopBar(
     canGoBack: Boolean,
     onBack: () -> Unit,
 ) {
-    val titleBarEnabled by DesktopTitleBarSetting.enabled.collectAsState()
-    val inlineCaption = DesktopPlatform.drawsOwnWindowFrame && !titleBarEnabled
+    val inlineCaption = DesktopPlatform.drawsOwnWindowFrame
     // The same claim the player's scrubber runs through an Automix blend, but breathing slowly and
     // gently rather than strobing on the beat — the desktop's calm reading of a mix.
     val mixBlend = DesktopPlayerSettings.smartMixBlend.collectAsState()
@@ -4436,7 +4433,7 @@ private fun DesktopTopBar(
                     .weight(1f)
                     .fillMaxHeight()
                     .desktopWindowGlass(DesktopChromeEdge.BOTTOM)
-                    .padding(start = 14.dp, end = 12.dp),
+                    .padding(start = 8.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The mark leads the player's own controls, now that the sidebar runs to the top.
@@ -4444,6 +4441,7 @@ private fun DesktopTopBar(
                     contentDescription = "daze",
                     modifier = Modifier.size(17.dp),
                 )
+                Spacer(Modifier.width(8.dp))
                 Text("daze", style = MaterialTheme.typography.titleLarge, color = Color.White)
                 Spacer(Modifier.width(14.dp))
                 DesktopToolbarButton(onClick = onBack, enabled = canGoBack, size = 32.dp) {
@@ -4711,8 +4709,7 @@ private fun DesktopSidebar(
         }
     }
 
-    val titleBarEnabled by DesktopTitleBarSetting.enabled.collectAsState()
-    val inlineCaption = DesktopPlatform.drawsOwnWindowFrame && !titleBarEnabled
+    val inlineCaption = DesktopPlatform.drawsOwnWindowFrame
     // Rows the listener has tucked away; keyed the same way the sidebar lists them.
     val hiddenSidebar by DesktopSidebarVisibility.hidden.collectAsState()
     Box(
@@ -5180,9 +5177,6 @@ private fun DesktopFrame(
             // floating bottom bar blurs the page scrolling under it.
             if (!glass) Box(Modifier.fillMaxSize().hazeSource(haze)) { backdrop(false) }
             Column(Modifier.fillMaxSize()) {
-                // Above everything, and outside the box the rest of the window is drawn in, because
-                // that is what a title bar is.
-                DesktopTitleBar()
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val compact = maxWidth < 980.dp
@@ -6406,20 +6400,7 @@ private fun DesktopSettingsScreen(
                         DesktopAppearanceSettings::setReduceDynamicBlur,
                     )
                     // Window furniture belongs beside the visual settings it changes, rather than
-                    // interrupting playback controls. These rows remain Windows-only.
-                    if (DesktopPlatform.drawsOwnWindowFrame) {
-                        val titleBar by DesktopTitleBarSetting.enabled.collectAsState()
-                        SettingsToggle(
-                            DesktopStrings["d_title_bar", "Title bar"],
-                            DesktopStrings[
-                                "d_a_slim_bar_above_the_toolbar",
-                                "A slim bar above the toolbar with the window's own buttons. " +
-                                    "Off, the window has no title bar at all.",
-                            ],
-                            titleBar,
-                            DesktopTitleBarSetting::set,
-                        )
-                    }
+                    // interrupting playback controls.
                     if (DesktopWindowBackdrop.available) {
                         val backdropChoice by DesktopWindowBackdrop.selected.collectAsState()
                         val backdropActive by DesktopWindowBackdrop.active.collectAsState()

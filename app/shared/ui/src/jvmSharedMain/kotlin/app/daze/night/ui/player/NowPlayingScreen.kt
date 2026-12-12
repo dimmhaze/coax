@@ -1114,7 +1114,7 @@ fun NowPlayingScreen(
             onListenTogether = onListenTogether,
             onOpenListenTogetherMembers = openListenTogetherMembers,
         )
-        if (!(sideways && !fullscreenInPlace)) {
+        if (!(sideways && !fullscreenInPlace) && PlayerSettings.showOutputCaption) {
             Spacer(Modifier.height(18.dp))
             Box(
                 modifier = Modifier.fillMaxWidth().height(20.dp),

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">ツールバーの上にある、ウィンドウ操作ボタンを備えた細いバー。 オフにすると、ウィンドウにタイトルバーはまったく表示されません。</string>
     <string name="d_about_artist">アーティストについて</string>
     <string name="d_account">アカウント</string>
     <string name="d_addon_url">アドオンの URL</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">サードパーティライセンス</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">この曲は YouTube Music のものではないため、ここに保存するプレイリストにのみ追加できます。</string>
     <string name="d_time">時間</string>
-    <string name="d_title_bar">タイトルバー</string>
     <string name="d_top_result">トップの結果</string>
     <string name="d_tray_icon">トレイアイコン</string>
     <string name="d_turn_off">オフにする</string>

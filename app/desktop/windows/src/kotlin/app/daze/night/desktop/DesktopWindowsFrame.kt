@@ -11,7 +11,8 @@ import kotlinx.coroutines.delay
  */
 internal object DesktopWindowsFrame {
 
-    private val available: Boolean by lazy {
+    /** Whether daze_window was built into this copy; without it there is no frame and no material. */
+    val available: Boolean by lazy {
         DesktopPlatform.isWindows &&
             runCatching { DesktopAnalysisRuntime.loadNative(LIBRARY) }
                 .onFailure { DesktopTrackLog.log("native Windows frame unavailable: ${it.message}") }

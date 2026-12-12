@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">Araç çubuğunun üstünde, pencerenin kendi düğmelerini taşıyan ince bir şerit. Kapalıyken pencerede hiç başlık çubuğu olmaz.</string>
     <string name="d_about_artist">Sanatçı hakkında</string>
     <string name="d_account">Hesap</string>
     <string name="d_addon_url">Eklenti URL\'si</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">Üçüncü taraf lisansları</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">Bu parça YouTube Music\'ten değil, bu yüzden yalnızca burada tutulan bir çalma listesine eklenebilir.</string>
     <string name="d_time">SÜRE</string>
-    <string name="d_title_bar">Başlık çubuğu</string>
     <string name="d_top_result">En iyi sonuç</string>
     <string name="d_tray_icon">Tepsi simgesi</string>
     <string name="d_turn_off">Kapat</string>

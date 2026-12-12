@@ -2,7 +2,6 @@
 <!-- Copy the desktop has and Android does not: its own window chrome, source editor,
      output-precision controls and the rest. Android-shared copy lives in en.xml. -->
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">A slim bar above the toolbar with the window\'s own buttons. Off, the window has no title bar at all.</string>
     <string name="d_about_artist">About artist</string>
     <string name="d_account">Account</string>
     <string name="d_addon_url">Addon URL</string>
@@ -72,7 +71,6 @@
     <string name="d_third_party_licenses">Third-party licenses</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">This track is not from YouTube Music, so it can only go in a playlist kept here.</string>
     <string name="d_time">TIME</string>
-    <string name="d_title_bar">Title bar</string>
     <string name="d_top_result">Top result</string>
     <string name="d_tray_icon">Tray icon</string>
     <string name="d_turn_off">Turn off</string>

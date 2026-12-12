@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">פס דק מעל סרגל הכלים, עם הלחצנים של החלון עצמו. כשהאפשרות כבויה, לחלון אין שורת כותרת כלל.</string>
     <string name="d_about_artist">על האמן</string>
     <string name="d_account">חשבון</string>
     <string name="d_addon_url">כתובת התוסף</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">רישיונות צד שלישי</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">הרצועה הזו אינה מ-YouTube Music, ולכן היא יכולה להיכנס רק לפלייליסט שנשמר כאן.</string>
     <string name="d_time">משך</string>
-    <string name="d_title_bar">שורת הכותרת</string>
     <string name="d_top_result">התוצאה המובילה</string>
     <string name="d_tray_icon">סמל במגש</string>
     <string name="d_turn_off">כבה</string>

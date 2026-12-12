@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">Bilah tipis di atas bilah alat, berisi tombol jendela itu sendiri. Jika mati, jendela sama sekali tidak punya bilah judul.</string>
     <string name="d_about_artist">Tentang artis</string>
     <string name="d_account">Akun</string>
     <string name="d_addon_url">URL addon</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">Lisensi pihak ketiga</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">Trek ini bukan dari YouTube Music, jadi hanya bisa masuk ke playlist yang disimpan di sini.</string>
     <string name="d_time">DURASI</string>
-    <string name="d_title_bar">Bilah judul</string>
     <string name="d_top_result">Hasil teratas</string>
     <string name="d_tray_icon">Ikon baki</string>
     <string name="d_turn_off">Matikan</string>

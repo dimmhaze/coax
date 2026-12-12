@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">Eine schmale Leiste über der Symbolleiste mit den Schaltflächen des Fensters. Aus hat das Fenster überhaupt keine Titelleiste.</string>
     <string name="d_about_artist">Über den Künstler</string>
     <string name="d_account">Konto</string>
     <string name="d_addon_url">Addon-URL</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">Lizenzen Dritter</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">Dieser Titel stammt nicht von YouTube Music und kann daher nur in eine hier gespeicherte Playlist.</string>
     <string name="d_time">ZEIT</string>
-    <string name="d_title_bar">Titelleiste</string>
     <string name="d_top_result">Bestes Ergebnis</string>
     <string name="d_tray_icon">Infobereichssymbol</string>
     <string name="d_turn_off">Ausschalten</string>

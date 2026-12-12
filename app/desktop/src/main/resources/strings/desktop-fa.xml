@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">نواری باریک بالای نوار ابزار با دکمه‌های پنجره. با خاموش کردن آن، پنجره نوار عنوانی نخواهد داشت.</string>
     <string name="d_about_artist">دربارهٔ هنرمند</string>
     <string name="d_account">حساب</string>
     <string name="d_addon_url">نشانی افزونه</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">مجوزهای اشخاص ثالث</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">این قطعه از YouTube Music نیست، بنابراین فقط می‌توان آن را به فهرست پخشی که اینجا نگه‌داری می‌شود افزود.</string>
     <string name="d_time">زمان</string>
-    <string name="d_title_bar">نوار عنوان</string>
     <string name="d_top_result">بهترین نتیجه</string>
     <string name="d_tray_icon">نماد سینی سیستم</string>
     <string name="d_turn_off">خاموش کردن</string>

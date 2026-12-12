@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">工具栏上方的一条窄栏，带有窗口自己的按钮。 关闭后，窗口将完全没有标题栏。</string>
     <string name="d_about_artist">关于艺人</string>
     <string name="d_account">账户</string>
     <string name="d_addon_url">插件 URL</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">第三方许可</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">这首歌曲不来自 YouTube Music，因此只能加入保存在本机的播放列表。</string>
     <string name="d_time">时长</string>
-    <string name="d_title_bar">标题栏</string>
     <string name="d_top_result">最佳结果</string>
     <string name="d_tray_icon">托盘图标</string>
     <string name="d_turn_off">关闭</string>

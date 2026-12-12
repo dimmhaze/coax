@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="d_a_slim_bar_above_the_toolbar">Una barra sottile sopra la barra degli strumenti, con i pulsanti della finestra. Disattivata, la finestra non ha alcuna barra del titolo.</string>
     <string name="d_about_artist">Informazioni sull\'artista</string>
     <string name="d_account">Account</string>
     <string name="d_addon_url">URL dell\'addon</string>
@@ -70,7 +69,6 @@
     <string name="d_third_party_licenses">Licenze di terze parti</string>
     <string name="d_this_track_is_not_from_youtube_music_so_it_can_only_go_i">Questo brano non è di YouTube Music, quindi può stare solo in una playlist conservata qui.</string>
     <string name="d_time">DURATA</string>
-    <string name="d_title_bar">Barra del titolo</string>
     <string name="d_top_result">Risultato migliore</string>
     <string name="d_tray_icon">Icona nell\'area di notifica</string>
     <string name="d_turn_off">Disattiva</string>

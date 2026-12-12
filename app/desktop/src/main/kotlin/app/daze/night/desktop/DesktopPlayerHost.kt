@@ -203,6 +203,7 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     override val disableBlendEffects = MutableStateFlow(false)
     override val showBestPart = MutableStateFlow(false)
     override val showListenTogetherButton = MutableStateFlow(true)
+    override val showOutputCaption = false
     override val automixDetail = MutableStateFlow<String?>(null)
     override val smartMixView = MutableStateFlow<MixTransitionView?>(null)
     override val smartMixProgress = MutableStateFlow(0f)
