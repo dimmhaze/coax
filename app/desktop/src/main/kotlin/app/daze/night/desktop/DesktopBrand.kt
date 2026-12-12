@@ -32,11 +32,12 @@ import androidx.compose.ui.unit.dp
 import app.daze.night.sharedui.resources.Res as SharedRes
 import app.daze.night.sharedui.resources.ic_logo
 import kotlinx.coroutines.delay
+import kotlin.math.sqrt
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Paint
-import org.jetbrains.skia.Path
 import org.jetbrains.skia.RRect
+import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
 
 /** The Daze mark, the same vector the phone and TV draw. */
@@ -113,10 +114,14 @@ internal fun dazeMarkPng(size: Int = 256): ByteArray {
     canvas.drawRRect(RRect.makeXYWH(0f, 0f, s, s, s * 0.22f), Paint().apply { color = 0xFF161719.toInt(); isAntiAlias = true })
     val h = s * 0.56f
     val w = h * 340f / 464f
-    val left = (s - w) / 2f
-    val top = (s - h) / 2f
-    val diamond = Path().moveTo(left + w / 2f, top).lineTo(left + w, top + h / 2f)
-        .lineTo(left + w / 2f, top + h).lineTo(left, top + h / 2f).closePath()
-    canvas.drawPath(diamond, Paint().apply { color = 0xFFFFFFFF.toInt(); isAntiAlias = true })
+    // A square turned 45 degrees, then narrowed: Skia's Path API differs between skiko builds,
+    // the canvas transforms do not.
+    val side = h / sqrt(2f)
+    canvas.save()
+    canvas.translate(s / 2f, s / 2f)
+    canvas.scale(w / h, 1f)
+    canvas.rotate(45f)
+    canvas.drawRect(Rect.makeXYWH(-side / 2f, -side / 2f, side, side), Paint().apply { color = 0xFFFFFFFF.toInt(); isAntiAlias = true })
+    canvas.restore()
     return surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes
 }
