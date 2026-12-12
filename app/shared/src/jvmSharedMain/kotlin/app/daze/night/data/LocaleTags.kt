@@ -27,6 +27,8 @@ object LocaleTags {
         }
     }
 
+    fun systemTag(): String = normalizeAppTag(Locale.getDefault().toLanguageTag())
+
     fun ytHl(appTag: String): String {
         val norm = normalizeAppTag(appTag)
         return when (norm) {
@@ -71,6 +73,20 @@ object LocaleTags {
             ZH_HANS -> ZH_CN_WIRE
             else -> t.ifBlank { "en" }
         }
+    }
+
+    fun sameLanguageScriptAware(first: String, second: String): Boolean {
+        fun canon(tag: String): String {
+            val t = tag.trim().replace('_', '-')
+            val lower = t.lowercase(Locale.ROOT)
+            if (lower.startsWith("zh")) {
+                if ("tw" in lower || "hant" in lower || "hk" in lower || "mo" in lower) return "zh-hant"
+                if ("cn" in lower || "hans" in lower || "sg" in lower) return "zh-hans"
+                return "zh"
+            }
+            return Locale.forLanguageTag(t).language.lowercase(Locale.ROOT).ifBlank { lower.substringBefore('-') }
+        }
+        return canon(first) == canon(second)
     }
 
     fun isChineseTag(tag: String): Boolean =

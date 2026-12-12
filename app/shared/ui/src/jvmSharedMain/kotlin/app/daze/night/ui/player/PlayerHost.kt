@@ -209,6 +209,9 @@ interface PlayerSettingsSource {
     val showNerdStats: StateFlow<Boolean>
     val showBestPart: StateFlow<Boolean>
     val showListenTogetherButton: StateFlow<Boolean>
+
+    /** The output-device line under the controls; the desktop picks its output elsewhere. */
+    val showOutputCaption: Boolean get() = true
     val smartAnalysis: StateFlow<SmartAnalysis>
     val automixDetail: StateFlow<String?>
     val smartFadeEnabled: StateFlow<Boolean>

@@ -43,6 +43,10 @@ open class KizzyRPC(
         discordApiClient.close()
     }
 
+    fun isRpcRunning(): Boolean {
+        return discordWebSocket.isWebSocketConnected()
+    }
+
     fun wakeUp() {
         discordWebSocket.connect()
         discordWebSocket.retryNow()

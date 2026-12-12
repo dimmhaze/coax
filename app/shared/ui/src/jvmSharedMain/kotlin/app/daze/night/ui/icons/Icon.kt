@@ -29,6 +29,10 @@ import com.composables.sfsymbols.SfSymbolIcon
 import com.composables.sfsymbols.SfWeight
 import androidx.compose.material3.Icon as MaterialIcon
 
+// One shared instance: SfSymbolIcon restarts its effect whenever the effect object changes, and
+// Bounce has no equals, so a fresh one per recomposition replayed the bounce on every frame.
+private val EntranceBounce = SfSymbolEffect.Bounce(SfBounceDirection.Up, SfEffectScope.ByLayer)
+
 @Composable
 fun Icon(
     imageVector: ImageVector,
@@ -62,7 +66,7 @@ fun Icon(
             size = side,
             weight = SfWeight.Bold,
             tint = tint,
-            effect = SfSymbolEffect.Bounce(SfBounceDirection.Up, SfEffectScope.ByLayer),
+            effect = EntranceBounce,
             trigger = played,
             contentDescription = contentDescription,
         )
