@@ -6634,6 +6634,7 @@ private fun DesktopSettingsScreen(
     onOpenIntegrations: () -> Unit,
 ) {
     val reduceMotion by DesktopAppearanceSettings.reduceAnimation.collectAsState()
+    val loudnessNormalization by DesktopPlayerSettings.loudnessNormalization.collectAsState()
     var editingSource by remember { mutableStateOf<DesktopSourceConfig?>(null) }
     var confirmingJioSaavn by remember { mutableStateOf<DesktopSourceConfig?>(null) }
     val sourceProbeKey = sourceConfigs
@@ -6732,6 +6733,11 @@ private fun DesktopSettingsScreen(
             DesktopSettingsSection.entries.filter { activeCategory == null || activeCategory.includes(it) }.forEach { section ->
             if (section == DesktopSettingsSection.PLAYBACK) item {
                     SettingsGroup(DesktopStrings["playback", "Playback"]) {
+                    SettingsToggle(
+                        DesktopStrings["loudness_normalization", "Loudness normalization"],
+                        "Uses stream loudness metadata to smooth level differences and prevent boosted peaks from clipping. Sources without measurements play unchanged.",
+                        loudnessNormalization,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.loudnessNormalization, it) }
                     if (!automix) {
                         if (settingsRowVisible(DesktopStrings["crossfade", "Crossfade"])) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {

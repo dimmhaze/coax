@@ -165,6 +165,7 @@ class DesktopPlaybackEngine(
         var startUs: Long,
     ) {
         var gain = 1f
+        val loudness = DesktopTrackLoudness(song.videoId, DesktopLoudnessPolicy::currentGainFor)
         var finished = false
         var tempo: DesktopTempoBuffer? = null
         var tempoRate = 1.0
@@ -882,6 +883,7 @@ class DesktopPlaybackEngine(
         // Widened first, whether or not a mix is running, then equalised.
         widen(spatial, track, block, count)
         equalise(equalizer, block, count)
+        track.loudness.process(block, count, sink.format.sampleRate, sink.format.channels)
         if (fadeRemaining <= 0 || incoming == null) return block to count
 
         if (mixed.size < count) mixed = FloatArray(count)
@@ -892,6 +894,7 @@ class DesktopPlaybackEngine(
         if (other != null) {
             widen(spatialIncoming, incoming, other, otherCount)
             equalise(equalizerIncoming, other, otherCount)
+            incoming.loudness.process(other, otherCount, sink.format.sampleRate, sink.format.channels)
         }
         val channels = sink.format.channels.coerceAtLeast(1)
         val plan = activePlan
@@ -1898,6 +1901,8 @@ class DesktopPlaybackEngine(
             bufferBytes = sink.bufferBytes,
             equalizerEnabled = equalizerEnabled,
             skipSilence = skipSilenceEnabled,
+            loudnessEnabled = DesktopPlayerSettings.loudnessNormalization.value.takeIf { track != null },
+            loudnessTargetGainDb = DesktopLoudnessPolicy.currentTargetGainDb(track?.song?.videoId),
         )
     }
 

@@ -232,6 +232,7 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     val disabledArtistArtworkProviders = MutableStateFlow(readDisabledArtistArtworkProviders())
     val directSourceStream = stored("direct_source_stream", false)
     val dolbyAtmos = stored("dolby_atmos", true)
+    val loudnessNormalization = stored("loudness_normalization", true)
     val youtubePremiumAudio = stored("youtube_premium_audio", false)
     val exportDownloads = stored("export_downloads", false)
     val syncDownloadedPlaylists = stored("sync_downloaded_playlists", true)

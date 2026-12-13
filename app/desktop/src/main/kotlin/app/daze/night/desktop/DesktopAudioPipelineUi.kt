@@ -71,14 +71,18 @@ internal fun DesktopAudioPipelineDialog(
             PipelineStage(DesktopStrings["pipeline_resampler", "Resampler"]) {
                 PipelineRow(
                     DesktopStrings["pipeline_resampler", "Resampler"],
-                    if (pipeline.resampling) {
-                        "${pipeline.decodedSampleRateHz?.div(1000.0)} kHz → ${pipeline.outputSampleRateHz?.div(1000.0)} kHz"
-                    } else {
-                        DesktopStrings["d_bit_perfect", "Bit-perfect · no conversion"]
+                    when (pipeline.resampling) {
+                        true -> "${pipeline.decodedSampleRateHz?.div(1000.0)} kHz → ${pipeline.outputSampleRateHz?.div(1000.0)} kHz"
+                        false -> DesktopStrings["pipeline_no_resampling", "No sample-rate conversion"]
+                        null -> DesktopStrings["pipeline_not_measured", "Not measured"]
                     },
                 )
             }
             PipelineStage(DesktopStrings["pipeline_dsp", "DSP"]) {
+                PipelineRow(
+                    DesktopStrings["loudness_normalization", "Loudness normalization"],
+                    pipeline.loudnessStatus,
+                )
                 PipelineRow(
                     DesktopStrings["equalizer", "Equalizer"],
                     if (pipeline.equalizerEnabled) DesktopStrings["on", "On"] else DesktopStrings["off", "Off"],

@@ -23,6 +23,8 @@ internal data class DesktopAudioPipeline(
     val deviceName: String? = null,
     val bufferBytes: Int = 0,
     val equalizerEnabled: Boolean = false,
+    val loudnessEnabled: Boolean? = null,
+    val loudnessTargetGainDb: Float? = null,
     val skipSilence: Boolean = false,
 ) {
     /** Desktop output is decoded PCM; it is not native Atmos bitstream passthrough. */
@@ -34,9 +36,20 @@ internal data class DesktopAudioPipeline(
         get() = decoderName?.let { DesktopStreamFormat(codec = it).codecLabel }
 
     /** Whether the decoder's rate had to be converted to reach the device. */
-    val resampling: Boolean
-        get() = decodedSampleRateHz != null && outputSampleRateHz != null &&
+    val resampling: Boolean?
+        get() = if (decodedSampleRateHz == null || outputSampleRateHz == null) {
+            null
+        } else {
             decodedSampleRateHz != outputSampleRateHz
+        }
+
+    val loudnessStatus: String?
+        get() = when {
+            loudnessEnabled == null -> null
+            !loudnessEnabled -> "Off"
+            loudnessTargetGainDb == null -> "On · source loudness metadata unavailable"
+            else -> "On · target ${"%+.1f".format(java.util.Locale.ROOT, loudnessTargetGainDb)} dB"
+        }
 }
 
 internal object DesktopAtmosPlayback {

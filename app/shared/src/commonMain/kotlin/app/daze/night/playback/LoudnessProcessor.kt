@@ -1,9 +1,9 @@
 package app.daze.night.playback
 
-import app.daze.night.playback.audio.AudioBlock
 import kotlin.math.abs
 import kotlin.math.exp
 
+/** Applies the stream's loudness correction smoothly and limits peaks after other DSP. */
 class LoudnessProcessor {
 
     @Volatile
@@ -53,6 +53,13 @@ class LoudnessProcessor {
         snap = true
     }
 
+    /** Desktop decks may be processed every audio block; only reconfigure when the sink changes. */
+    fun configureIfNeeded(sampleRate: Int, channelCount: Int) {
+        if (this.sampleRate != sampleRate || this.channelCount != channelCount) {
+            configure(sampleRate, channelCount)
+        }
+    }
+
     fun flush() {
         reduction = 1f
         snap = true
@@ -65,8 +72,9 @@ class LoudnessProcessor {
         snap = true
     }
 
-    fun process(block: AudioBlock) {
-        val frames = block.frameCount
+    /** Samples are interleaved and [frameCount] must fit [samples] at the configured channel count. */
+    fun process(samples: FloatArray, frameCount: Int) {
+        val frames = frameCount
         val channels = channelCount
         if (frames == 0 || channels < 1 || sampleRate <= 0) return
 
@@ -86,7 +94,6 @@ class LoudnessProcessor {
             return
         }
 
-        val samples = block.samples
         var gain = currentGain
         var trim = currentTrim
         var gr = reduction
