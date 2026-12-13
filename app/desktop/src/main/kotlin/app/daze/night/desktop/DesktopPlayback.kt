@@ -101,7 +101,7 @@ data class DesktopStreamFormat(
 
     /** Dolby Atmos decoded as E-AC-3 JOC; deliberately distinct from lossless. */
     val isDolbyAtmos: Boolean
-        get() = codecName == "eac3" || codecName == "eac3-joc" || codecName == "ec-3"
+        get() = codecName in DOLBY_ATMOS_CODECS
 
     /**
      * Better than CD — the line Tidal, Qobuz and Apple Music all draw it at: past 16-bit or past
@@ -165,6 +165,7 @@ data class DesktopStreamFormat(
         ).joinToString(" · ").ifBlank { "Unknown format" }
 
     private companion object {
+        val DOLBY_ATMOS_CODECS = setOf("eac3-joc", "ec3-joc", "ec-3-joc", "dolby-atmos")
         val LOSSLESS_CODECS = setOf("flac", "alac", "wav", "aiff", "ape", "wv", "wavpack", "dsf", "dff", "tta")
 
         /** The bitrate a lossy stream has to reach to be worth calling out. */

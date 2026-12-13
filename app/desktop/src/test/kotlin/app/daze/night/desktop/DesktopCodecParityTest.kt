@@ -16,9 +16,9 @@ class DesktopCodecParityTest {
     }
 
     @Test
-    fun `dolby atmos is supported, which is what unblocks the top tier of several sources`() {
-        // Android asks the renderer for `audio/eac3-joc` or plain `audio/eac3` and takes either.
-        assertTrue(DesktopCodecs.supportsDolbyAtmos, "no E-AC-3 decoder, so Atmos stays declined")
+    fun `the e-ac-3 core of an atmos source can be decoded to pcm`() {
+        // This does not claim native bitstream output: the Desktop engine currently downmixes to stereo.
+        assertTrue(DesktopCodecs.canDecodeAtmosSource, "no E-AC-3 decoder, so Atmos stays declined")
     }
 
     @Test

@@ -1880,10 +1880,14 @@ class DesktopPlaybackEngine(
     internal fun pipeline(): DesktopAudioPipeline {
         val track = current
         val decoded = track?.decoder?.outputFormat
+        val measured = track?.decoder?.measuredFormat
+        val stream = track?.stream
         val out = sink.format
         return DesktopAudioPipeline(
-            sourceFormat = track?.stream?.format,
-            decoderName = track?.stream?.format?.codec,
+            sourceFormat = stream?.format,
+            sourceChannels = measured?.channels ?: stream?.format?.channels,
+            sourceIsDolbyAtmos = stream?.isDolbyAtmos == true || stream?.format?.isDolbyAtmos == true,
+            decoderName = measured?.codec ?: stream?.format?.codec,
             decodedSampleRateHz = decoded?.sampleRate,
             decodedChannels = decoded?.channels,
             outputSampleRateHz = out.sampleRate.takeIf { sink.isOpen },

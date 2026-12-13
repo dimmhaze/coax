@@ -99,12 +99,16 @@ class DesktopAddonTest {
     fun immersiveMixesAreRecognisedWhereverTheAddonSaysSo() {
         assertTrue(DesktopAddonStream(quality = "Dolby Atmos").isDolbyAtmos)
         assertTrue(DesktopAddonStream(audioModes = listOf("DOLBY_ATMOS")).isDolbyAtmos)
-        assertTrue(DesktopAddonStream(codec = "eac3").isDolbyAtmos)
+        assertTrue(DesktopAddonStream(codec = "eac3-joc").isDolbyAtmos)
+        assertFalse(DesktopAddonStream(codec = "eac3").isDolbyAtmos)
+        assertFalse(DesktopAddonStream(quality = "Dolby Digital Plus").isDolbyAtmos)
         assertFalse(DesktopAddonStream(quality = "FLAC 24-bit").isDolbyAtmos)
 
         assertTrue(DesktopAddonTrack(audioModes = listOf("DOLBY_ATMOS")).isDolbyAtmos)
         assertTrue(DesktopAddonTrack(atmos = true).isDolbyAtmos)
+        assertTrue(DesktopAddonTrack(format = "ec-3-joc").isDolbyAtmos)
         assertFalse(DesktopAddonTrack(audioModes = listOf("STEREO")).isDolbyAtmos)
+        assertFalse(DesktopAddonTrack(format = "eac3").isDolbyAtmos)
     }
 
     // ── Manifests ────────────────────────────────────────────────────────

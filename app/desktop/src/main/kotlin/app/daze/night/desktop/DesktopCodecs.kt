@@ -12,8 +12,8 @@ internal object DesktopCodecs {
     fun canDecode(name: String): Boolean =
         known.getOrPut(name) { avcodec_find_decoder_by_name(name) != null }
 
-    /** Whether a Dolby Atmos rendition can be played. */
-    val supportsDolbyAtmos: Boolean get() = canDecode("eac3")
+    /** Whether this build can decode the E-AC-3 core of an Atmos source into PCM. */
+    val canDecodeAtmosSource: Boolean get() = canDecode("eac3")
 
     /** Every codec the Android build can play, by FFmpeg's name for it. */
     val EXPECTED = listOf(

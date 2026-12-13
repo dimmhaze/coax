@@ -9,6 +9,10 @@ package app.daze.night.desktop
 internal data class DesktopAudioPipeline(
     /** What the engine is actually playing, which the screen's own copy can lag behind. */
     val sourceFormat: DesktopStreamFormat? = null,
+    /** The channels present in the source before decoding, when measured. */
+    val sourceChannels: Int? = null,
+    /** Whether the selected source explicitly declared an Atmos mix. */
+    val sourceIsDolbyAtmos: Boolean = false,
     val decoderName: String? = null,
     val decodedSampleRateHz: Int? = null,
     val decodedChannels: Int? = null,
@@ -21,6 +25,10 @@ internal data class DesktopAudioPipeline(
     val equalizerEnabled: Boolean = false,
     val skipSilence: Boolean = false,
 ) {
+    /** Desktop output is decoded PCM; it is not native Atmos bitstream passthrough. */
+    val atmosDelivery: String?
+        get() = DesktopAtmosPlayback.deliveryLabel(sourceIsDolbyAtmos, decodedChannels, outputChannels)
+
     /** The decoder under its usual name, the same one the quality badge shows. */
     val decoderLabel: String?
         get() = decoderName?.let { DesktopStreamFormat(codec = it).codecLabel }
@@ -29,4 +37,18 @@ internal data class DesktopAudioPipeline(
     val resampling: Boolean
         get() = decodedSampleRateHz != null && outputSampleRateHz != null &&
             decodedSampleRateHz != outputSampleRateHz
+}
+
+internal object DesktopAtmosPlayback {
+    fun deliveryLabel(isAtmosSource: Boolean, decodedChannels: Int?, outputChannels: Int?): String? {
+        if (!isAtmosSource) return null
+        if (decodedChannels == null || outputChannels == null) {
+            return "Atmos source · output path not measured yet"
+        }
+        return if (decodedChannels > 2 && outputChannels > 2) {
+            "Compatible multichannel PCM decode · $outputChannels ch; native Atmos passthrough is not used"
+        } else {
+            "Stereo fallback · Atmos source decoded to 2-channel PCM; native Atmos passthrough is unavailable"
+        }
+    }
 }

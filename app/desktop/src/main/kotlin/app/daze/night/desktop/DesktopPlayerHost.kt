@@ -231,6 +231,7 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     val artistArtworkProviderOrder = MutableStateFlow(readArtistArtworkProviderOrder())
     val disabledArtistArtworkProviders = MutableStateFlow(readDisabledArtistArtworkProviders())
     val directSourceStream = stored("direct_source_stream", false)
+    val dolbyAtmos = stored("dolby_atmos", true)
     val youtubePremiumAudio = stored("youtube_premium_audio", false)
     val exportDownloads = stored("export_downloads", false)
     val syncDownloadedPlaylists = stored("sync_downloaded_playlists", true)
@@ -250,6 +251,12 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
         if (youtubePremiumAudio.value == value) return
         set(youtubePremiumAudio, value)
         StreamResolver.forgetResolved()
+    }
+
+    fun setDolbyAtmos(value: Boolean) {
+        if (dolbyAtmos.value == value) return
+        set(dolbyAtmos, value)
+        DesktopAddonSource.clearCompletedTrackCalls()
     }
 
     override val disableBlendEffects = stored("player_disable_blend_effects", false)

@@ -66,7 +66,12 @@ object NerdStats {
         else java.math.BigDecimal(hz).movePointLeft(6).stripTrailingZeros().toPlainString() + " MHz"
 
     fun isDolbyAtmosMime(mimeType: String?): Boolean =
-        mimeType != null && (mimeType.endsWith("eac3-joc") || mimeType.endsWith("eac3"))
+        mimeType?.substringAfterLast('/')
+            ?.substringBefore(';')
+            ?.trim()
+            ?.lowercase()
+            ?.let { it in DOLBY_ATMOS_CODECS }
+            ?: false
 
     fun isRawPcm(mimeType: String?): Boolean =
         mimeType != null && (mimeType == "audio/raw" || mimeType.endsWith("wav", ignoreCase = true) || mimeType == "audio/x-wav")
@@ -74,6 +79,8 @@ object NerdStats {
     const val LOW_QUALITY_MAX_KBPS = 80
 
     const val HI_QUALITY_KBPS = 256
+
+    private val DOLBY_ATMOS_CODECS = setOf("eac3-joc", "ec3-joc", "ec-3-joc", "dolby-atmos")
 
     fun codecLabel(mimeType: String?): String? {
         if (mimeType == null) return null

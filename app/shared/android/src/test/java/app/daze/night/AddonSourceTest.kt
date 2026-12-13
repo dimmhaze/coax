@@ -14,6 +14,8 @@ import app.daze.night.data.sources.addon.AddonClient
 import app.daze.night.data.sources.addon.AddonException
 import app.daze.night.data.sources.addon.AddonQualityOption
 import app.daze.night.data.sources.addon.AddonUnavailable
+import app.daze.night.data.sources.addon.AddonStream
+import app.daze.night.data.sources.addon.AddonTrack
 import app.daze.night.playback.StreamContainer
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
@@ -30,6 +32,14 @@ import org.junit.Before
 import org.junit.Test
 
 class AddonSourceTest {
+
+    @Test
+    fun genericEac3AndDolbyDigitalPlusMetadataAreNotAtmos() {
+        assertFalse(AddonTrack(format = "eac3", audioQuality = "Dolby Digital Plus").isDolbyAtmos)
+        assertFalse(AddonStream(codec = "eac3", quality = "Dolby Digital Plus").isDolbyAtmos)
+        assertTrue(AddonTrack(format = "eac3_joc").isDolbyAtmos)
+        assertTrue(AddonStream(codec = "ec-3-joc").isDolbyAtmos)
+    }
 
     private lateinit var server: MockWebServer
 
