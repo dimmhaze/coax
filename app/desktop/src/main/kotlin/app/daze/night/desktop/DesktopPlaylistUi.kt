@@ -33,7 +33,7 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import app.daze.night.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -240,7 +240,7 @@ private fun NewPlaylistForm(
                 Modifier.size(28.dp).clip(CircleShape).clickable { name = "" },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Close, DesktopStrings["clear_name", "Clear name"], tint = DesktopSecondary, modifier = Modifier.size(18.dp))
+                Icon(app.daze.night.ui.icons.SfIcons.Close, DesktopStrings["clear_name", "Clear name"], tint = DesktopSecondary, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -531,7 +531,7 @@ private fun ReorderSongRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            Icons.Rounded.DragHandle,
+            app.daze.night.ui.icons.SfIcons.Reorder,
             DesktopStrings["drag_to_reorder", "Drag to reorder"],
             tint = DesktopSecondary,
             modifier = Modifier
@@ -587,7 +587,7 @@ private fun DesktopDialogFrame(onDismiss: () -> Unit, content: @Composable () ->
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
+                .background(DesktopScrim)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -742,7 +742,7 @@ private fun PrivacyPill(icon: ImageVector, label: String, selected: Boolean, onC
 
 private val PlaylistPrivacy.icon: ImageVector
     get() = when (this) {
-        PlaylistPrivacy.PRIVATE -> Icons.Rounded.Lock
-        PlaylistPrivacy.UNLISTED -> Icons.Rounded.Link
+        PlaylistPrivacy.PRIVATE -> app.daze.night.ui.icons.SfIcons.Lock
+        PlaylistPrivacy.UNLISTED -> app.daze.night.ui.icons.SfIcons.Link
         PlaylistPrivacy.PUBLIC -> Icons.Rounded.Public
     }

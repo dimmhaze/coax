@@ -32,7 +32,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import app.daze.night.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -111,7 +111,7 @@ internal fun DesktopListenTogetherDialog(autoplayEnabled: Boolean, onDismiss: ()
                 }
                 // A page is left by the window's back, as every other page is.
                 if (!LocalDesktopPanelIsPage.current) {
-                    IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Close") }
+                    IconButton(onClick = onDismiss) { Icon(app.daze.night.ui.icons.SfIcons.Close, "Close") }
                 }
             }
             if (!LocalDesktopPanelIsPage.current) HorizontalDivider(color = DesktopCardEdge)
@@ -294,7 +294,7 @@ private fun PartyLanding(
         item {
             Column(Modifier.desktopCardInset(RoundedCornerShape(14.dp)).padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Settings, null, tint = DesktopSecondary, modifier = Modifier.size(20.dp))
+                    Icon(app.daze.night.ui.icons.SfIcons.Settings, null, tint = DesktopSecondary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Party server", fontWeight = FontWeight.Medium)
@@ -357,7 +357,7 @@ private fun JoinConfirmation(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Rounded.Groups, null, tint = DesktopAccent, modifier = Modifier.size(54.dp))
+        Icon(app.daze.night.ui.icons.SfIcons.Groups, null, tint = DesktopAccent, modifier = Modifier.size(54.dp))
         Spacer(Modifier.height(14.dp))
         Text(
             if (preview.hostName.isBlank()) "Join this party?" else "Join ${preview.hostName}’s party?",
@@ -497,7 +497,7 @@ private fun HostControls(state: DesktopListenTogether.State) {
         Text("HOST CONTROLS", color = DesktopSecondary, style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(if (state.hostOnlyControl) Icons.Rounded.Lock else Icons.Rounded.LockOpen, null, modifier = Modifier.size(20.dp))
+            Icon(if (state.hostOnlyControl) app.daze.night.ui.icons.SfIcons.Lock else app.daze.night.ui.icons.SfIcons.LockOpen, null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("Only I can control playback")
@@ -569,7 +569,7 @@ private fun PartyAvatar(url: String?, size: Int, fallback: String = "") {
             contentAlignment = Alignment.Center,
         ) {
             if (fallback.isNotBlank()) Text(fallback.take(1).uppercase(), fontWeight = FontWeight.Bold)
-            else Icon(Icons.Rounded.Person, null, tint = DesktopSecondary, modifier = Modifier.size((size * .55f).dp))
+            else Icon(app.daze.night.ui.icons.SfIcons.Person, null, tint = DesktopSecondary, modifier = Modifier.size((size * .55f).dp))
         }
     }
 }

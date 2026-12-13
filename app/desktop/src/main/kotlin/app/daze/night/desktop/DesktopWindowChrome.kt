@@ -178,10 +178,10 @@ private val MAC_DOT_RADIUS = 6.dp
 private val GLYPH_HALF = 2.5.dp
 private val HAIRLINE = 0.75.dp
 
-// Monochrome, as the rest of the desktop app; the glyphs tell the three apart.
-private val MAC_CLOSE = Color(0xFFD1D1D6)
-private val MAC_MINIMIZE = Color(0xFFD1D1D6)
-private val MAC_MAXIMIZE = Color(0xFFD1D1D6)
+// The macOS traffic lights keep their colours; the rest of the app is monochrome.
+private val MAC_CLOSE = Color(0xFFFF5F57)
+private val MAC_MINIMIZE = Color(0xFFFFBD2E)
+private val MAC_MAXIMIZE = Color(0xFF28C840)
 private val MAC_GLYPH = Color(0xB3000000)
 
 /**

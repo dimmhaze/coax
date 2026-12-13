@@ -43,7 +43,8 @@ internal val DesktopCardEdge = Color(0x1FFFFFFF)
 internal val DesktopRowHover = Color(0x1AFFFFFF)
 
 /** The scrim a modal card sits on. */
-internal val DesktopScrim = Color(0x8C000000)
+// The account popover's light scrim, shared by every popup so they all read as one material.
+internal val DesktopScrim = Color(0x40000000)
 
 /** Card, hairline and all. */
 internal fun Modifier.desktopCard(shape: Shape): Modifier =
@@ -166,7 +167,8 @@ internal fun DesktopDialogPanel(
             Modifier
                 .widthIn(max = maxWidth.dp)
                 .fillMaxWidth()
-                .desktopCard(shape),
+                .clip(shape)
+                .desktopBarGlass(shape),
         ) {
             // Behind the content rather than around it, so it swallows clicks on the panel's own
             // background without eating the rows' own.

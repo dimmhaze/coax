@@ -80,7 +80,19 @@ fun main() {
     val brandBytes = dazeMarkPng()
     val brandBitmap = org.jetbrains.skia.Bitmap.makeFromImage(org.jetbrains.skia.Image.makeFromEncoded(brandBytes))
     coil3.SingletonImageLoader.setSafe { context ->
-        coil3.ImageLoader.Builder(context).components { add(coil3.svg.SvgDecoder.Factory()) }.placeholder(brandBitmap.asImage()).error(brandBitmap.asImage()).fallback(brandBitmap.asImage()).build()
+        coil3.ImageLoader.Builder(context).components {
+            add(coil3.svg.SvgDecoder.Factory())
+            // Wikimedia, where most artist signatures live, refuses OkHttp's bare user agent (403).
+            add(
+                coil3.network.okhttp.OkHttpNetworkFetcherFactory(
+                    callFactory = {
+                        okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+                            chain.proceed(chain.request().newBuilder().header("User-Agent", IMAGE_USER_AGENT).build())
+                        }.build()
+                    },
+                ),
+            )
+        }.placeholder(brandBitmap.asImage()).error(brandBitmap.asImage()).fallback(brandBitmap.asImage()).build()
     }
     desktopMain()
 }
@@ -232,3 +244,5 @@ private class DazeWindowIcon(private val mark: ImageBitmap) : Painter() {
 
 private const val MIN_WINDOW_WIDTH_DP = 900.0
 private const val MIN_WINDOW_HEIGHT_DP = 600.0
+
+private const val IMAGE_USER_AGENT = "Daze/1.0 (https://github.com/stillrever/daze)"

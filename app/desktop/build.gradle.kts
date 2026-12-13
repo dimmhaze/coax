@@ -380,6 +380,11 @@ tasks.named<ProcessResources>("processResources") {
         include("*.onnx")
         into("models")
     }
+    // The phone's SF Pro Display, taken from the Android module rather than copied into this one.
+    from(rootProject.file("app/shared/android/src/main/res/font")) {
+        include("sf_pro_display_*.otf")
+        into("fonts")
+    }
 }
 
 // Kotlin 2.4 no longer contributes this JVM target's compiler output to Gradle's plain `jar`

@@ -24,7 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import app.daze.night.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -181,7 +181,7 @@ private fun ReorderableSourceList(
                             onClick = { onToggle(name) },
                             leading = {
                                 Icon(
-                                    Icons.Rounded.DragHandle,
+                                    app.daze.night.ui.icons.SfIcons.Reorder,
                                     DesktopStrings["drag_to_reorder", "Drag to reorder"],
                                     tint = DesktopSecondary,
                                     modifier = Modifier
