@@ -1,5 +1,10 @@
 package app.daze.night.ui.icons
 
+import androidx.compose.runtime.compositionLocalOf
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
@@ -8,9 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -19,20 +21,50 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.sfsymbols.SfBounceDirection
 import com.composables.sfsymbols.SfEffectScope
+import com.composables.sfsymbols.SfRenderingMode
 import com.composables.sfsymbols.SfSymbol
 import com.composables.sfsymbols.SfSymbolEffect
 import com.composables.sfsymbols.SfSymbolIcon
+import com.composables.sfsymbols.SfSymbolTransition
 import com.composables.sfsymbols.SfWeight
 import androidx.compose.material3.Icon as MaterialIcon
 
-// One shared instance: SfSymbolIcon restarts its effect whenever the effect object changes, and
-// Bounce has no equals, so a fresh one per recomposition replayed the bounce on every frame.
-private val EntranceBounce = SfSymbolEffect.Bounce(SfBounceDirection.Up, SfEffectScope.ByLayer)
+// One shared instance: SfSymbolIcon restarts its effect whenever the effect object changes.
+private val Bounce = SfSymbolEffect.Bounce(scope = SfEffectScope.ByLayer)
 
+// Convx's motion policy: transport controls, chevrons and the ellipsis never bounce.
+private fun isStill(name: String) = name.startsWith("chevron.") || name.startsWith("ellipsis") || name in setOf(
+    "play", "play.fill", "pause", "pause.fill", "forward", "forward.fill", "backward", "backward.fill",
+    "forward.end", "forward.end.fill", "backward.end", "backward.end.fill", "gobackward", "goforward",
+)
+
+// BitChord's hand-drawn glyphs, mapped to the SF Symbols Convx uses for the same thing.
+private val dazeSymbols: Map<ImageVector, String> by lazy {
+    with(DazeIcons) {
+        mapOf(
+            Queue to "list.bullet", LyricsQuote to "quote.bubble", Play to "play.fill", Home to "house.fill",
+            TabExplore to "square.grid.2x2.fill", TabLibrary to "music.note.square.stack.fill",
+            TabSearch to "magnifyingglass", TabRadio to "dot.radiowaves.left.and.right", Search to "magnifyingglass",
+            Explore to "square.grid.2x2.fill", Shuffle to "shuffle", Repeat to "repeat", Infinity to "infinity",
+            MusicNote to "music.note", Instrumental to "pianokeys", Lyrics to "quote.bubble",
+            ChevronRight to "chevron.right", Heart to "heart", HeartFilled to "heart.fill", Star to "star",
+            StarFilled to "star.fill", Plus to "plus", Check to "checkmark", Download to "arrow.down.circle",
+            Clock to "clock", Pin to "pin", Performance to "speedometer", FrameRate to "gauge.with.needle",
+            Library to "music.note.square.stack.fill", GridView to "square.grid.2x2", ListView to "list.bullet",
+            AirPlay to "airplayaudio",
+        )
+    }
+}
+
+private fun symbolOf(vector: ImageVector): SfSymbol? =
+    (SfIcons.symbolFor(vector) ?: dazeSymbols[vector])?.let { runCatching { SfSymbol.named(it) }.getOrNull() }
+
+/** Every app icon is an SF Symbol that bounces when tapped and morphs when it changes, as in Convx. */
 @Composable
 fun Icon(
     imageVector: ImageVector,
@@ -40,34 +72,46 @@ fun Icon(
     modifier: Modifier = Modifier,
     tint: Color = LocalContentColor.current,
 ) {
-    val symbol = remember(imageVector) { SfIcons.symbolFor(imageVector)?.let { SfSymbol.named(it) } }
+    val symbol = remember(imageVector) { symbolOf(imageVector) }
     if (symbol == null) {
         MaterialIcon(imageVector, contentDescription, modifier, tint)
         return
     }
-    val window = LocalWindowInfo.current.containerSize
-    var onScreen by remember { mutableStateOf(false) }
+    val still = isStill(symbol.name)
+    var taps by remember { mutableIntStateOf(0) }
+    var first by remember { mutableStateOf(true) }
+    val bounceOnAppear = LocalIconBounceOnAppear.current
+    LaunchedEffect(symbol.name) {
+        if (first) {
+            first = false
+            if (bounceOnAppear && !still) taps++
+        } else if (!still) taps++
+    }
     BoxWithConstraints(
-        modifier.onGloballyPositioned { c ->
-            val b = c.boundsInWindow()
-            val now = b.right > 0f && b.bottom > 0f && b.left < window.width && b.top < window.height
-            if (now != onScreen) onScreen = now
-        },
+        modifier.then(
+            if (still) Modifier else Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    // A drag cancels the gesture, so scrolling past an icon never bounces it.
+                    if (waitForUpOrCancellation(PointerEventPass.Initial) != null) taps++
+                }
+            },
+        ),
         contentAlignment = Alignment.Center,
     ) {
         val side: Dp = if (constraints.hasBoundedWidth && constraints.minWidth == constraints.maxWidth) maxWidth
         else if (constraints.hasBoundedHeight && constraints.minHeight == constraints.maxHeight) maxHeight
         else 24.dp
-        var played by remember { mutableIntStateOf(0) }
-        LaunchedEffect(symbol, onScreen) { if (onScreen) played += 1 }
         SfSymbolIcon(
             symbol = symbol,
             modifier = Modifier.size(side),
             size = side,
             weight = SfWeight.Bold,
+            mode = SfRenderingMode.Hierarchical,
             tint = tint,
-            effect = EntranceBounce,
-            trigger = played,
+            effect = if (still) null else Bounce,
+            trigger = taps,
+            transition = SfSymbolTransition.MagicReplace,
             contentDescription = contentDescription,
         )
     }
@@ -80,3 +124,6 @@ fun Icon(painter: Painter, contentDescription: String?, modifier: Modifier = Mod
 @Composable
 fun Icon(bitmap: ImageBitmap, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) =
     MaterialIcon(bitmap, contentDescription, modifier, tint)
+
+/** Settings-style pages set this so their icons bounce once as they come into view. */
+val LocalIconBounceOnAppear = compositionLocalOf { false }

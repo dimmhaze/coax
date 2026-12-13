@@ -95,7 +95,7 @@ object AddonAuth {
                 drop(current)
             }
         }
-        throw AddonException("Daze couldn't use this device's secure key store")
+        throw AddonException("daze couldn't use this device's secure key store")
     }
 
     fun standingRefusal(): String? = refusal?.takeIf { it.untilMs > System.currentTimeMillis() }?.message
@@ -121,8 +121,8 @@ fun hasTesterCode(): Boolean = !testerPrefs?.getString(TESTER_KEY, null).isNullO
 
     fun rejectionMessage(code: String?): String = when (code) {
         "stale_proof" -> "This addon rejected the request because this phone's clock is wrong"
-        "unavailable" -> "This addon couldn't check Daze's verification right now"
-        else -> "This addon didn't accept Daze's verification" + (code?.let { " ($it)" } ?: "")
+        "unavailable" -> "This addon couldn't check daze's verification right now"
+        else -> "This addon didn't accept daze's verification" + (code?.let { " ($it)" } ?: "")
     }
 
 private fun usable(s: Session?, rejectedToken: String?): Session? =
@@ -142,7 +142,7 @@ private fun usable(s: Session?, rejectedToken: String?): Session? =
                 Refusal(e.message ?: "Verification refused", System.currentTimeMillis() + e.backoffMs, transient = false)
                     .also { refusal = it }.raise()
             } catch (e: Exception) {
-                val message = "Couldn't reach Daze's addon verification service"
+                val message = "Couldn't reach daze's addon verification service"
                 TrackLog.w(TAG, "addon auth: $message", e)
                 Refusal(message, System.currentTimeMillis() + TRANSIENT_BACKOFF_MS, transient = true)
                     .also { refusal = it }.raise()
@@ -187,7 +187,7 @@ private class AttestRefused(message: String, val backoffMs: Long = REFUSED_BACKO
 
     private suspend fun attest(): Session = withContext(Dispatchers.IO) {
         val base = app.daze.night.AppVariant.addonAuthUrl
-        if (base.isBlank()) throw AttestRefused("This build of Daze has no addon verification service configured")
+        if (base.isBlank()) throw AttestRefused("This build of daze has no addon verification service configured")
         val started = System.currentTimeMillis()
         val challenge = json.decodeFromString<ChallengeResponse>(call(Request.Builder().url("$base/v1/challenge").build()))
         clockOffsetMs = challenge.serverTime - (started + System.currentTimeMillis()) / 2
@@ -197,7 +197,7 @@ private class AttestRefused(message: String, val backoffMs: Long = REFUSED_BACKO
             generateAttestedKey(alias, Base64.getUrlDecoder().decode(challenge.challenge))
         } catch (e: Exception) {
             deleteKey(alias)
-            throw AttestRefused("This device can't prove it is running the official Daze app (no hardware key attestation)")
+            throw AttestRefused("This device can't prove it is running the official daze app (no hardware key attestation)")
         }
         try {
             val body = json.encodeToString(
@@ -230,7 +230,7 @@ private class AttestRefused(message: String, val backoffMs: Long = REFUSED_BACKO
                     val error = runCatching { json.decodeFromString<ServiceError>(text) }.getOrNull()
                     val backoff = if (error?.error == "outdated_app") TRANSIENT_BACKOFF_MS else REFUSED_BACKOFF_MS
                     throw AttestRefused(
-                        "Daze couldn't verify this device: " + (error?.message?.ifBlank { null } ?: "HTTP ${response.code}"),
+                        "daze couldn't verify this device: " + (error?.message?.ifBlank { null } ?: "HTTP ${response.code}"),
                         backoff,
                     )
                 }

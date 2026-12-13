@@ -12,7 +12,7 @@ val signing = Properties().apply {
 }
 
 android {
-    namespace = "app.daze.night.tv"
+    namespace = "app.daze.rever.tv"
     compileSdk = 37
 
     androidResources {
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.daze.night.tv"
+        applicationId = "app.daze.rever.tv"
         minSdk = 26
         targetSdk = 36
         versionCode = 43
@@ -40,7 +40,7 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "app.daze.night.dev.tv"
+            applicationId = "app.daze.rever.dev.tv"
             resValue("string", "app_name", "Daze TV")
         }
         create("prod") {

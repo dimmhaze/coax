@@ -112,7 +112,7 @@ class SourceFormatsTest {
         val reason = reason(SourceFormats.detect(body, "https://host/registry.json"))
 
         assertTrue(reason, reason.contains("extensions"))
-        assertTrue(reason, reason.contains("not a format Daze reads"))
+        assertTrue(reason, reason.contains("not a format daze reads"))
     }
 
     @Test

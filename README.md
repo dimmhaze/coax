@@ -71,4 +71,4 @@ Desktop packages are built on the system they target and bundle their own Java r
 
 The desktop app is based on Vyon by bxane, licensed under the GNU GPL v3.0. Upstream projects, bundled code, models, fonts and libraries are listed with their licenses in [`third-party-licenses/`](third-party-licenses/NOTICE.txt).
 
-Daze is licensed under the [GNU General Public License v3.0](LICENSE). Maintained by [night](https://github.com/syrrnight).
+Daze is licensed under the [GNU General Public License v3.0](LICENSE). Maintained by [rever](https://github.com/stillrever).

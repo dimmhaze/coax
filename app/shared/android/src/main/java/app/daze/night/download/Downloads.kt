@@ -190,6 +190,10 @@ object Downloads {
         }.onFailure { Log.w(TAG, "could not schedule download recovery: ${it.message}") }
     }
 
+    fun enqueueHeard(song: Song) {
+        appContext?.let { enqueue(it, song) }
+    }
+
 fun enqueue(context: Context, song: Song, from: String? = null) {
         val app = context.applicationContext
         enqueueScope.launch { enqueueNow(app, song, from) }

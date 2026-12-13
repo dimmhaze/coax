@@ -82,13 +82,13 @@ internal fun DazeAbout(versionName: String, versionCode: Int) {
         DazeLogo(Modifier.size(28.dp), tint = Color.White)
         Text("daze", style = MaterialTheme.typography.headlineMedium, color = Color.White)
         Text(
-            "Version $versionName ($versionCode)\nmaintained by night",
+            "Version $versionName ($versionCode)\nmaintained by rever",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { DesktopExternalLinks.open("https://github.com/syrrnight/daze") }) { Text("GitHub") }
+            TextButton(onClick = { DesktopExternalLinks.open("https://github.com/stillrever/daze") }) { Text("GitHub") }
             TextButton(onClick = { DesktopExternalLinks.open("https://daze.icu/") }) { Text("Website") }
         }
     }

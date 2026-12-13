@@ -305,6 +305,33 @@ fun List<HomeShelf>.withoutVideos(): List<HomeShelf> = mapNotNull { shelf ->
     if (items.isEmpty()) null else shelf.copy(items = items)
 }
 
+/** Song ids and artist browse ids the user reported as AI music. */
+fun Song.isReported(ids: Set<String>): Boolean =
+    ids.isNotEmpty() && (videoId in ids || artistId in ids || artists.any { it.browseId in ids })
+
+fun List<HomeShelf>.withoutReported(ids: Set<String>): List<HomeShelf> {
+    if (ids.isEmpty()) return this
+    return mapNotNull { shelf ->
+        val items = shelf.items.filterNot { it.videoId in ids || it.browseId in ids }
+        if (items.isEmpty()) null else shelf.copy(items = items)
+    }
+}
+
+@kotlin.jvm.JvmName("searchResultsWithoutReported")
+fun List<SearchResult>.withoutReported(ids: Set<String>): List<SearchResult> {
+    if (ids.isEmpty()) return this
+    return filterNot {
+        when (it) {
+            is SearchResult.TopTrack -> it.song.isReported(ids)
+            is SearchResult.Track -> it.song.isReported(ids)
+            is SearchResult.Browse -> it.item.browseId in ids
+        }
+    }
+}
+
+fun UiState<List<SearchResult>>?.withoutReported(ids: Set<String>): UiState<List<SearchResult>>? =
+    if (this is UiState.Success && ids.isNotEmpty()) UiState.Success(data.withoutReported(ids)) else this
+
 fun shelfLayoutFor(title: String, items: List<ShelfItem>, fromList: Boolean): ShelfLayout {
     if (items.isEmpty()) return ShelfLayout.CARDS
     val first = items.first()

@@ -194,14 +194,14 @@ val TvSFProDisplay = FontFamily(
 )
 
 val TvGoogleSans = FontFamily(
-    Font(app.daze.night.tv.R.font.google_sans_regular, FontWeight.W400),
-    Font(app.daze.night.tv.R.font.google_sans_medium, FontWeight.W500),
-    Font(app.daze.night.tv.R.font.google_sans_bold, FontWeight.W700),
+    Font(app.daze.rever.tv.R.font.google_sans_regular, FontWeight.W400),
+    Font(app.daze.rever.tv.R.font.google_sans_medium, FontWeight.W500),
+    Font(app.daze.rever.tv.R.font.google_sans_bold, FontWeight.W700),
 )
 
 val TvMinecraft = FontFamily(
-    Font(app.daze.night.tv.R.font.minecraft, FontWeight.W400),
-    Font(app.daze.night.tv.R.font.minecraft_bold, FontWeight.W700),
+    Font(app.daze.rever.tv.R.font.minecraft, FontWeight.W400),
+    Font(app.daze.rever.tv.R.font.minecraft_bold, FontWeight.W700),
 )
 
 fun createTvTypography(palette: TvColorPalette): Typography = Typography(

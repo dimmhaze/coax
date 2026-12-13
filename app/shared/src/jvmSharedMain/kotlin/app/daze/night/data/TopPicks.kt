@@ -337,7 +337,12 @@ fun moodFor(now: LocalDateTime): TopPickMood {
 
     private suspend fun moodQueue(pick: TopPick): Result<List<Song>> = coroutineScope {
         val mood = pick.mood ?: return@coroutineScope Result.failure(IllegalStateException("mood card without a mood"))
-        val shelves = YtMusicRepository.moodGenreShelves(TopPickMood.CATEGORY_BROWSE_ID, mood.params)
+        // YouTube rotates category params, so look the category up by its English title each time.
+        val category = YtMusicRepository.moodAndGenres().getOrElse { return@coroutineScope Result.failure(it) }
+            .flatMap { it.items }
+            .firstOrNull { it.title.equals(mood.category, ignoreCase = true) }
+            ?: return@coroutineScope Result.failure(IllegalStateException("no ${mood.category} category"))
+        val shelves = YtMusicRepository.moodGenreShelves(category.browseId, category.params)
             .getOrElse { return@coroutineScope Result.failure(it) }
         val playlists = { shelf: HomeShelf -> shelf.items.filter { it.browseId?.startsWith("VL") == true } }
         val candidates = shelves.filter { playlists(it).isNotEmpty() }

@@ -24,7 +24,7 @@ sealed interface DetectedFormat {
 internal fun cleartextAddonRefusal(url: String, cleartextAllowed: Boolean): String? {
     val parsed = url.toHttpUrlOrNull() ?: return null
     if (!cleartextAllowed && parsed.scheme == "http") {
-        return "Daze requires an HTTPS addon address; plain HTTP is blocked by this build's network policy"
+        return "daze requires an HTTPS addon address; plain HTTP is blocked by this build's network policy"
     }
     return null
 }
@@ -46,7 +46,7 @@ object SourceFormats {
         val url = rawUrl.trim().trimEnd('/')
         if (url.toHttpUrlOrNull() == null) {
             return@withContext Result.success(
-                DetectedFormat.Unsupported("That is not a web address Daze can open"),
+                DetectedFormat.Unsupported("That is not a web address daze can open"),
             )
         }
         cleartextAddonRefusal(url, cleartextAllowed = app.daze.night.data.sources.cleartextPermitted(url))?.let { refusal ->
@@ -93,7 +93,7 @@ object SourceFormats {
 
         val obj = root as? JsonObject
             ?: return DetectedFormat.Unsupported(
-                "That JSON is a list, and every format Daze reads is an object",
+                "That JSON is a list, and every format daze reads is an object",
             )
 
         if (obj.keys.any { it.startsWith("category:") }) {
@@ -117,7 +117,7 @@ object SourceFormats {
             if (manifest.resources.isNotEmpty() && !manifest.declares("search")) {
                 val declared = manifest.resources.joinToString(", ")
                 return DetectedFormat.Unsupported(
-                    "This addon declares $declared — Daze needs search",
+                    "This addon declares $declared — daze needs search",
                 )
             }
             return DetectedFormat.Addon(manifest, AddonClient.normalizeBase(url))
@@ -127,7 +127,7 @@ object SourceFormats {
             .firstOrNull { it.value is JsonArray && (it.value as JsonArray).isNotEmpty() }?.key
         if (listKey != null) {
             return DetectedFormat.Unsupported(
-                "That JSON lists \"$listKey\", which is not a format Daze reads",
+                "That JSON lists \"$listKey\", which is not a format daze reads",
             )
         }
 

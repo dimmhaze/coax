@@ -150,13 +150,13 @@ suspend fun pairWith(host: String, port: Int, code: String): Result<LinkDevice> 
                 when (val status = connection.responseCode) {
                     200 -> Unit
                     403 -> error("That code didn't match. Check the other screen and try again.")
-                    426 -> error("The other device runs an older Daze. Update it, then try again.")
+                    426 -> error("The other device runs an older daze. Update it, then try again.")
                     409 -> error("The other device isn't pairing, or has all the devices it takes.")
                     else -> error("Couldn't pair (error $status).")
                 }
                 val reply = JSONObject(connection.inputStream.bufferedReader().readText())
                 val peerId = reply.optString("tvId").ifEmpty { error("Couldn't pair with that device.") }
-                val peerPublic = reply.optString("pub").ifEmpty { error("The other device runs an older Daze. Update it, then try again.") }
+                val peerPublic = reply.optString("pub").ifEmpty { error("The other device runs an older daze. Update it, then try again.") }
                 val key = LinkCrypto.sharedKey(pair, peerPublic, code, listOf(me, peerId)) ?: error("Couldn't pair with that device.")
                 LinkDevice(peerId, reply.optString("tvName").ifEmpty { "Device" }, key, reply.optString("kind").ifEmpty { "desktop" },
                     host, reply.optInt("port", LINK_PORT), System.currentTimeMillis()).also(::save)

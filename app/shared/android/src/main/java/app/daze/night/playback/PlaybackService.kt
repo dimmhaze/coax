@@ -813,6 +813,14 @@ private val speakers by lazy { Speakers(listOf(castPlayback)) }
                 swappingMediaId = null
                 return
             }
+            // A song reported as AI music never comes up on its own; skip past it.
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
+                mediaItem?.mediaId in app.daze.night.data.AiReports.ids.value &&
+                exoPlayer.hasNextMediaItem()
+            ) {
+                exoPlayer.seekToNextMediaItem()
+                return
+            }
 
             if (!isQueueUndoRestoring(exoPlayer)) speakers.onLocalTransition(mediaItem, reason)
 

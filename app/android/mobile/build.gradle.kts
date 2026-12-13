@@ -11,7 +11,7 @@ val signing = Properties().apply {
 val betaSuffix = rootProject.extra["dazeBetaSuffix"] as String
 
 android {
-    namespace = "app.daze.night.mobile"
+    namespace = "app.daze.rever.mobile"
     compileSdk = 37
 
     androidResources {
@@ -19,7 +19,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.daze.night"
+        applicationId = "app.daze.rever"
         minSdk = 26
         targetSdk = 36
         versionCode = rootProject.extra["dazeVersionCode"] as Int
@@ -39,7 +39,7 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "app.daze.night.dev"
+            applicationId = "app.daze.rever.dev"
             resValue("string", "app_name", "Daze Dev")
         }
         create("prod") {
@@ -109,10 +109,10 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             .drop(1)
             .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[1] == "device" }?.get(0) }
         serials.forEach { serial ->
-            logger.lifecycle("verifyDevInstall: compiling app.daze.night.dev on $serial")
+            logger.lifecycle("verifyDevInstall: compiling app.daze.rever.dev on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", "verify", "-f", "app.daze.night.dev",
+                "-m", "verify", "-f", "app.daze.rever.dev",
             ).inheritIO().start().waitFor()
         }
     }

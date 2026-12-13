@@ -1,5 +1,11 @@
 package app.daze.night
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import app.daze.night.ui.components.artworkPageSurface
+import app.daze.night.ui.components.LocalSearchFieldOnSurface
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.imePadding
 import app.daze.night.ui.icons.SfIcons
 
 import androidx.compose.ui.res.vectorResource
@@ -46,6 +52,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -137,12 +145,15 @@ import app.daze.night.data.model.PlaybackSourceType
 import app.daze.night.data.model.SearchFilter
 import app.daze.night.data.model.SearchResult
 import app.daze.night.data.model.ShelfItem
+import app.daze.night.data.model.MoodGenreSection
+import app.daze.night.ui.screens.titleRes
 import app.daze.night.data.stats.ListeningStats
 import app.daze.night.data.stats.ReplayPeriod
 import app.daze.night.data.model.Song
 import app.daze.night.data.model.isUnresolvedSpotify
 import app.daze.night.data.model.UiState
 import app.daze.night.data.model.withoutVideos
+import app.daze.night.data.model.withoutReported
 import app.daze.night.data.model.UserPlaylist
 import app.daze.night.data.model.EntityType
 import app.daze.night.data.model.SearchHistoryEntity
@@ -508,7 +519,7 @@ private fun DazeApp(
     val navBarScroll = rememberFloatingTabBarScrollConnection()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(selectedTab) {
-        if (selectedTab == TAB_EXPLORE || selectedTab == TAB_SEARCH) viewModel.onExploreShown()
+        if (selectedTab == TAB_EXPLORE || selectedTab == TAB_SEARCH || selectedTab == TAB_RADIO) viewModel.onExploreShown()
     }
     var showNowPlaying by remember { mutableStateOf(false) }
     androidx.compose.runtime.SideEffect { VolumeHud.suppressed = showNowPlaying }
@@ -655,10 +666,11 @@ private fun DazeApp(
     val exploreShelves by viewModel.exploreShelves.collectAsStateWithLifecycle()
     val localFollows by app.daze.night.data.LocalFollows.ids.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
-    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
+    val aiReports by app.daze.night.data.AiReports.ids.collectAsStateWithLifecycle()
+    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents, aiReports) {
         val loaded = homeState as? UiState.Success
-        if (loaded != null && (hideHomeVideos || hideRecents)) {
-            var shelves = loaded.data
+        if (loaded != null && (hideHomeVideos || hideRecents || aiReports.isNotEmpty())) {
+            var shelves = loaded.data.withoutReported(aiReports)
             if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
             if (hideHomeVideos) shelves = shelves.withoutVideos()
             UiState.Success(shelves)
@@ -928,6 +940,7 @@ private fun DazeApp(
     val moodsGridState = rememberLazyGridState()
     val searchListState = rememberLazyListState()
     val mixesListState = rememberLazyListState()
+    val tabBeforeSearch = rememberTabBeforeSearch()
     val currentListState = when (selectedTab) {
         TAB_HOME -> homeListState
         TAB_EXPLORE -> if (selectedMoodGenre == null) exploreListState else moodGenreListState
@@ -1012,22 +1025,13 @@ private fun DazeApp(
     val exploreLabel = stringResource(R.string.explore)
     val libraryLabel = stringResource(R.string.library)
     val radioLabel = stringResource(R.string.radio)
-    val localStationSongs by produceState<Map<String, List<Song>>>(emptyMap(), signedIn) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                ListeningStats.summary(ReplayPeriod.ALL_TIME).songs
-                    .groupBy { it.song.artist }
-                    .entries.sortedByDescending { (_, ranked) -> ranked.sumOf { it.plays } }
-                    .take(6)
-                    .associate { (artist, ranked) -> "$artist Radio" to ranked.map { it.song } }
-            }.getOrDefault(emptyMap())
-        }
-    }
+    val localStationSongs = rememberLocalStationSongs(signedIn)
     val localStationItems = remember(localStationSongs) {
         localStationSongs.map { (title, songs) ->
             ShelfItem(title = title, subtitle = "", thumbnailUrl = songs.firstOrNull()?.thumbnailUrl, videoId = null, browseId = null)
         }
     }
+    val moodStations = rememberMoodStations(exploreState)
     val searchLabel = stringResource(R.string.search)
     val historyLabel = stringResource(R.string.history)
     val replayLabel = stringResource(R.string.replay)
@@ -2696,8 +2700,6 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
                                 title = stringResource(R.string.listen_now),
-                                signedIn = signedIn,
-                                onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                 onItemClick = { item, shelfTitle ->
                                     val song = shelfSong(item)
                                     val browseId = item.browseId
@@ -2731,6 +2733,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 artworkMotion = artworkMotion,
                                 replayYear = replayYearBadge,
+                                showLogo = false,
                                 onTopPickLongPress = { pick ->
                                     pick.browseId?.let { browseId ->
                                         onShelfLongPress(
@@ -2791,7 +2794,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                 pullState = explorePull,
                                 contentPadding = listPadding,
-                                shelves = exploreShelves,
+                                shelves = exploreShelves.withoutReported(aiReports),
                                 onShelfItemClick = { item, shelfTitle ->
                                     val song = shelfSong(item)
                                     val browseId = item.browseId
@@ -2819,7 +2822,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
                                 onFilterChange = viewModel::onFilterChange,
-                                results = results,
+                                results = results.withoutReported(aiReports),
                                 loadingMore = searchLoadingMore,
                                 onLoadMore = viewModel::loadMoreSearchResults,
                                 listState = searchListState,
@@ -2979,11 +2982,13 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                             )
                             TAB_RADIO -> MixesScreen(
                                 title = radioLabel,
-                                localStations = localStationItems,
+                                localStations = localStationItems + moodStations.map { it.second },
                                 onLocalStationClick = { item ->
-                                    localStationSongs[item.title]?.let { songs ->
-                                        val queue = songs.shuffled()
-                                        playFrom(queue, 0, QueueSource(item.title, PlaybackSourceType.HISTORY))
+                                    val songs = localStationSongs[item.title]
+                                    if (songs != null) {
+                                        playFrom(songs.shuffled(), 0, QueueSource(item.title, PlaybackSourceType.HISTORY))
+                                    } else {
+                                        moodStations.firstOrNull { it.second === item }?.let { playMood(it.first, item.title) }
                                     }
                                 },
                                 state = mixesState,
@@ -3096,6 +3101,34 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                     )
                 }
 
+                @OptIn(ExperimentalLayoutApi::class) val imeOpen = WindowInsets.isImeVisible
+                val onSearchTab = selectedTab == TAB_SEARCH && route == null && detail == null && selectedMoodGenre == null
+                val searchInput: @Composable () -> Unit = {
+                    val keyboard = LocalSoftwareKeyboardController.current
+                    LaunchedEffect(searchFocusRequested) {
+                        if (searchFocusRequested) {
+                            searchFieldFocus.requestFocus()
+                            keyboard?.show()
+                            searchFocusRequested = false
+                        }
+                    }
+                    SearchField(
+                        query = query,
+                        onQueryChange = viewModel::onQueryChange,
+                        onSubmit = viewModel::submitSearch,
+                        focusRequester = searchFieldFocus,
+                        placeholder = org.jetbrains.compose.resources.stringResource(
+                            if (searchSource == SearchSource.LIBRARY) {
+                                SharedRes.string.search_library_hint
+                            } else if (searchSource == SearchSource.ADDONS) {
+                                SharedRes.string.search_addons_hint
+                            } else {
+                                SharedRes.string.search_hint
+                            },
+                        ),
+                    )
+                }
+
                 FrostedTopBar(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
@@ -3143,36 +3176,28 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                     pullFraction = { currentPull?.distanceFraction ?: 0f },
                     onBack = when {
                         route != null || detail != null || selectedMoodGenre != null -> goBack
+                        onSearchTab -> { { viewModel.onQueryChange(""); selectedTab = tabBeforeSearch.intValue } }
                         else -> null
                     },
                     modifier = Modifier.align(Alignment.TopCenter),
-                    accessory = if (
-                        selectedTab == TAB_SEARCH && route == null && detail == null && selectedMoodGenre == null
-                    ) {
+                    // With liquid glass the search field lives in the bottom bar instead.
+                    accessory = if (onSearchTab && !glassActive) searchInput else null,
+                    leading = if (selectedTab == TAB_HOME && route == null && detail == null && selectedMoodGenre == null) {
                         {
-                            val keyboard = LocalSoftwareKeyboardController.current
-                            LaunchedEffect(searchFocusRequested) {
-                                if (searchFocusRequested) {
-                                    searchFieldFocus.requestFocus()
-                                    keyboard?.show()
-                                    searchFocusRequested = false
-                                }
+                            val topScope = rememberCoroutineScope()
+                            Box(
+                                Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.home)) {
+                                    topScope.launch { currentListState.scrollToTopEased() }
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_logo),
+                                    contentDescription = stringResource(R.string.app_name),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.height(22.dp).aspectRatio(730f / 484f),
+                                )
                             }
-                            SearchField(
-                                query = query,
-                                onQueryChange = viewModel::onQueryChange,
-                                onSubmit = viewModel::submitSearch,
-                                focusRequester = searchFieldFocus,
-                                placeholder = org.jetbrains.compose.resources.stringResource(
-                                    if (searchSource == SearchSource.LIBRARY) {
-                                        SharedRes.string.search_library_hint
-                                    } else if (searchSource == SearchSource.ADDONS) {
-                                        SharedRes.string.search_addons_hint
-                                    } else {
-                                        SharedRes.string.search_hint
-                                    },
-                                ),
-                            )
                         }
                     } else null,
                     actions = {
@@ -3409,94 +3434,66 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                     },
                 )
 
-                BottomFadeScrim(
-                    withMiniPlayer = player.song != null,
-                    pageColor = chromePageColor,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-
-                val floatingBarsHeight = remember { mutableIntStateOf(0) }
-                FloatingBarsTapGuard(
-                    barsHeight = { floatingBarsHeight.intValue },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-
-                val onTabSelected: (Int) -> Unit = { index ->
-                    navigator.clear()
-                    viewModel.closeMoodGenre()
-                    selectedTab = index
-
-                    if (index == TAB_SEARCH) {
-                        viewModel.onQueryChange("")
-                        searchFocusRequested = true
-                    }
-                }
-
-                val haptics = rememberHaptics()
-                val scrollScope = rememberCoroutineScope()
-                var scrollJob by remember { mutableStateOf<Job?>(null) }
-                val onActiveTabTap: () -> Unit = fun() {
-                    if (route != null || detail != null || selectedMoodGenre != null) return
-                    if (selectedTab == TAB_SEARCH) return
-                    haptics.play(Haptic.Select)
-                    scrollJob?.cancel()
-                    scrollJob = scrollScope.launch {
-                        currentListState.scrollToTopEased()
-                    }
-                }
-
-                val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
-                if (glassActive) Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .widthIn(max = FLOATING_BAR_MAX_WIDTH)
-                        .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
-                ) {
-                    QueueActionNoticeHost(queueNotice)
-                    GlassNavBar(
-                        tabs = tabs,
-                        selectedIndex = selectedTab,
-                        onTabSelected = onTabSelected,
-                        scrollConnection = navBarScroll,
-                        song = player.song,
-                        isPlaying = player.isPlaying,
-                        isLoading = playPauseBusy,
-                        animationsActive = !showNowPlaying,
-                        onPlayPause = {
-                            togglePlayPause()
-                        },
-                        onNext = { controller?.seekToNextMediaItem() },
-                        onPrevious = { controller?.seekToPrevious() },
-                        onExpand = if (reducePlayerMotion) {
-                            { showNowPlaying = true }
-                        } else {
-                            playerSheetMotion::open
-                        },
-                        controlsLocked = controlsLocked,
-                        onBlockedControl = showHostOnlyNotice,
-                        dock = activeDock,
-                        pull = playerSheetMotion.takeIf { !reducePlayerMotion },
-                        modifier = Modifier.fillMaxWidth(),
-                        onActiveTabTap = onActiveTabTap,
-                        autoMixArtwork = miniArtwork,
+                Isolated {
+                    BottomFadeScrim(
+                        withMiniPlayer = player.song != null,
+                        pageColor = chromePageColor,
+                        modifier = Modifier.align(Alignment.BottomCenter),
                     )
-                } else Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .widthIn(max = FLOATING_BAR_MAX_WIDTH)
-                        .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    QueueActionNoticeHost(queueNotice)
-                    player.song?.let { song ->
-                        MiniPlayer(
-                            song = song,
+
+                    val floatingBarsHeight = remember { mutableIntStateOf(0) }
+                    FloatingBarsTapGuard(
+                        barsHeight = { floatingBarsHeight.intValue },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+
+                    val onTabSelected: (Int) -> Unit = { index ->
+                        navigator.clear()
+                        viewModel.closeMoodGenre()
+                        if (index == TAB_SEARCH && selectedTab != TAB_SEARCH) tabBeforeSearch.intValue = selectedTab
+                        selectedTab = index
+
+                        if (index == TAB_SEARCH) {
+                            viewModel.onQueryChange("")
+                            searchFocusRequested = true
+                        }
+                    }
+
+                    val haptics = rememberHaptics()
+                    val scrollScope = rememberCoroutineScope()
+                    var scrollJob by remember { mutableStateOf<Job?>(null) }
+                    val onActiveTabTap: () -> Unit = fun() {
+                        if (route != null || detail != null || selectedMoodGenre != null) return
+                        if (selectedTab == TAB_SEARCH) return
+                        haptics.play(Haptic.Select)
+                        scrollJob?.cancel()
+                        scrollJob = scrollScope.launch {
+                            currentListState.scrollToTopEased()
+                        }
+                    }
+
+                    val miniArtwork = rememberMiniAutoMixArtwork(player.song, player.queue, player.queueIndex)
+                    if (glassActive) Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .widthIn(max = FLOATING_BAR_MAX_WIDTH)
+                            .fillMaxWidth()
+                            .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                    ) {
+                        QueueActionNoticeHost(queueNotice)
+                        if (onSearchTab) {
+                            BottomSearchPill(hazeState, searchInput)
+                        }
+                        // While typing, the search pill rides the keyboard alone, like Convx.
+                        if (!onSearchTab || !imeOpen) GlassNavBar(
+                            tabs = tabs,
+                            selectedIndex = selectedTab,
+                            onTabSelected = onTabSelected,
+                            scrollConnection = navBarScroll,
+                            song = player.song,
                             isPlaying = player.isPlaying,
                             isLoading = playPauseBusy,
                             animationsActive = !showNowPlaying,
-                            hazeState = hazeState,
                             onPlayPause = {
                                 togglePlayPause()
                             },
@@ -3512,17 +3509,52 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                             dock = activeDock,
                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                             modifier = Modifier.fillMaxWidth(),
+                            onActiveTabTap = onActiveTabTap,
                             autoMixArtwork = miniArtwork,
                         )
-                        Spacer(Modifier.height(8.dp))
+                    } else Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .widthIn(max = FLOATING_BAR_MAX_WIDTH)
+                            .fillMaxWidth()
+                            .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        QueueActionNoticeHost(queueNotice)
+                        player.song?.let { song ->
+                            MiniPlayer(
+                                song = song,
+                                isPlaying = player.isPlaying,
+                                isLoading = playPauseBusy,
+                                animationsActive = !showNowPlaying,
+                                hazeState = hazeState,
+                                onPlayPause = {
+                                    togglePlayPause()
+                                },
+                                onNext = { controller?.seekToNextMediaItem() },
+                                onPrevious = { controller?.seekToPrevious() },
+                                onExpand = if (reducePlayerMotion) {
+                                    { showNowPlaying = true }
+                                } else {
+                                    playerSheetMotion::open
+                                },
+                                controlsLocked = controlsLocked,
+                                onBlockedControl = showHostOnlyNotice,
+                                dock = activeDock,
+                                pull = playerSheetMotion.takeIf { !reducePlayerMotion },
+                                modifier = Modifier.fillMaxWidth(),
+                                autoMixArtwork = miniArtwork,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        FloatingBottomBar(
+                            tabs = tabs,
+                            selectedIndex = selectedTab,
+                            hazeState = hazeState,
+                            onTabSelected = onTabSelected,
+                            onActiveTabTap = onActiveTabTap,
+                        )
                     }
-                    FloatingBottomBar(
-                        tabs = tabs,
-                        selectedIndex = selectedTab,
-                        hazeState = hazeState,
-                        onTabSelected = onTabSelected,
-                        onActiveTabTap = onActiveTabTap,
-                    )
                 }
             }
 
@@ -3754,6 +3786,11 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                     }
                 } else {
                     null
+                },
+                onReportAi = {
+                    songActions = null
+                    app.daze.night.data.AiReports.report(song)
+                    Toast.makeText(context, R.string.report_ai_music_done, Toast.LENGTH_SHORT).show()
                 },
                 onRemoveFromHistory = song.feedbackToken?.takeIf { menuFromHistory }?.let { token ->
                     {
@@ -5336,3 +5373,59 @@ private suspend fun LazyListState.scrollToTopEased() {
 }
 
 private fun Float?.orZero(): Float = this ?: 0f
+
+@Composable
+private fun BottomSearchPill(hazeState: dev.chrisbanes.haze.HazeState?, input: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 8.dp)
+            .fillMaxWidth()
+            .height(50.dp)
+            .then(artworkPageSurface(CircleShape, hazeState)),
+    ) {
+        CompositionLocalProvider(LocalSearchFieldOnSurface provides true) { input() }
+    }
+}
+
+private val RADIO_MOODS = listOf(
+    TopPickMood.FEEL_GOOD, TopPickMood.ENERGY, TopPickMood.CHILL, TopPickMood.FOCUS,
+    TopPickMood.LOVE, TopPickMood.FITNESS, TopPickMood.COMMUTING, TopPickMood.GAMING,
+)
+
+// Mood stations need no account, so Radio always has something to play.
+@Composable
+private fun rememberMoodStations(explore: UiState<List<MoodGenreSection>>): List<Pair<TopPickMood, ShelfItem>> {
+    val titles = RADIO_MOODS.map { org.jetbrains.compose.resources.stringResource(it.titleRes()) }
+    val art = (explore as? UiState.Success)?.data?.flatMap { it.items }.orEmpty()
+    return remember(titles, art) {
+        RADIO_MOODS.zip(titles) { mood, title ->
+            mood to ShelfItem(
+                title = title,
+                subtitle = "",
+                thumbnailUrl = art.firstOrNull { it.title.equals(mood.category, ignoreCase = true) }?.thumbnailUrl,
+                videoId = null,
+                browseId = null,
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberLocalStationSongs(signedIn: Boolean): Map<String, List<Song>> {
+    val stations by produceState<Map<String, List<Song>>>(emptyMap(), signedIn) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                ListeningStats.summary(ReplayPeriod.ALL_TIME).songs
+                    .groupBy { it.song.artist }
+                    .entries.sortedByDescending { (_, ranked) -> ranked.sumOf { it.plays } }
+                    .take(6)
+                    .associate { (artist, ranked) -> "$artist Radio" to ranked.map { it.song } }
+            }.getOrDefault(emptyMap())
+        }
+    }
+    return stations
+}
+
+@Composable
+private fun rememberTabBeforeSearch() = rememberSaveable { mutableIntStateOf(TAB_HOME) }

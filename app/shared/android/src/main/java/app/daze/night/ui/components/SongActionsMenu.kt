@@ -93,6 +93,7 @@ fun SongActionsMenu(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onRemoveFromCache: (() -> Unit)? = null,
     onRemoveFromHistory: (() -> Unit)? = null,
+    onReportAi: (() -> Unit)? = null,
     showSleepTimer: Boolean = false,
     onRollbackToOriginal: (() -> Unit)? = null,
     onUpgradeQuality: (() -> Unit)? = null,
@@ -236,6 +237,14 @@ fun SongActionsMenu(
             ActionRow(
                 icon = SfIcons.History,
                 label = stringResource(R.string.remove_from_history),
+                accent = palette.accent,
+                onClick = it,
+            )
+        }
+        onReportAi?.takeIf { !isOffline }?.let {
+            ActionRow(
+                icon = SfIcons.AutoAwesome,
+                label = stringResource(R.string.report_ai_music),
                 accent = palette.accent,
                 onClick = it,
             )
