@@ -58,7 +58,12 @@ internal object DesktopDataTransfer {
         require(file.app == APP_TAG) { "That backup is from another app" }
         require(file.version <= SCHEMA_VERSION) { "That backup was written by a newer version of daze" }
         DesktopListeningStats.importBuckets(file.listening.mapNotNull(::fromStored))
-        file.settings.forEach { (key, value) ->
+        restoreSettings(file.settings)
+    }
+
+    /** Desktop settings from a backup; anything else in it, and any sign-in, is left alone. */
+    internal fun restoreSettings(settings: Map<String, PrefValue>) {
+        settings.forEach { (key, value) ->
             if (key.startsWith(DESKTOP_PREFIX) && value.type == "string" && value.value != null &&
                 !SECRET_KEY.containsMatchIn(key)
             ) {
@@ -132,7 +137,7 @@ internal object DesktopDataTransfer {
     }
 
     /** Every screen reads its state at start, so an import takes effect on a fresh start. */
-    private fun relaunch() {
+    internal fun relaunch() {
         val command = ProcessHandle.current().info().command().orElse(null)
         // shortcut: a JVM started from Gradle has no single command to rerun; there it just quits.
         if (command != null && !command.endsWith("java") && !command.endsWith("java.exe")) {

@@ -111,7 +111,8 @@ object DesktopListeningStats {
     }
 
     fun summary(period: DesktopReplayPeriod = DesktopReplayPeriod.ALL_TIME): DesktopReplaySummary =
-        synchronized(lock) { summarise(read(), period, LocalDate.now()) }
+        // Your other devices' months count too, as on the phone, once Drive backup has fetched them.
+        synchronized(lock) { summarise(read() + DesktopPeerListening.buckets(), period, LocalDate.now()) }
 
     /** Everything recorded, thrown away. */
     fun clear() = synchronized(lock) {

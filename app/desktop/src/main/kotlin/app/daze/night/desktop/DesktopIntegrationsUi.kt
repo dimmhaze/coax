@@ -457,7 +457,7 @@ internal fun DesktopSpotifyImportDialog(
 
 /** The same filled field the playlist dialogs use. */
 @Composable
-private fun DialogField(
+internal fun DialogField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
@@ -505,7 +505,7 @@ private fun DialogField(
 }
 
 @Composable
-private fun DialogActions(
+internal fun DialogActions(
     confirm: String,
     confirmEnabled: Boolean,
     busy: Boolean,

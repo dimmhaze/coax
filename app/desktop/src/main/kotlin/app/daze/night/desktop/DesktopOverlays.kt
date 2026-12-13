@@ -82,6 +82,7 @@ internal enum class DesktopSettingsCategory(val key: String, val fallback: Strin
     STORAGE("storage", "Storage"),
     YOUR_DATA("your_data", "Your data"),
     MISCELLANEOUS("miscellaneous", "Miscellaneous"),
+    DRIVE_BACKUP("drive_backup_title", "Google Drive backup"),
     LANGUAGE("language", "Language"),
     ACCOUNT("account_integrations", "Account & integrations"),
     ABOUT("about", "About"),
@@ -101,6 +102,7 @@ internal enum class DesktopSettingsCategory(val key: String, val fallback: Strin
                 STORAGE -> Storage
                 YOUR_DATA -> YourData
                 MISCELLANEOUS -> Miscellaneous
+                DRIVE_BACKUP -> Cloud
                 LANGUAGE -> Language
                 ACCOUNT -> Person
                 ABOUT -> Info
