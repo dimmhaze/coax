@@ -42,7 +42,10 @@ import java.awt.Toolkit
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.painterResource
 
-fun main() {
+fun main(args: Array<String>) {
+    // A second launch — a browser opening a daze:// link — hands the link to the window already
+    // open and goes away.
+    if (!DesktopOpenLinks.claim(args)) return
     // Before any WebView exists, so the sign-in window can start over with an empty jar.
     DesktopWebCookies.install()
     DesktopWindowVisibility.install()

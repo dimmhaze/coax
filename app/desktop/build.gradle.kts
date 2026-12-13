@@ -581,6 +581,15 @@ compose.desktop {
                     extraKeysRawXml = """
                         <key>NSRequiresAquaSystemAppearance</key>
                         <false/>
+                        <key>CFBundleURLTypes</key>
+                        <array>
+                            <dict>
+                                <key>CFBundleURLName</key>
+                                <string>app.daze.night.desktop.link</string>
+                                <key>CFBundleURLSchemes</key>
+                                <array><string>daze</string></array>
+                            </dict>
+                        </array>
                     """.trimIndent()
                 }
             }

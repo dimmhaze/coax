@@ -1260,22 +1260,18 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
 
     fun openAlbum(browseId: String) = openCollection(browseId)
 
-    /** Copies the track's YouTube Music link. */
+    /** Copies the track's daze.icu link: it opens daze, or offers to install it. */
     fun shareSong(song: Song) {
-        DesktopExternalLinks.copy("https://music.youtube.com/watch?v=${song.videoId}")
+        DesktopExternalLinks.copy(DesktopDazeLinks.song(song.videoId))
         DesktopTrackLog.log("copied a link to '${song.title}'")
     }
 
-    /**
-     * The link YouTube Music's own overflow shares for a release, built from the browse id rather
-     * than fetched — nothing about it depends on the tracks or the account. Albums and playlists
-     * only: an artist's is a channel link, not a release.
-     */
+    /** A release's daze.icu link, built from the browse id as the phone's share does. */
     fun shareCollection(collection: DesktopCollection) {
         val id = collection.browseId
         val url = when (collection.type) {
-            BrowseType.PLAYLIST -> "https://music.youtube.com/playlist?list=${id.removePrefix("VL")}"
-            BrowseType.ALBUM -> "https://music.youtube.com/browse/$id"
+            BrowseType.PLAYLIST -> DesktopDazeLinks.browse(id, playlist = true)
+            BrowseType.ALBUM -> DesktopDazeLinks.browse(id)
             else -> return
         }
         DesktopExternalLinks.copy(url)
@@ -2253,6 +2249,24 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     )
 
     /** Replay counts artists by name, so the page has to be found from the name alone. */
+    // A daze.icu / daze:// link, as the phone's MusicLink: a song starts its radio, anything else
+    // opens its page.
+    val openLink by DesktopOpenLinks.pending.collectAsState()
+    LaunchedEffect(openLink) {
+        val target = openLink ?: return@LaunchedEffect
+        // Taking the link changes this effect's key, which would cancel it; the lookup runs on.
+        DesktopOpenLinks.consume()
+        when (target.kind) {
+            DesktopDazeLinks.Kind.SONG -> scope.launch {
+                YtMusicRepository.trackLinks(target.id)
+                    .onSuccess(::startRadio)
+                    .onFailure { DesktopTrackLog.log("links: could not open song ${target.id}: ${it.message}") }
+            }
+            DesktopDazeLinks.Kind.ARTIST -> openArtist(target.id, "")
+            DesktopDazeLinks.Kind.PLAYLIST -> openCollection("VL" + target.id)
+            DesktopDazeLinks.Kind.ALBUM, DesktopDazeLinks.Kind.BROWSE -> openCollection(target.id)
+        }
+    }
     fun openArtistByName(name: String) {
         scope.launch {
             val match = DesktopSearchClient.search(name, SearchFilter.ARTISTS)
