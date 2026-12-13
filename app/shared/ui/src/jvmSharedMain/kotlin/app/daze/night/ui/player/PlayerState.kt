@@ -44,6 +44,9 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
     val canvasProviderOrder by PlayerSettings.canvasProviderOrder.collectAsStateWithLifecycle()
     val disabledCanvasProviders by PlayerSettings.disabledCanvasProviders.collectAsStateWithLifecycle()
     val meteredConnection by PlayerSettings.meteredConnection.collectAsStateWithLifecycle()
+    val youtubeVideoCanvasFallback by PlayerSettings.youtubeVideoCanvasFallback.collectAsStateWithLifecycle()
+    val musicVideoOverride by PlayerPlatform.host.musicVideoOverride.collectAsStateWithLifecycle()
+    val videoManuallySelected = musicVideoOverride?.audioTrackId == song.videoId
     val canvasAllowedNow = canvasEnabled && (meteredConnection != true || canvasOverCellular)
     var canvas by remember(song.title, song.artist) { mutableStateOf<CanvasArtwork?>(null) }
     LaunchedEffect(
@@ -54,6 +57,8 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
         disableSpotifyCanvas,
         canvasProviderOrder,
         disabledCanvasProviders,
+        youtubeVideoCanvasFallback,
+        videoManuallySelected,
     ) {
         if (!canvasAllowedNow) {
             canvas = null
@@ -62,15 +67,25 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
         canvas = PlayerPlatform.host.cachedCanvas(song)
             ?: canvas?.takeIf {
                 (!disableSpotifyCanvas || it.source != CanvasSource.SPOTIFY) &&
+                    (youtubeVideoCanvasFallback || !it.isDirectVideoStream) &&
                     it.matches(song.title, song.artist, song.albumName)
             }
 
         if (canvas == null && song.albumName == null) delay(ALBUM_SETTLE_MS)
         canvas = PlayerPlatform.host.canvasFor(song) ?: canvas
+        if (youtubeVideoCanvasFallback && !videoManuallySelected && canvas?.isDirectVideoStream == true) {
+            while (canvas?.isDirectVideoStream == true) {
+                delay(CANVAS_FALLBACK_LIVE_RECHECK_MS)
+                val refreshed = PlayerPlatform.host.refreshCanvas(song)
+                if (refreshed != null) canvas = refreshed
+            }
+        }
     }
 
     return canvas?.takeIf { canvasAllowedNow && (!disableSpotifyCanvas || it.source != CanvasSource.SPOTIFY) }
 }
+
+private const val CANVAS_FALLBACK_LIVE_RECHECK_MS = 60_000L
 
 internal fun playerCoverRequest(context: PlatformContext, artworkUrl: String?): ImageRequest.Builder =
     ImageRequest.Builder(context).data(artworkUrl).size(ART_PX)

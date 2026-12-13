@@ -24,6 +24,7 @@ internal object DesktopAppearanceSettings {
     // Windows-style caption buttons at the top right, instead of the traffic lights at the top left.
     private val _windowsCaption = flag("windows_window_controls", false)
     private val _ambientBackdrop = flag(KEY_AMBIENT_BACKDROP, false)
+    private val _youtubeVideoCanvasFallback = flag(KEY_YOUTUBE_VIDEO_CANVAS_FALLBACK, true)
     private val _matchPopupBackdrop = flag(KEY_MATCH_POPUP_BACKDROP, true)
     private val _playerBarAtBottom = flag(KEY_PLAYER_BAR_AT_BOTTOM, false)
     private val _hideHomeVideos = flag(KEY_HIDE_HOME_VIDEOS, false)
@@ -85,6 +86,9 @@ internal object DesktopAppearanceSettings {
     /** Diffuses current artwork colors under the window glass chrome like Apple Music. */
     val ambientBackdrop: StateFlow<Boolean> = _ambientBackdrop
 
+    /** Uses a matched YouTube music video only after all animated Canvas providers have no result. */
+    val youtubeVideoCanvasFallback: StateFlow<Boolean> = _youtubeVideoCanvasFallback
+
     /** Gives the sidebar, lyrics/queue, Settings and other app panels the popup's frosted surface. */
     val matchPopupBackdrop: StateFlow<Boolean> = _matchPopupBackdrop
 
@@ -100,6 +104,9 @@ internal object DesktopAppearanceSettings {
 
     fun setAmbientBackdrop(value: Boolean) = write(KEY_AMBIENT_BACKDROP, value, _ambientBackdrop)
 
+    fun setYoutubeVideoCanvasFallback(value: Boolean) =
+        write(KEY_YOUTUBE_VIDEO_CANVAS_FALLBACK, value, _youtubeVideoCanvasFallback)
+
     fun setMatchPopupBackdrop(value: Boolean) = write(KEY_MATCH_POPUP_BACKDROP, value, _matchPopupBackdrop)
 
     fun setPlayerBarAtBottom(value: Boolean) = write(KEY_PLAYER_BAR_AT_BOTTOM, value, _playerBarAtBottom)
@@ -113,6 +120,7 @@ internal object DesktopAppearanceSettings {
     internal const val KEY_REDUCE_DYNAMIC_BLUR = "reduce_dynamic_blur"
     internal const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
     internal const val KEY_AMBIENT_BACKDROP = "ambient_backdrop"
+    internal const val KEY_YOUTUBE_VIDEO_CANVAS_FALLBACK = "youtube_video_canvas_fallback"
     internal const val KEY_MATCH_POPUP_BACKDROP = "match_popup_backdrop"
     internal const val KEY_PLAYER_BAR_AT_BOTTOM = "player_bar_at_bottom"
     internal const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"

@@ -610,7 +610,10 @@ fun NowPlayingScreen(
 
     val spotifyCanvasAutoHide by PlayerSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
     val mixing by PlayerSettings.smartMixInProgress.collectAsStateWithLifecycle()
-    val videoMode = showsMusicVideo(song)
+    val selectedMusicVideo by PlayerPlatform.host.musicVideoOverride.collectAsStateWithLifecycle()
+    val currentMusicVideo = selectedMusicVideo?.takeIf { it.audioTrackId == song.videoId }
+    val videoMode = currentMusicVideo != null || showsMusicVideo(song)
+    val musicVideoId = currentMusicVideo?.videoId ?: song.videoId
     val squareVideo = videoMode && VideoThumbnails.square
     val fullCanvasWindow = playerFillsWindow(windowWidth)
     val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
@@ -619,7 +622,7 @@ fun NowPlayingScreen(
     val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
         coverOccurrence(song, queue, queueIndex)
     }
-    var videoRendered by remember(song.videoId) { mutableStateOf(false) }
+    var videoRendered by remember(musicVideoId) { mutableStateOf(false) }
     val videoAspectState = PlayerPlatform.host.musicVideoAspect.collectAsStateWithLifecycle()
     val screenOrientation = rememberScreenOrientation()
     var fullscreenRequested by remember { mutableStateOf(false) }
@@ -1545,7 +1548,7 @@ fun NowPlayingScreen(
                                     ) {
                                         if (!videoRendered) VideoLoadingBackdrop(Modifier.fillMaxSize())
                                         MusicVideoSurface(
-                                            videoId = song.videoId,
+                                            videoId = musicVideoId,
                                             fit = !squareVideo,
                                             onRenderedChanged = { videoRendered = it },
                                             modifier = Modifier.fillMaxSize(),
@@ -1891,7 +1894,7 @@ fun NowPlayingScreen(
                                 else clipTransitionAlpha()
                             },
                             resumeDelayMs = if (!standby && fullscreen) SPOTIFY_CANVAS_RESUME_DELAY_MS else 0L,
-                            startPositionMs = stillStart?.positionMs ?: 0L,
+                            startPositionMs = if (clip.isDirectVideoStream) position.positionMs else stillStart?.positionMs ?: 0L,
                             revealInstantly = standby || stillStart != null,
                             captureStill = if (standby) captureStandby(clip) else
                                 !staticCanvasMix && stillMoving && (!fullscreen || (gesturePair != null && gesturePair.gestureOutgoing == null)),
@@ -2513,7 +2516,7 @@ fun NowPlayingScreen(
                                                 else if (clip.source == CanvasSource.APPLE && coverLoaded()) clipTransitionAlpha()
                                                 else 1f
                                             },
-                                            startPositionMs = stillStart?.positionMs ?: 0L,
+                                            startPositionMs = if (clip.isDirectVideoStream) position.positionMs else stillStart?.positionMs ?: 0L,
                                             revealInstantly = standby || stillStart != null,
                                             captureStill = if (standby) captureStandby(clip) else !staticCanvasMix && stillMoving,
                                             onStillCaptured = { image, position ->
@@ -2637,7 +2640,7 @@ fun NowPlayingScreen(
                                         )
                                     }
                                     MusicVideoSurface(
-                                        videoId = song.videoId,
+                                        videoId = musicVideoId,
                                         fit = !squareVideo,
                                         onRenderedChanged = { videoRendered = it },
                                         modifier = Modifier

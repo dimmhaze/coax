@@ -13,6 +13,7 @@ import app.daze.night.data.lyrics.LyricLine
 import app.daze.night.data.lyrics.LyricsSource
 import app.daze.night.data.lyrics.LyricsTranslation
 import app.daze.night.data.model.Song
+import app.daze.night.ui.player.MusicVideoQualityUi
 import app.daze.night.data.settings.AudioQuality
 import app.daze.night.data.settings.LastPlayerScreen
 import app.daze.night.data.settings.MixBlend
@@ -59,9 +60,26 @@ internal object DesktopPlayerHost : PlayerHost {
     override val settings: DesktopPlayerSettings = DesktopPlayerSettings
 
     override fun cachedCanvas(song: Song): CanvasArtwork? = DesktopCanvasClient.cached(song)?.toShared()
+        ?: DesktopYouTubeCanvasFallback.cached(song).takeIf {
+            settings.youtubeVideoCanvasFallback.value && DesktopMusicVideoSelection.videoForAudio(song.videoId) == null
+        }
 
-    override suspend fun canvasFor(song: Song): CanvasArtwork? =
-        withContext(Dispatchers.IO) { DesktopCanvasClient.lookup(song) }?.toShared()
+    override suspend fun canvasFor(song: Song): CanvasArtwork? {
+        val live = withContext(Dispatchers.IO) { DesktopCanvasClient.lookup(song) }?.toShared()
+        if (live != null || !settings.youtubeVideoCanvasFallback.value ||
+            DesktopMusicVideoSelection.videoForAudio(song.videoId) != null
+        ) return live
+        return DesktopYouTubeCanvasFallback.lookup(song)
+    }
+
+    override suspend fun refreshCanvas(song: Song): CanvasArtwork? {
+        DesktopCanvasClient.invalidate(song)
+        val live = withContext(Dispatchers.IO) { DesktopCanvasClient.lookup(song) }?.toShared()
+        if (live != null || !settings.youtubeVideoCanvasFallback.value) return live
+        return DesktopYouTubeCanvasFallback.lookup(song)
+    }
+
+    override val musicVideoOverride get() = DesktopMusicVideoSelection.current
 
     override suspend fun bestPartMs(song: Song): Long? =
         DesktopBestParts.startFor(song)
@@ -70,6 +88,17 @@ internal object DesktopPlayerHost : PlayerHost {
 
     @Composable
     override fun CanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) = DesktopCanvasVideo(spec, modifier)
+
+    override val musicVideoSupported: Boolean get() = true
+    override val musicVideoAspect: StateFlow<Float> get() = DesktopMusicVideo.aspect
+    override val musicVideoQuality: StateFlow<MusicVideoQualityUi> get() = DesktopMusicVideo.quality
+    override fun setMusicVideoQuality(height: Int?) = DesktopMusicVideo.setQuality(height)
+
+    @Composable
+    override fun MusicVideo(videoId: String, fit: Boolean, onRenderedChanged: (Boolean) -> Unit, modifier: Modifier) =
+        DesktopMusicVideo.Surface(videoId, fit, onRenderedChanged, modifier)
+
+    val playbackState = MutableStateFlow(DesktopPlaybackState())
 
     // Local files carry their art on the row already; there is no remote store to ask.
     @Composable
@@ -213,6 +242,7 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
         runCatching { PlayerTheme.valueOf(persistence.string(KEY_PLAYER_THEME, PlayerTheme.DEFAULT.name)) }
             .getOrDefault(PlayerTheme.DEFAULT),
     )
+    override val youtubeVideoCanvasFallback get() = DesktopAppearanceSettings.youtubeVideoCanvasFallback
 
     fun setPlayerTheme(value: PlayerTheme) {
         persistence.saveString(KEY_PLAYER_THEME, value.name)

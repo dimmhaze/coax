@@ -191,6 +191,9 @@ internal fun DesktopSongMenuFor(
      */
     lyricsOffsetMs: Int = 0,
     onSetLyricsOffset: ((Int) -> Unit)? = null,
+    onSwitchMediaVersion: ((Song) -> Unit)? = null,
+    switchingMediaVersion: Boolean = false,
+    showingMusicVideo: Boolean = song.isVideo,
 ) {
     val close = onDismiss
     DesktopSongMenu(
@@ -235,6 +238,9 @@ internal fun DesktopSongMenuFor(
         onSearchLyrics = onSearchLyrics,
         lyricsOffsetMs = lyricsOffsetMs,
         onSetLyricsOffset = onSetLyricsOffset,
+        onSwitchMediaVersion = onSwitchMediaVersion?.let { action -> { action(song); close() } },
+        switchingMediaVersion = switchingMediaVersion,
+        showingMusicVideo = showingMusicVideo,
         onDismiss = close,
     )
 }
@@ -283,6 +289,9 @@ internal fun DesktopSongMenu(
     /** The player's lyrics offset and its setter; a null setter hides the "Lyrics offset" row. */
     lyricsOffsetMs: Int = 0,
     onSetLyricsOffset: ((Int) -> Unit)? = null,
+    onSwitchMediaVersion: (() -> Unit)? = null,
+    switchingMediaVersion: Boolean = false,
+    showingMusicVideo: Boolean = song.isVideo,
     onDismiss: () -> Unit,
 ) {
     var pickingSleepTimer by remember { mutableStateOf(false) }
@@ -375,6 +384,21 @@ internal fun DesktopSongMenu(
             DesktopMenuRow(app.daze.night.ui.icons.SfIcons.AddToPlaylist, DesktopStrings["add_to_playlist", "Add to playlist"], onClick = onAddToPlaylist)
         }
         if (!isOffline) DesktopMenuDivider()
+
+        onSwitchMediaVersion?.let { switch ->
+            DesktopMenuRow(
+                icon = if (showingMusicVideo) app.daze.night.ui.icons.SfIcons.MusicNote else app.daze.night.ui.icons.SfIcons.Video,
+                label = if (showingMusicVideo) {
+                    DesktopStrings["d_switch_to_audio", "Switch to audio"]
+                } else {
+                    DesktopStrings["d_watch_music_video", "Watch music video"]
+                },
+                busy = switchingMediaVersion,
+                enabled = !switchingMediaVersion,
+                onClick = switch,
+            )
+            DesktopMenuDivider()
+        }
 
         // A saved copy is offered its own way out whatever the track is playing from — a download
         // being played *is* a local file, and hiding the row there left no way to remove it.

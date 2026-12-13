@@ -59,6 +59,7 @@ internal fun DesktopCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
     val reportFrame by rememberUpdatedState(spec.onFrameCaptured)
     val reportCover by rememberUpdatedState(spec.onCoverChanged)
     val presentationAlpha by rememberUpdatedState(spec.presentationAlpha)
+    val currentVideoPosition = rememberUpdatedState(spec.startPositionMs)
 
     LaunchedEffect(canvas) {
         // Round and round for as long as the clip is mounted: a canvas is a few
@@ -69,12 +70,12 @@ internal fun DesktopCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
             val opened = withContext(Dispatchers.IO) {
                 var last: Result<Unit> = Result.failure(IllegalStateException("the clip could not be fetched"))
                 for (candidate in listOfNotNull(canvas.url, canvas.fallbackUrl)) {
-                    val source = if (isManifest(candidate)) {
+                    val source = if (canvas.isDirectVideoStream || isManifest(candidate)) {
                         candidate
                     } else {
                         DesktopCanvasCache.fileFor(candidate)?.toAbsolutePath()?.toString() ?: continue
                     }
-                    last = decoder.open(source)
+                    last = decoder.open(source, if (canvas.isDirectVideoStream) canvas.streamHeaders else emptyMap())
                     if (last.isSuccess) break
                 }
                 last
@@ -84,6 +85,9 @@ internal fun DesktopCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
                 withContext(Dispatchers.IO) { decoder.close() }
                 return@LaunchedEffect
             }
+            var videoPositionMs = currentVideoPosition.value.coerceAtLeast(0L)
+            var lastVideoSyncAt = System.currentTimeMillis()
+            if (canvas.isDirectVideoStream) decoder.seekToMillis(videoPositionMs)
             reportAspect(decoder.width.toFloat() / decoder.height.coerceAtLeast(1))
             var shown = 0
             try {
@@ -94,13 +98,27 @@ internal fun DesktopCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
                     // collapse: the last frame stays up, nothing is decoded.
                     snapshotFlow { running }.first { it }
                     val started = System.currentTimeMillis()
-                    val decoded = withContext(Dispatchers.IO) { decoder.nextFrame(pixels) }
+                    val decoded = withContext(Dispatchers.IO) {
+                        if (canvas.isDirectVideoStream) {
+                            val desiredPosition = currentVideoPosition.value.coerceAtLeast(0L)
+                            if (kotlin.math.abs(desiredPosition - videoPositionMs) > VIDEO_SEEK_DRIFT_MS &&
+                                System.currentTimeMillis() - lastVideoSyncAt >= VIDEO_SYNC_INTERVAL_MS
+                            ) {
+                                if (decoder.seekToMillis(desiredPosition)) videoPositionMs = desiredPosition
+                                lastVideoSyncAt = System.currentTimeMillis()
+                            }
+                        }
+                        decoder.nextFrame(pixels, loopAtEnd = !canvas.isDirectVideoStream)
+                    }
                     if (!decoded) break
                     shown++
                     // Handed to Skia rather than copied, so the next frame
                     // cannot be decoded into the same array.
                     frame = Image.makeRaster(info, pixels.copyOf(), decoder.width * 4).toComposeImageBitmap()
                     val spent = System.currentTimeMillis() - started
+                    if (canvas.isDirectVideoStream) {
+                        videoPositionMs += maxOf(decoder.frameIntervalMillis, spent)
+                    }
                     delay((decoder.frameIntervalMillis - spent).coerceAtLeast(0L))
                 }
             } finally {
@@ -112,6 +130,7 @@ internal fun DesktopCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
                 DesktopTrackLog.log("canvas: the clip decoded no frames; not looping it")
                 return@LaunchedEffect
             }
+            if (canvas.isDirectVideoStream) return@LaunchedEffect
         }
     }
 
@@ -197,4 +216,9 @@ internal fun DesktopCanvasArtwork.toShared(): CanvasArtwork = CanvasArtwork(
     artist = artist,
     album = album,
     source = if (source == DesktopCanvasSource.SPOTIFY) CanvasSource.SPOTIFY else CanvasSource.OTHER,
+    streamHeaders = streamHeaders,
+    isDirectVideoStream = isDirectVideoStream,
 )
+
+private const val VIDEO_SEEK_DRIFT_MS = 900L
+private const val VIDEO_SYNC_INTERVAL_MS = 400L

@@ -53,6 +53,8 @@ data class DesktopCanvasArtwork(
     val artist: String? = null,
     val album: String? = null,
     val source: DesktopCanvasSource = DesktopCanvasSource.OTHER,
+    val streamHeaders: Map<String, String> = emptyMap(),
+    val isDirectVideoStream: Boolean = false,
 ) {
     /**
      * Whether this clip really belongs to the track we asked about.
@@ -147,6 +149,12 @@ object DesktopCanvasClient {
 
     /** Drops misses and source-order hits after a preference change. */
     fun clear() = synchronized(cache) { cache.clear() }
+
+    /** Lets a last-resort video surface recheck live providers without disturbing other tracks. */
+    fun invalidate(song: Song) = synchronized(cache) {
+        val prefix = "song|${song.videoId}|"
+        cache.keys.removeAll { it.startsWith(prefix) }
+    }
 
     private fun sources(
         title: String,

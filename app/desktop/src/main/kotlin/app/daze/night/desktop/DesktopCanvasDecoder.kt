@@ -127,7 +127,7 @@ internal class DesktopCanvasDecoder {
     }.onFailure { close() }
 
     /** The next frame as BGRA bytes, looping at the end. */
-    fun nextFrame(into: ByteArray): Boolean {
+    fun nextFrame(into: ByteArray, loopAtEnd: Boolean = true): Boolean {
         val container = format ?: return false
         val context = codec ?: return false
         val pkt = packet ?: return false
@@ -146,7 +146,7 @@ internal class DesktopCanvasDecoder {
                 return true
             }
             if (av_read_frame(container, pkt) < 0) {
-                if (looped) return false
+                if (!loopAtEnd || looped) return false
                 looped = true
                 av_seek_frame(container, streamIndex, 0, AVSEEK_FLAG_BACKWARD)
                 avcodec_flush_buffers(context)
@@ -155,6 +155,21 @@ internal class DesktopCanvasDecoder {
             if (pkt.stream_index() == streamIndex) avcodec_send_packet(context, pkt)
             av_packet_unref(pkt)
         }
+    }
+
+    /** Seeks a direct music-video stream against the audio player's millisecond clock. */
+    fun seekToMillis(positionMs: Long): Boolean {
+        val container = format ?: return false
+        val context = codec ?: return false
+        val result = av_seek_frame(
+            container,
+            -1,
+            positionMs.coerceAtLeast(0L) * 1_000L,
+            AVSEEK_FLAG_BACKWARD,
+        )
+        if (result < 0) return false
+        avcodec_flush_buffers(context)
+        return true
     }
 
     /** The converter for the format frames are actually arriving in. */

@@ -26,6 +26,21 @@ internal data class DesktopQueue(
     /** What is still to come, which is what "Up Next" means. */
     val upcoming: List<Song> get() = if (index >= songs.lastIndex) emptyList() else songs.drop(index + 1)
 
+    /** Replaces the current audio/video release without changing the queue occurrence or its source. */
+    fun replaceCurrentVersion(expectedId: String, replacement: Song): DesktopQueue {
+        val current = current ?: return this
+        if (current.videoId != expectedId) return this
+        val target = replacement.copy(
+            queueTier = current.queueTier,
+            queueEntryId = current.queueEntryId,
+            radioName = current.radioName,
+            playbackSource = current.playbackSource,
+            playbackSourceType = current.playbackSourceType,
+            playbackSourceId = current.playbackSourceId,
+        )
+        return copy(songs = songs.toMutableList().apply { set(index, target) })
+    }
+
     /**
      * Moves to [target]. Backwards is a plain seek through history; forwards is the phone's queue
      * jump, which keeps everything the listener queued by hand and drops only what was skipped.
