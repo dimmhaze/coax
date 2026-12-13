@@ -69,6 +69,39 @@ internal enum class DesktopSettingsPage {
     INTEGRATIONS,
 }
 
-internal enum class DesktopSettingsCategory {
-    PLAYBACK, LIBRARY, LYRICS, APPEARANCE, ACCOUNT, PERFORMANCE, ABOUT,
+/** The phone's SettingsCategory list, in its order, then the desktop's accounts and About. */
+internal enum class DesktopSettingsCategory(val key: String, val fallback: String) {
+    DOWNLOADS("downloads", "Downloads"),
+    PLAYBACK("playback", "Playback"),
+    CONTENT_PREFERENCES("content_preferences", "Content preferences"),
+    APPEARANCE("appearance", "Appearance"),
+    PERFORMANCE("performance", "Performance"),
+    LOCAL_MUSIC("local_music", "Local music"),
+    STORAGE("storage", "Storage"),
+    YOUR_DATA("your_data", "Your data"),
+    MISCELLANEOUS("miscellaneous", "Miscellaneous"),
+    LANGUAGE("language", "Language"),
+    ACCOUNT("account_integrations", "Account & integrations"),
+    ABOUT("about", "About"),
+    ;
+
+    val title: String get() = DesktopStrings[key, fallback]
+
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+        get() = with(app.daze.night.ui.icons.SfIcons) {
+            when (this@DesktopSettingsCategory) {
+                DOWNLOADS -> Download
+                PLAYBACK -> PlayCircle
+                CONTENT_PREFERENCES -> Video
+                APPEARANCE -> Appearance
+                PERFORMANCE -> Performance
+                LOCAL_MUSIC -> LibraryMusic
+                STORAGE -> Storage
+                YOUR_DATA -> YourData
+                MISCELLANEOUS -> Miscellaneous
+                LANGUAGE -> Language
+                ACCOUNT -> Person
+                ABOUT -> Info
+            }
+        }
 }

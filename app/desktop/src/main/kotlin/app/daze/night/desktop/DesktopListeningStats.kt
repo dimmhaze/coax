@@ -206,6 +206,15 @@ object DesktopListeningStats {
         albumName = current.albumName ?: old.albumName,
     ) ?: current
 
+    /** Every month as stored, for a backup. */
+    internal fun exportBuckets(): List<Bucket> = synchronized(lock) { read() }
+
+    /** Replaces everything recorded with [buckets], as the phone's ListeningStats.importAll does. */
+    internal fun importBuckets(buckets: List<Bucket>) = synchronized(lock) {
+        DesktopPreferenceChunks.write(preferences, KEY_ENTRIES, "")
+        write(buckets)
+    }
+
     // ── Storage ──────────────────────────────────────────────────────────
 
     private fun read(): List<Bucket> {

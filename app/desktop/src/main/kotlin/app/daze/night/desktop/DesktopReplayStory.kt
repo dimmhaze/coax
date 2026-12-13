@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,18 +76,11 @@ internal fun DesktopReplayStory(summary: DesktopReplaySummary, onClose: () -> Un
     val artwork = summary.storyArtwork(page)
     val palette = rememberArtworkColors(artwork)
 
-    Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.82f)).clickable(onClick = onClose),
-        contentAlignment = Alignment.Center,
-    ) {
-        BoxWithConstraints(Modifier.fillMaxHeight().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(9f / 16f)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF17171A)),
-            ) {
+    // The whole window, not a phone-shaped card: the story's colour fills it edge to edge and
+    // the words sit in a readable column down the middle.
+    Box(Modifier.fillMaxSize().background(Color(0xFF17171A))) {
+        run {
+            Box(Modifier.fillMaxSize()) {
                 MeshGradientBackground(palette = palette, trackKey = page.name, animated = false)
                 Box(
                     Modifier.fillMaxSize().background(
@@ -104,11 +97,20 @@ internal fun DesktopReplayStory(summary: DesktopReplaySummary, onClose: () -> Un
                     Box(Modifier.weight(0.68f).fillMaxHeight().clickable { step(forward = true) })
                 }
                 Crossfade(page, Modifier.fillMaxSize()) { shown ->
-                    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(top = 96.dp, bottom = 22.dp)) {
-                        StoryBody(shown, summary)
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                        Column(
+                            Modifier.widthIn(max = 640.dp).fillMaxSize()
+                                .padding(horizontal = 32.dp).padding(top = 120.dp, bottom = 48.dp),
+                        ) {
+                            StoryBody(shown, summary)
+                        }
                     }
                 }
-                Chrome(summary.label, pages.size, current, progress.value, onClose)
+                Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.widthIn(max = 960.dp)) {
+                        Chrome(summary.label, pages.size, current, progress.value, onClose)
+                    }
+                }
             }
         }
     }
@@ -239,8 +241,8 @@ private fun Headline(runs: List<Run>) {
             }
         },
         style = MaterialTheme.typography.displayLarge,
-        fontSize = 30.sp,
-        lineHeight = 37.sp,
+        fontSize = 44.sp,
+        lineHeight = 50.sp,
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -254,7 +256,7 @@ private fun ColumnScope.Leaderboard(rows: List<DesktopReplayRow>, circular: Bool
         DesktopArtwork(lead.artworkUrl, Modifier.size(116.dp).clip(shape), px = HEADER_ART_PX)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(lead.title, style = MaterialTheme.typography.headlineMedium, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.W800, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(lead.title, style = MaterialTheme.typography.headlineMedium, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.W800, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
             lead.subtitle?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Spacer(Modifier.height(4.dp))
             Text(
@@ -294,3 +296,8 @@ private fun RecapLine(label: String, value: String) {
 
 private const val STORY_ROWS = 5
 private const val PAGE_MILLIS = 14_000
+
+/** The story drawn over the whole window, above the sidebar and bars; set while it is open. */
+internal object DesktopReplayStoryHost {
+    var summary by androidx.compose.runtime.mutableStateOf<DesktopReplaySummary?>(null)
+}

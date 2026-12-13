@@ -1,5 +1,7 @@
 package app.daze.night.desktop
 
+import app.daze.night.data.YtMusicRepository
+
 import app.daze.night.data.model.SearchFilter
 import app.daze.night.data.model.SearchResult
 import app.daze.night.data.model.Song
@@ -292,10 +294,20 @@ internal object DesktopSourceRegistry {
      * YouTube itself.
      */
     suspend fun resolveLive(
-        song: Song,
+        requested: Song,
         quality: String?,
         excludedSourceId: String? = null,
     ): Result<DesktopLiveResolution> = runCatching {
+        // Music videos play as they are; with "Prefer music-only version" on, the song's own
+        // audio release plays in their place when YouTube Music has one (the phone's MusicOnlyPlayback).
+        val song = if (requested.isVideo && DesktopAppearanceSettings.preferMusicOnly.value) {
+            withTimeoutOrNull(15_000L) { runCatching { YtMusicRepository.resolveAudio(requested) }.getOrNull() }
+                ?.takeIf { it.videoId != requested.videoId && !it.isVideo }
+                ?.also { DesktopTrackLog.log("music-only: '${requested.title}' plays as ${it.videoId}") }
+                ?: requested
+        } else {
+            requested
+        }
         val available = playbackAdapters(quality)
         val owned = available.any { it.owns(song) } ||
             DesktopModuleSource.parseTrack(song.videoId) != null ||

@@ -21,10 +21,14 @@ internal object DesktopAppearanceSettings {
     private val _reduceAnimation = flag(KEY_REDUCE_ANIMATION, false)
     private val _reduceDynamicBlur = flag(KEY_REDUCE_DYNAMIC_BLUR, false)
     private val _hideVolumeBar = flag(KEY_HIDE_VOLUME_BAR, false)
+    // Windows-style caption buttons at the top right, instead of the traffic lights at the top left.
+    private val _windowsCaption = flag("windows_window_controls", false)
     private val _ambientBackdrop = flag(KEY_AMBIENT_BACKDROP, false)
     private val _hideHomeVideos = flag(KEY_HIDE_HOME_VIDEOS, false)
     private val _hideRecents = flag(KEY_HIDE_RECENTS, false)
     private val _hideTopPicks = flag("hide_top_picks", false)
+    // The phone's preferMusicOnly: off, a music video plays as the video's own audio.
+    private val _preferMusicOnly = flag("prefer_music_only", false)
     private val _signatureEnabled = flag("signature_api_enabled", true)
     private val _signatureUrl = MutableStateFlow(DesktopPersistence().string("signature_api_url", DEFAULT_SIGNATURE_URL))
 
@@ -45,9 +49,11 @@ internal object DesktopAppearanceSettings {
     private val _hideHomeMoods = flag("hide_home_moods", false)
 
     val hideTopPicks: StateFlow<Boolean> = _hideTopPicks
+    val preferMusicOnly: StateFlow<Boolean> = _preferMusicOnly
     val hideHomeMoods: StateFlow<Boolean> = _hideHomeMoods
 
     fun setHideTopPicks(value: Boolean) = write("hide_top_picks", value, _hideTopPicks)
+    fun setPreferMusicOnly(value: Boolean) = write("prefer_music_only", value, _preferMusicOnly)
 
     fun setHideHomeMoods(value: Boolean) = write("hide_home_moods", value, _hideHomeMoods)
 
@@ -69,6 +75,7 @@ internal object DesktopAppearanceSettings {
 
     /** Removes the volume slider from the main player. */
     val hideVolumeBar: StateFlow<Boolean> = _hideVolumeBar
+    val windowsCaption: StateFlow<Boolean> = _windowsCaption
 
     /** Diffuses current artwork colors under the window glass chrome like Apple Music. */
     val ambientBackdrop: StateFlow<Boolean> = _ambientBackdrop
@@ -78,6 +85,7 @@ internal object DesktopAppearanceSettings {
     fun setReduceDynamicBlur(value: Boolean) = write(KEY_REDUCE_DYNAMIC_BLUR, value, _reduceDynamicBlur)
 
     fun setHideVolumeBar(value: Boolean) = write(KEY_HIDE_VOLUME_BAR, value, _hideVolumeBar)
+    fun setWindowsCaption(value: Boolean) = write("windows_window_controls", value, _windowsCaption)
 
     fun setAmbientBackdrop(value: Boolean) = write(KEY_AMBIENT_BACKDROP, value, _ambientBackdrop)
 
