@@ -155,6 +155,8 @@ import app.daze.night.data.model.UiState
 import app.daze.night.data.model.withoutVideos
 import app.daze.night.data.model.withoutReported
 import app.daze.night.data.model.isReported
+import app.daze.night.data.model.rankedForListener
+import app.daze.night.data.model.ranksLow
 import app.daze.night.data.model.reportsArtistIn
 import app.daze.night.data.model.UserPlaylist
 import app.daze.night.data.model.EntityType
@@ -671,8 +673,8 @@ private fun DazeApp(
     val aiReports by app.daze.night.data.AiReports.ids.collectAsStateWithLifecycle()
     val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents, aiReports) {
         val loaded = homeState as? UiState.Success
-        if (loaded != null && (hideHomeVideos || hideRecents || aiReports.isNotEmpty())) {
-            var shelves = loaded.data.withoutReported(aiReports)
+        if (loaded != null) {
+            var shelves = loaded.data.withoutReported(aiReports).rankedForListener()
             if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
             if (hideHomeVideos) shelves = shelves.withoutVideos()
             UiState.Success(shelves)
@@ -2796,7 +2798,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                 pullState = explorePull,
                                 contentPadding = listPadding,
-                                shelves = exploreShelves.withoutReported(aiReports),
+                                shelves = exploreShelves.withoutReported(aiReports).rankedForListener(),
                                 onShelfItemClick = { item, shelfTitle ->
                                     val song = shelfSong(item)
                                     val browseId = item.browseId
@@ -2824,7 +2826,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
                                 onFilterChange = viewModel::onFilterChange,
-                                results = results.withoutReported(aiReports),
+                                results = results.withoutReported(aiReports).rankedForListener(),
                                 loadingMore = searchLoadingMore,
                                 onLoadMore = viewModel::loadMoreSearchResults,
                                 listState = searchListState,
@@ -2994,7 +2996,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                     }
                                 },
                                 state = mixesState.let { s ->
-                                    if (s is UiState.Success && aiReports.isNotEmpty()) UiState.Success(s.data.filterNot { it.item.isReported(aiReports) }) else s
+                                    if (s is UiState.Success) UiState.Success(s.data.filterNot { it.item.isReported(aiReports) }.sortedBy { it.item.ranksLow() }) else s
                                 },
                                 signedIn = signedIn,
                                 listState = mixesListState,

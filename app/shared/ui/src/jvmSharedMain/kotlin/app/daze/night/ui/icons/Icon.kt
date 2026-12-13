@@ -115,7 +115,7 @@ fun Icon(
             modifier = Modifier.size(side),
             size = side,
             weight = SfWeight.Bold,
-            mode = SfRenderingMode.Hierarchical,
+            mode = SfRenderingMode.Monochrome,
             tint = tint,
             effect = if (still) null else Bounce,
             trigger = taps,

@@ -1331,7 +1331,7 @@ internal fun FindYourMoodShelf(onClick: (TopPickMood, String) -> Unit, onShowAll
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             state = rowState,
         ) {
-            items(TopPickMood.entries.filter { it.isCoreMood }, key = { it.name }) { mood ->
+            items(TopPickMood.entries, key = { it.name }) { mood ->
                 MoodTile(mood, onClick, Modifier.width(SHELF_CARD_WIDTH))
             }
         }
@@ -1373,7 +1373,7 @@ private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, 
                 .clip(RoundedCornerShape(12.dp))
                 .thumbnailBorder(RoundedCornerShape(12.dp)),
         ) {
-            MoodArt(mood, mood.style(), Modifier.fillMaxSize(), square = true, still = true)
+            MoodArt(mood, mood.style(), Modifier.fillMaxSize(), square = true)
             Icon(
                 painter = painterResource(Res.drawable.ic_logo),
                 contentDescription = null,

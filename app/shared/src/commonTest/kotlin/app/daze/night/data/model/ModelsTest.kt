@@ -112,6 +112,21 @@ class ModelsTest {
     }
 
     @Test
+    fun southAsianMusicRanksLastButCjkDoesNot() {
+        val pop = Song("a", "Blinding Lights", "The Weeknd", null)
+        val hindi = Song("b", "तुम ही हो", "Arijit Singh", null)
+        val label = Song("c", "Kesariya", "T-Series", null)
+        val kpop = Song("d", "다이너마이트", "BTS", null)
+        val jpop = Song("e", "夜に駆ける", "YOASOBI", null)
+        val results = listOf(hindi, pop, label, kpop, jpop).map { SearchResult.Track(it) }
+        assertEquals(listOf(pop, kpop, jpop, hindi, label).map { SearchResult.Track(it) }, results.rankedForListener())
+
+        val bollywood = HomeShelf("Bollywood hits", listOf(ShelfItem("Song", "Artist", null, "x", null)))
+        val mixed = HomeShelf("Mix", listOf(ShelfItem("Kesariya", "Bollywood", null, "y", null), ShelfItem("Song", "Band", null, "z", null)))
+        assertEquals(listOf(mixed.copy(items = mixed.items.reversed()), bollywood), listOf(bollywood, mixed).rankedForListener())
+    }
+
+    @Test
     fun reportedAiMusicIsDroppedBySongOrArtist() {
         val ids = setOf("aiSong", "aiArtist")
         val real = Song("real", "Real", "Band", null, artistId = "band")

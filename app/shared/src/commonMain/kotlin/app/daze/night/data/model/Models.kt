@@ -347,6 +347,40 @@ fun List<SearchResult>.withoutReported(ids: Set<String>): List<SearchResult> {
 fun UiState<List<SearchResult>>?.withoutReported(ids: Set<String>): UiState<List<SearchResult>>? =
     if (this is UiState.Success && ids.isNotEmpty()) UiState.Success(data.withoutReported(ids)) else this
 
+// South and Southeast Asian scripts: Devanagari to Sinhala, Thai, Lao, Tibetan, Myanmar, Khmer. Not CJK.
+private val LOW_RANK_SCRIPT = Regex("[\\u0900-\\u0DFF\\u0E00-\\u0FFF\\u1000-\\u109F\\u1780-\\u17FF]")
+
+// shortcut: keywords and labels catch romanised titles; an unlabelled romanised song still ranks normally.
+private val LOW_RANK_WORDS = Regex(
+    """\b(bollywood|tollywood|kollywood|hindi|punjabi|bhojpuri|haryanvi|tamil|telugu|kannada|malayalam|marathi|bengali|gujarati|urdu|nepali|sinhala|desi|pakistani|indian|thai|pinoy|opm|dangdut|t-series|saregama|zee music|tips official|speed records)\b""",
+    RegexOption.IGNORE_CASE,
+)
+
+/** Bollywood, Indian and other South/Southeast Asian music; Japanese, Korean and Chinese are not included. */
+fun ranksLow(vararg text: String?): Boolean =
+    text.any { !it.isNullOrBlank() && (LOW_RANK_SCRIPT.containsMatchIn(it) || LOW_RANK_WORDS.containsMatchIn(it)) }
+
+fun ShelfItem.ranksLow(): Boolean = ranksLow(title, subtitle)
+
+fun Song.ranksLow(): Boolean = ranksLow(title, artist, albumName)
+
+/** Moves low-ranked items and shelves after the rest, keeping each group's order. */
+fun List<HomeShelf>.rankedForListener(): List<HomeShelf> =
+    map { it.copy(items = it.items.sortedBy(ShelfItem::ranksLow)) }
+        .sortedBy { ranksLow(it.title) || (it.items.isNotEmpty() && it.items.all(ShelfItem::ranksLow)) }
+
+@kotlin.jvm.JvmName("searchResultsRankedForListener")
+fun List<SearchResult>.rankedForListener(): List<SearchResult> = sortedBy {
+    when (it) {
+        is SearchResult.TopTrack -> it.song.ranksLow()
+        is SearchResult.Track -> it.song.ranksLow()
+        is SearchResult.Browse -> ranksLow(it.item.title, it.item.subtitle)
+    }
+}
+
+fun UiState<List<SearchResult>>?.rankedForListener(): UiState<List<SearchResult>>? =
+    if (this is UiState.Success) UiState.Success(data.rankedForListener()) else this
+
 fun shelfLayoutFor(title: String, items: List<ShelfItem>, fromList: Boolean): ShelfLayout {
     if (items.isEmpty()) return ShelfLayout.CARDS
     val first = items.first()
