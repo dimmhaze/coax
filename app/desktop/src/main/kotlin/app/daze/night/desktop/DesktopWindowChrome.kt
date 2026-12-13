@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -77,6 +79,9 @@ internal fun DesktopTitleBarDragArea(
 @Composable
 internal fun DesktopWindowButtons(modifier: Modifier = Modifier) {
     if (!DesktopPlatform.drawsOwnWindowFrame) return
+    // With Windows-style controls the caption buttons sit at the other end of the top bar.
+    val windowsCaption by DesktopAppearanceSettings.windowsCaption.collectAsState()
+    if (windowsCaption) return
     val actions = LocalDesktopWindowActions.current ?: return
     val maximized by DesktopWindowMode.maximized.collectAsState()
     val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
@@ -133,6 +138,70 @@ internal fun DesktopWindowButtons(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * Windows 11's caption buttons, at the right end of the top bar: minimize, maximize or restore, and
+ * close, each a 46dp column the height of the bar that lights on hover — close in red.
+ */
+@Composable
+internal fun DesktopWindowsCaptionButtons() {
+    if (!DesktopPlatform.drawsOwnWindowFrame) return
+    val windowsCaption by DesktopAppearanceSettings.windowsCaption.collectAsState()
+    if (!windowsCaption) return
+    val actions = LocalDesktopWindowActions.current ?: return
+    val maximized by DesktopWindowMode.maximized.collectAsState()
+    Row(Modifier.fillMaxHeight()) {
+        WindowsCaptionButton("Minimize", WINDOWS_HOVER, actions.minimize) { glyph ->
+            val reach = WINDOWS_GLYPH_HALF.toPx()
+            drawLine(glyph, Offset(center.x - reach, center.y), Offset(center.x + reach, center.y), 1.dp.toPx())
+        }
+        WindowsCaptionButton(if (maximized) "Restore" else "Maximize", WINDOWS_HOVER, actions.toggleMaximize) { glyph ->
+            val reach = WINDOWS_GLYPH_HALF.toPx()
+            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())
+            if (maximized) {
+                val gap = 2.dp.toPx()
+                drawRect(glyph, Offset(center.x - reach + gap, center.y - reach), androidx.compose.ui.geometry.Size(reach * 2 - gap, reach * 2 - gap), style = stroke)
+                drawRect(glyph, Offset(center.x - reach, center.y - reach + gap), androidx.compose.ui.geometry.Size(reach * 2 - gap, reach * 2 - gap), style = stroke)
+            } else {
+                drawRect(glyph, Offset(center.x - reach, center.y - reach), androidx.compose.ui.geometry.Size(reach * 2, reach * 2), style = stroke)
+            }
+        }
+        WindowsCaptionButton("Close", WINDOWS_CLOSE_HOVER, actions.close) { glyph ->
+            val reach = WINDOWS_GLYPH_HALF.toPx()
+            val line = 1.dp.toPx()
+            drawLine(glyph, Offset(center.x - reach, center.y - reach), Offset(center.x + reach, center.y + reach), line)
+            drawLine(glyph, Offset(center.x + reach, center.y - reach), Offset(center.x - reach, center.y + reach), line)
+        }
+    }
+}
+
+@Composable
+private fun WindowsCaptionButton(
+    label: String,
+    hoverFill: Color,
+    onClick: () -> Unit,
+    glyph: androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    Box(
+        Modifier
+            .fillMaxHeight()
+            .width(46.dp)
+            .hoverable(interaction)
+            .pointerHoverIcon(PointerIcon.Default)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .semantics { contentDescription = label }
+            .drawBehind {
+                if (hovered) drawRect(hoverFill)
+                glyph(Color.White)
+            },
+    )
+}
+
+private val WINDOWS_GLYPH_HALF = 5.dp
+private val WINDOWS_HOVER = Color.White.copy(alpha = 0.1f)
+private val WINDOWS_CLOSE_HOVER = Color(0xFFC42B1C)
 
 @Composable
 private fun MacCaptionButton(

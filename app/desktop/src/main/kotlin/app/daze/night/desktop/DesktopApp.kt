@@ -4895,6 +4895,7 @@ private fun DesktopTopBar(
                         )
                     }
                 }
+                DesktopWindowsCaptionButtons()
             }
             }
             HorizontalDivider(
@@ -6722,6 +6723,18 @@ private fun DesktopSettingsScreen(
             }
             if (section == DesktopSettingsSection.APPEARANCE) item {
                 SettingsGroup(DesktopStrings["appearance", "Appearance"]) {
+                    if (DesktopPlatform.drawsOwnWindowFrame) {
+                        val windowsCaption by DesktopAppearanceSettings.windowsCaption.collectAsState()
+                        SettingsToggle(
+                            DesktopStrings["d_windows_window_controls", "Windows window controls"],
+                            DesktopStrings[
+                                "d_windows_window_controls_subtitle",
+                                "Minimize, maximize and close at the top right, as in Windows, instead of the coloured buttons at the top left",
+                            ],
+                            windowsCaption,
+                            DesktopAppearanceSettings::setWindowsCaption,
+                        )
+                    }
                     val reduceAnimation by DesktopAppearanceSettings.reduceAnimation.collectAsState()
                     SettingsToggle(
                         DesktopStrings["reduce_animation", "Reduce motion"],

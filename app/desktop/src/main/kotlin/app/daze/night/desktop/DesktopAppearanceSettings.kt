@@ -21,6 +21,8 @@ internal object DesktopAppearanceSettings {
     private val _reduceAnimation = flag(KEY_REDUCE_ANIMATION, false)
     private val _reduceDynamicBlur = flag(KEY_REDUCE_DYNAMIC_BLUR, false)
     private val _hideVolumeBar = flag(KEY_HIDE_VOLUME_BAR, false)
+    // Windows-style caption buttons at the top right, instead of the traffic lights at the top left.
+    private val _windowsCaption = flag("windows_window_controls", false)
     private val _ambientBackdrop = flag(KEY_AMBIENT_BACKDROP, false)
     private val _hideHomeVideos = flag(KEY_HIDE_HOME_VIDEOS, false)
     private val _hideRecents = flag(KEY_HIDE_RECENTS, false)
@@ -73,6 +75,7 @@ internal object DesktopAppearanceSettings {
 
     /** Removes the volume slider from the main player. */
     val hideVolumeBar: StateFlow<Boolean> = _hideVolumeBar
+    val windowsCaption: StateFlow<Boolean> = _windowsCaption
 
     /** Diffuses current artwork colors under the window glass chrome like Apple Music. */
     val ambientBackdrop: StateFlow<Boolean> = _ambientBackdrop
@@ -82,6 +85,7 @@ internal object DesktopAppearanceSettings {
     fun setReduceDynamicBlur(value: Boolean) = write(KEY_REDUCE_DYNAMIC_BLUR, value, _reduceDynamicBlur)
 
     fun setHideVolumeBar(value: Boolean) = write(KEY_HIDE_VOLUME_BAR, value, _hideVolumeBar)
+    fun setWindowsCaption(value: Boolean) = write("windows_window_controls", value, _windowsCaption)
 
     fun setAmbientBackdrop(value: Boolean) = write(KEY_AMBIENT_BACKDROP, value, _ambientBackdrop)
 
