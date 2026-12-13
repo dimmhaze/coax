@@ -19,6 +19,7 @@ import app.daze.night.data.model.normalizedArtistName
 import app.daze.night.data.model.ranksLow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.util.Locale
 import kotlin.random.Random
@@ -64,7 +65,7 @@ object TopPicks {
         val rest = buildList {
             personalStation(mixes, history, local)?.let(::add)
             val lead = moodFor(now)
-            (listOf(lead) + TopPickMood.entries.filter { it != lead }.shuffled().take(3))
+            (listOf(lead) + moodsFor(now).filter { it != lead }.shuffled().take(3))
                 .forEach { add(moodPick(it, local)) }
             artists.forEachIndexed { index, artist ->
                 if (index % 2 == 0) andSimilar(artist, photos)?.let(::add) else featured(artist, photos)?.let(::add)
@@ -323,7 +324,7 @@ private enum class Mix { SUPERMIX, DISCOVER, NEW_RELEASE }
     private fun ShelfItem.watchTarget(): WatchTarget? =
         browseId?.removePrefix("VL")?.let { WatchTarget(playlistId = it) }
 
-fun moodFor(now: LocalDateTime): TopPickMood {
+    fun moodFor(now: LocalDateTime): TopPickMood {
         val suited = when (now.hour) {
             in 5..8 -> listOf(TopPickMood.ENERGY, TopPickMood.FEEL_GOOD, TopPickMood.FOCUS, TopPickMood.MORNING, TopPickMood.FITNESS, TopPickMood.COMMUTING, TopPickMood.WELLBEING)
             in 9..11 -> listOf(TopPickMood.FOCUS, TopPickMood.FEEL_GOOD, TopPickMood.ENERGY, TopPickMood.WORK, TopPickMood.MOTIVATION, TopPickMood.HOME)
@@ -331,10 +332,16 @@ fun moodFor(now: LocalDateTime): TopPickMood {
             in 17..19 -> listOf(TopPickMood.ENERGY, TopPickMood.FEEL_GOOD, TopPickMood.RELAX, TopPickMood.COMMUTING, TopPickMood.EATING_COOKING, TopPickMood.SPORTS, TopPickMood.EVENING)
             in 20..22 -> listOf(TopPickMood.LOVE, TopPickMood.RELAX, TopPickMood.HEARTBREAK, TopPickMood.FEEL_GOOD, TopPickMood.PARTY, TopPickMood.SOCIAL, TopPickMood.CHILL, TopPickMood.GAMING)
             else -> listOf(TopPickMood.RELAX, TopPickMood.FEELING_BLUE, TopPickMood.HEARTBREAK, TopPickMood.LOVE, TopPickMood.AFTER_HOURS, TopPickMood.ALONE_TIME, TopPickMood.SLEEP)
-        }
+        } + listOfNotNull(TopPickMood.WEEKEND.takeIf { now.isWeekend() })
         return if (Random.nextFloat() < 0.7f) suited.random()
-        else TopPickMood.entries.random()
+        else moodsFor(now).random()
     }
+
+    /** Every mood that fits the day: Weekend only on Saturdays and Sundays. */
+    fun moodsFor(now: LocalDateTime): List<TopPickMood> =
+        TopPickMood.entries.filter { it != TopPickMood.WEEKEND || now.isWeekend() }
+
+    private fun LocalDateTime.isWeekend() = dayOfWeek == DayOfWeek.SATURDAY || dayOfWeek == DayOfWeek.SUNDAY
 
     private suspend fun moodQueue(pick: TopPick): Result<List<Song>> = coroutineScope {
         val mood = pick.mood ?: return@coroutineScope Result.failure(IllegalStateException("mood card without a mood"))
