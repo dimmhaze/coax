@@ -16,6 +16,7 @@ import app.daze.night.data.innertube.InnerTubeXResolver
 import app.daze.night.data.model.Song
 import app.daze.night.ui.player.CanvasContentMode
 import app.daze.night.ui.player.CanvasVideoSpec
+import app.daze.night.ui.player.MusicVideoOverrideUi
 import app.daze.night.ui.player.MusicVideoQualityUi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -23,37 +24,22 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.LinkedHashSet
+import java.util.LinkedHashMap
 
-/** A track explicitly switched to its video stays video even with music-only preference enabled. */
+/** Keeps video as a separate visual deck while the original audio stream stays uninterrupted. */
 internal object DesktopMusicVideoSelection {
-    private val persistence by lazy { DesktopPersistence() }
-    private val keptVideoIds = LinkedHashSet(
-        persistence.string(KEY, "").split(',').filter(String::isNotBlank).takeLast(MAX_REMEMBERED),
-    )
+    private val _current = MutableStateFlow<MusicVideoOverrideUi?>(null)
+    val current = _current.asStateFlow()
 
-    @Synchronized
-    fun prefersVideo(videoId: String): Boolean = videoId in keptVideoIds
+    fun videoForAudio(audioId: String): String? = current.value?.takeIf { it.audioTrackId == audioId }?.videoId
 
-    @Synchronized
-    fun keepVideo(videoId: String) = update(videoId, keep = true)
-
-    @Synchronized
-    fun useAudio(videoId: String) = update(videoId, keep = false)
-
-    private fun update(videoId: String, keep: Boolean) {
-        if (keep) {
-            keptVideoIds.remove(videoId)
-            keptVideoIds.add(videoId)
-        } else {
-            keptVideoIds.remove(videoId)
-        }
-        while (keptVideoIds.size > MAX_REMEMBERED) keptVideoIds.remove(keptVideoIds.first())
-        persistence.saveString(KEY, keptVideoIds.joinToString(","))
+    fun showVideo(audioId: String, videoId: String) {
+        _current.value = MusicVideoOverrideUi(audioId, videoId)
     }
 
-    private const val KEY = "explicit_music_video_ids"
-    private const val MAX_REMEMBERED = 128
+    fun useAudio(audioId: String) {
+        if (_current.value?.audioTrackId == audioId) _current.value = null
+    }
 }
 
 /** Last-resort animated artwork: a verified YouTube music-video counterpart, never its thumbnail. */

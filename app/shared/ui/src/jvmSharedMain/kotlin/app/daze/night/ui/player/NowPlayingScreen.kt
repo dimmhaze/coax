@@ -610,7 +610,10 @@ fun NowPlayingScreen(
 
     val spotifyCanvasAutoHide by PlayerSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
     val mixing by PlayerSettings.smartMixInProgress.collectAsStateWithLifecycle()
-    val videoMode = showsMusicVideo(song)
+    val selectedMusicVideo by PlayerPlatform.host.musicVideoOverride.collectAsStateWithLifecycle()
+    val currentMusicVideo = selectedMusicVideo?.takeIf { it.audioTrackId == song.videoId }
+    val videoMode = currentMusicVideo != null || showsMusicVideo(song)
+    val musicVideoId = currentMusicVideo?.videoId ?: song.videoId
     val squareVideo = videoMode && VideoThumbnails.square
     val fullCanvasWindow = playerFillsWindow(windowWidth)
     val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
@@ -619,7 +622,7 @@ fun NowPlayingScreen(
     val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
         coverOccurrence(song, queue, queueIndex)
     }
-    var videoRendered by remember(song.videoId) { mutableStateOf(false) }
+    var videoRendered by remember(musicVideoId) { mutableStateOf(false) }
     val videoAspectState = PlayerPlatform.host.musicVideoAspect.collectAsStateWithLifecycle()
     val screenOrientation = rememberScreenOrientation()
     var fullscreenRequested by remember { mutableStateOf(false) }
@@ -1545,7 +1548,7 @@ fun NowPlayingScreen(
                                     ) {
                                         if (!videoRendered) VideoLoadingBackdrop(Modifier.fillMaxSize())
                                         MusicVideoSurface(
-                                            videoId = song.videoId,
+                                            videoId = musicVideoId,
                                             fit = !squareVideo,
                                             onRenderedChanged = { videoRendered = it },
                                             modifier = Modifier.fillMaxSize(),
@@ -2637,7 +2640,7 @@ fun NowPlayingScreen(
                                         )
                                     }
                                     MusicVideoSurface(
-                                        videoId = song.videoId,
+                                        videoId = musicVideoId,
                                         fit = !squareVideo,
                                         onRenderedChanged = { videoRendered = it },
                                         modifier = Modifier

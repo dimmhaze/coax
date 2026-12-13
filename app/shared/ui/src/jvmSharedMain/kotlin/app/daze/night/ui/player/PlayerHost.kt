@@ -43,12 +43,18 @@ fun cachedCanvas(song: Song): CanvasArtwork?
 
     suspend fun canvasFor(song: Song): CanvasArtwork?
 
+    /** Rechecks live providers before replaying a YouTube video used as last-resort motion art. */
+    suspend fun refreshCanvas(song: Song): CanvasArtwork? = canvasFor(song)
+
     suspend fun bestPartMs(song: Song): Long? = null
 
     @Composable
     fun CanvasVideo(spec: CanvasVideoSpec, modifier: Modifier)
 
     val musicVideoSupported: Boolean get() = false
+
+    /** An optional video counterpart shown while the original audio track continues playing. */
+    val musicVideoOverride: StateFlow<MusicVideoOverrideUi?> get() = NoMusicVideoOverride
 
     @Composable
     fun MusicVideo(videoId: String, fit: Boolean, onRenderedChanged: (Boolean) -> Unit, modifier: Modifier) = Unit
@@ -125,6 +131,9 @@ private val DefaultVideoAspect = MutableStateFlow(16f / 9f)
 
 private val NoVideoQuality = MutableStateFlow(MusicVideoQualityUi())
 private val NoYoutubeVideoCanvasFallback = MutableStateFlow(false)
+private val NoMusicVideoOverride = MutableStateFlow<MusicVideoOverrideUi?>(null)
+
+data class MusicVideoOverrideUi(val audioTrackId: String, val videoId: String)
 
 data class MusicVideoQualityUi(
     val heights: List<Int> = emptyList(),

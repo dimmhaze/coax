@@ -60,13 +60,26 @@ internal object DesktopPlayerHost : PlayerHost {
     override val settings: DesktopPlayerSettings = DesktopPlayerSettings
 
     override fun cachedCanvas(song: Song): CanvasArtwork? = DesktopCanvasClient.cached(song)?.toShared()
-        ?: DesktopYouTubeCanvasFallback.cached(song).takeIf { settings.youtubeVideoCanvasFallback.value }
+        ?: DesktopYouTubeCanvasFallback.cached(song).takeIf {
+            settings.youtubeVideoCanvasFallback.value && DesktopMusicVideoSelection.videoForAudio(song.videoId) == null
+        }
 
     override suspend fun canvasFor(song: Song): CanvasArtwork? {
+        val live = withContext(Dispatchers.IO) { DesktopCanvasClient.lookup(song) }?.toShared()
+        if (live != null || !settings.youtubeVideoCanvasFallback.value ||
+            DesktopMusicVideoSelection.videoForAudio(song.videoId) != null
+        ) return live
+        return DesktopYouTubeCanvasFallback.lookup(song)
+    }
+
+    override suspend fun refreshCanvas(song: Song): CanvasArtwork? {
+        DesktopCanvasClient.invalidate(song)
         val live = withContext(Dispatchers.IO) { DesktopCanvasClient.lookup(song) }?.toShared()
         if (live != null || !settings.youtubeVideoCanvasFallback.value) return live
         return DesktopYouTubeCanvasFallback.lookup(song)
     }
+
+    override val musicVideoOverride get() = DesktopMusicVideoSelection.current
 
     override suspend fun bestPartMs(song: Song): Long? =
         DesktopBestParts.startFor(song)

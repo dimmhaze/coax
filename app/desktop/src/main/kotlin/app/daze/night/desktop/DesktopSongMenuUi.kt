@@ -193,6 +193,7 @@ internal fun DesktopSongMenuFor(
     onSetLyricsOffset: ((Int) -> Unit)? = null,
     onSwitchMediaVersion: ((Song) -> Unit)? = null,
     switchingMediaVersion: Boolean = false,
+    showingMusicVideo: Boolean = song.isVideo,
 ) {
     val close = onDismiss
     DesktopSongMenu(
@@ -239,6 +240,7 @@ internal fun DesktopSongMenuFor(
         onSetLyricsOffset = onSetLyricsOffset,
         onSwitchMediaVersion = onSwitchMediaVersion?.let { action -> { action(song); close() } },
         switchingMediaVersion = switchingMediaVersion,
+        showingMusicVideo = showingMusicVideo,
         onDismiss = close,
     )
 }
@@ -289,6 +291,7 @@ internal fun DesktopSongMenu(
     onSetLyricsOffset: ((Int) -> Unit)? = null,
     onSwitchMediaVersion: (() -> Unit)? = null,
     switchingMediaVersion: Boolean = false,
+    showingMusicVideo: Boolean = song.isVideo,
     onDismiss: () -> Unit,
 ) {
     var pickingSleepTimer by remember { mutableStateOf(false) }
@@ -384,8 +387,8 @@ internal fun DesktopSongMenu(
 
         onSwitchMediaVersion?.let { switch ->
             DesktopMenuRow(
-                icon = if (song.isVideo) app.daze.night.ui.icons.SfIcons.MusicNote else app.daze.night.ui.icons.SfIcons.Video,
-                label = if (song.isVideo) {
+                icon = if (showingMusicVideo) app.daze.night.ui.icons.SfIcons.MusicNote else app.daze.night.ui.icons.SfIcons.Video,
+                label = if (showingMusicVideo) {
                     DesktopStrings["d_switch_to_audio", "Switch to audio"]
                 } else {
                     DesktopStrings["d_watch_music_video", "Watch music video"]

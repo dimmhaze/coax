@@ -150,6 +150,12 @@ object DesktopCanvasClient {
     /** Drops misses and source-order hits after a preference change. */
     fun clear() = synchronized(cache) { cache.clear() }
 
+    /** Lets a last-resort video surface recheck live providers without disturbing other tracks. */
+    fun invalidate(song: Song) = synchronized(cache) {
+        val prefix = "song|${song.videoId}|"
+        cache.keys.removeAll { it.startsWith(prefix) }
+    }
+
     private fun sources(
         title: String,
         artist: String,

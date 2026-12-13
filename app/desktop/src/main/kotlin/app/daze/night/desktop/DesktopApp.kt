@@ -3428,6 +3428,10 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
 
     fun switchMediaVersion(song: Song) {
         if (mediaVersionSwitching || partyTrackChangeBlocked()) return
+        if (!song.isVideo && DesktopMusicVideoSelection.videoForAudio(song.videoId) != null) {
+            DesktopMusicVideoSelection.useAudio(song.videoId)
+            return
+        }
         mediaVersionSwitching = true
         scope.launch {
             try {
@@ -3457,6 +3461,10 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                     playbackSourceType = song.playbackSourceType,
                     playbackSourceId = song.playbackSourceId,
                 )
+                if (!song.isVideo) {
+                    DesktopMusicVideoSelection.showVideo(song.videoId, replacement.videoId)
+                    return@launch
+                }
                 val position = playbackEngine.state.value.positionMs
                 val mappedPosition = YtMusicRepository.versionTimeMap(song.videoId, replacement.videoId)
                     ?.map(position)
@@ -3465,8 +3473,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                 val updatedQueue = liveQueue.replaceCurrentVersion(song.videoId, replacement)
                 if (updatedQueue.current?.videoId != replacement.videoId) return@launch
 
-                if (replacement.isVideo) DesktopMusicVideoSelection.keepVideo(replacement.videoId)
-                else DesktopMusicVideoSelection.useAudio(song.videoId)
+                DesktopMusicVideoSelection.useAudio(song.videoId)
                 liveQueue = updatedQueue
                 selectedSong = replacement
                 saveQueue()
@@ -4037,6 +4044,8 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                     onSwitchMediaVersion = ({ track: Song -> switchMediaVersion(track) })
                                         .takeIf { current.localUri == null && current.localPath == null },
                                     switchingMediaVersion = mediaVersionSwitching,
+                                    showingMusicVideo = current.isVideo ||
+                                        DesktopMusicVideoSelection.videoForAudio(current.videoId) != null,
                                     onDismiss = { playerMenuOpen = false },
                                 )
                             }
