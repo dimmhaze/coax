@@ -7491,10 +7491,19 @@ private fun DesktopSettingsScreen(
             }
             if (section == DesktopSettingsSection.AUDIO_OUTPUT) item {
                 SettingsGroup(DesktopStrings["audio_output", "Audio output"]) {
+                    val preferUsbDac by DesktopPlayerSettings.preferUsbDac.collectAsState()
                     SettingsNavigationRow(
                         DesktopStrings["pipeline_output_device", "Output device"],
                         DesktopAudioDevices.label(),
                     ) { onOpenAudioOutput() }
+                    SettingsToggle(
+                        DesktopStrings["prefer_usb_dac", "Prefer USB DAC"],
+                        DesktopStrings[
+                            "d_prefer_usb_dac_subtitle",
+                            "When output is set to System default, use a detected USB audio device if available. An explicit device choice always wins.",
+                        ],
+                        preferUsbDac,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.preferUsbDac, it) }
                 }
             }
             if (section == DesktopSettingsSection.OUTPUT_PRECISION) item {

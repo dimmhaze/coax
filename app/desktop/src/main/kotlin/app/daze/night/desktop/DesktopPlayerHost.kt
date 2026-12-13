@@ -95,9 +95,11 @@ internal object DesktopPlayerHost : PlayerHost {
     @Composable
     override fun rememberAudioOutputs(): List<AudioOutputDevice> {
         val selected by DesktopAudioDevices.selected.collectAsState()
+        val preferUsbDac by DesktopPlayerSettings.preferUsbDac.collectAsState()
         val changes by DesktopAudioDevices.changes.collectAsState()
         val devices = remember(changes) { DesktopAudioDevices.available() }
-        return remember(selected, devices) {
+        return remember(selected, devices, preferUsbDac) {
+            val activeSelection = DesktopAudioDevices.playbackSelection(devices)
             val ids = listOf(DesktopAudioDevices.SYSTEM_DEFAULT) + devices.map { it.id }
             listed = ids
             ids.mapIndexed { index, id ->
@@ -110,7 +112,7 @@ internal object DesktopPlayerHost : PlayerHost {
                     id = index,
                     name = name,
                     kind = kindOf(name),
-                    isActive = id == selected,
+                    isActive = id == activeSelection,
                 )
             }
         }
@@ -278,7 +280,7 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
 
     // A desktop is never on a metered link as far as this app can tell.
     override val meteredConnection = MutableStateFlow<Boolean?>(false)
-    override val preferUsbDac = MutableStateFlow(false)
+    override val preferUsbDac = stored("prefer_usb_dac", false)
     override val prioritizeSpotifyCanvas = stored("prioritize_spotify_canvas", true)
     override val reduceAnimation = MutableStateFlow(false)
     override val reduceDynamicBlur = MutableStateFlow(false)

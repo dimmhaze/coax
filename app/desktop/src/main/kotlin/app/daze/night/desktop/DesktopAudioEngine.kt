@@ -25,6 +25,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -67,12 +68,13 @@ class DesktopPlaybackEngine(
     private val commands = ConcurrentLinkedQueue<Command>()
     private val running = AtomicBoolean(true)
 
-    // The output sheet changes the persisted mixer directly. Observe that single source of truth
-    // here so both the shared main-player sheet and the desktop settings dialog move the live
-    // stream, on Windows and Linux alike.
-    private var observedOutputDevice = DesktopAudioDevices.selected.value
+    // The output picker and USB preference resolve to one active route. Observe that effective
+    // route so either control moves the live stream in place.
+    private var observedOutputDevice = DesktopAudioDevices.playbackSelection()
     private val outputDeviceJob = scope.launch {
-        DesktopAudioDevices.selected.collect { selected ->
+        combine(DesktopAudioDevices.selected, DesktopPlayerSettings.preferUsbDac) { _, _ ->
+            DesktopAudioDevices.playbackSelection()
+        }.collect { selected ->
             if (selected != observedOutputDevice) {
                 observedOutputDevice = selected
                 commands += Command.Reconfigure
@@ -89,15 +91,29 @@ class DesktopPlaybackEngine(
         DesktopLinuxAudioWatcher.ensureStarted()
         scope.launch {
             DesktopAudioDevices.changes.collect {
-                if (DesktopPlatform.isWindows) return@collect // its native side moves the stream itself
-                observedOutputDevice.let { chosen ->
-                    if (chosen != DesktopAudioDevices.SYSTEM_DEFAULT &&
-                        DesktopAudioDevices.mixerFor(chosen) == null
-                    ) {
-                        // The stored device is gone: fall back to the system default rather than
-                        // leaving playback pointed at a mixer that no longer exists.
-                        DesktopAudioDevices.select(DesktopAudioDevices.SYSTEM_DEFAULT)
-                        observedOutputDevice = DesktopAudioDevices.SYSTEM_DEFAULT
+                val selected = DesktopAudioDevices.playbackSelection()
+                if (selected != observedOutputDevice) {
+                    observedOutputDevice = selected
+                    commands += Command.Reconfigure
+                }
+                if (DesktopPlatform.isWindows) return@collect // the native side handles ordinary endpoint changes
+                if (selected != DesktopAudioDevices.SYSTEM_DEFAULT &&
+                    DesktopAudioDevices.mixerFor(selected) == null &&
+                    DesktopAudioDevices.selected.value == selected
+                ) {
+                    // The user's explicit device disappeared: reset the saved choice to default.
+                    DesktopAudioDevices.select(DesktopAudioDevices.SYSTEM_DEFAULT)
+                }
+            }
+        }
+        if (DesktopPlatform.isMac) {
+            scope.launch {
+                while (running.get()) {
+                    delay(5_000L)
+                    if (!DesktopPlayerSettings.preferUsbDac.value) continue
+                    val selected = DesktopAudioDevices.playbackSelection()
+                    if (selected != observedOutputDevice) {
+                        observedOutputDevice = selected
                         commands += Command.Reconfigure
                     }
                 }
@@ -1395,7 +1411,7 @@ class DesktopPlaybackEngine(
         // Only renegotiate when the device would actually have to change.
         val output = if (
             !sink.isOpen ||
-            !sink.isUsingSelection(DesktopAudioDevices.selected.value) ||
+            !sink.isUsingSelection(DesktopAudioDevices.playbackSelection()) ||
             sink.format.sampleRate != decoded.sampleRate ||
             sink.format.channels != decoded.channels
         ) {
