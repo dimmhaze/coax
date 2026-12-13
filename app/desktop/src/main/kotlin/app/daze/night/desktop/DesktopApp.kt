@@ -287,6 +287,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.daze.night.data.model.ArtistPage
+import app.daze.night.data.artist.ArtistArtworkProviderPolicy
+import app.daze.night.data.AppleCatalogue
 import app.daze.night.data.model.BrowseItem
 import app.daze.night.data.model.BrowseType
 import app.daze.night.data.model.CARD_ART_PX
@@ -4185,6 +4187,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                     spotifyCanvasReady = spotifyCanvasCookie.isNotBlank(),
                                     onOpenSpotifyCanvasSetup = { overlays.settingsPage = DesktopSettingsPage.SPOTIFY_CANVAS },
                                     onOpenCanvasSources = { overlays.settingsPage = DesktopSettingsPage.CANVAS_SOURCES },
+                                    onOpenArtistArtworkSources = { overlays.settingsPage = DesktopSettingsPage.ARTIST_ARTWORK_SOURCES },
                                     dontRepeatSuggestions = dontRepeatSuggestions,
                                     onDontRepeatSuggestionsChange = {
                                         dontRepeatSuggestions = it
@@ -4391,6 +4394,14 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                     onCheckCommunity = { scope.launch(Dispatchers.IO) { DesktopCommunityCanvas.checkAvailability() } },
                                     onDismiss = ::goBack,
                                 )
+                                DesktopSettingsPage.ARTIST_ARTWORK_SOURCES -> DesktopArtistArtworkSourcesDialog(
+                                    order = ArtistArtworkProviderPolicy.displayOrder(DesktopPlayerSettings.artistArtworkProviderOrder.collectAsState().value),
+                                    enabled = ArtistArtworkProviderPolicy.availableProviders.toSet() - DesktopPlayerSettings.disabledArtistArtworkProviders.collectAsState().value,
+                                    onReorder = DesktopPlayerSettings::setArtistArtworkProviderOrder,
+                                    onToggle = DesktopPlayerSettings::setArtistArtworkProviderEnabled,
+                                    onReset = DesktopPlayerSettings::resetArtistArtworkProviderSettings,
+                                    onDismiss = ::goBack,
+                                )
                                 DesktopSettingsPage.TRANSLATION_LANGUAGE -> DesktopTranslationLanguageDialog(onDismiss = ::goBack)
                                 DesktopSettingsPage.SPOTIFY_CANVAS -> DesktopSpotifyCanvasDialog(
                                     onDismiss = ::goBack,
@@ -4431,6 +4442,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                         openedArtist != null -> DesktopArtistPage(
                             state = artistState,
                             fallbackName = openedArtist!!.name,
+                            browseId = openedArtist!!.browseId,
                             signedIn = youtubeSignedIn,
                             followedLocally = locallyFollowedArtists.any { it.browseId == openedArtist!!.browseId },
                             onToggleLocalFollow = ::toggleLocalArtistFollow,
@@ -5742,6 +5754,7 @@ private const val LOCAL_PLAYLIST_PREFIX = "desktop-playlist:"
 private fun DesktopArtistPage(
     state: UiState<ArtistPage>,
     fallbackName: String,
+    browseId: String,
     signedIn: Boolean,
     followedLocally: Boolean,
     onToggleLocalFollow: () -> Unit,
@@ -5757,11 +5770,45 @@ private fun DesktopArtistPage(
     catalogDownloading: Boolean,
     contentPadding: PaddingValues,
 ) {
+    val savedArtworkOrder by DesktopPlayerSettings.artistArtworkProviderOrder.collectAsState()
+    val disabledArtworkProviders by DesktopPlayerSettings.disabledArtistArtworkProviders.collectAsState()
+    val artworkOrder = ArtistArtworkProviderPolicy.enabledOrder(savedArtworkOrder, disabledArtworkProviders)
+    val animatedCanvas by DesktopPlayerSettings.animatedCanvas.collectAsState()
+    val reduceMotion by DesktopAppearanceSettings.reduceAnimation.collectAsState()
     val signatureEnabled by DesktopAppearanceSettings.signatureEnabled.collectAsState()
     val signatureUrl by DesktopAppearanceSettings.signatureUrl.collectAsState()
     val signatureUpdates by ArtistSignatureRepository.updates.collectAsState()
     val signatureName = (state as? UiState.Success)?.data?.name?.takeIf(String::isNotBlank)
     var signature by remember(signatureName) { mutableStateOf<ArtistSignature?>(null) }
+    val artworkPage = (state as? UiState.Success)?.data
+    var selectedArt by remember(browseId) { mutableStateOf<DesktopArtistArt?>(null) }
+    LaunchedEffect(browseId, artworkPage, artworkOrder) {
+        selectedArt = null
+        val page = artworkPage ?: return@LaunchedEffect
+        for (provider in artworkOrder) {
+            val resolved = when (provider) {
+                ArtistArtworkProviderPolicy.APPLE -> DesktopAppleArtistArtRepository.artFor(browseId, page.name ?: fallbackName) {
+                    AppleCatalogue.titlesOf(page)
+                }
+                ArtistArtworkProviderPolicy.YOUTUBE -> page.thumbnailUrl?.takeIf(String::isNotBlank)?.let {
+                    DesktopArtistArt(
+                        heroUrl = it,
+                        logoUrl = null,
+                        logoAspect = 1f,
+                        videoUrl = null,
+                        background = 0xFF161616.toInt(),
+                        accent = 0xFFE5E5E5.toInt(),
+                        keyColor = null,
+                    )
+                }
+                else -> null
+            }
+            if (resolved != null) {
+                selectedArt = resolved
+                break
+            }
+        }
+    }
     // As the phone: the cache first, then the server, with the same backoff for a cold one.
     LaunchedEffect(signatureName, signatureEnabled, signatureUrl, signatureUpdates) {
         val base = ArtistSignatureRepository.effectiveBaseUrl(signatureEnabled, signatureUrl)
@@ -5788,7 +5835,8 @@ private fun DesktopArtistPage(
             is UiState.Success -> {
                 val artist = state.data
                 val name = artist.name?.takeIf(String::isNotBlank) ?: fallbackName
-                val palette = rememberDesktopArtworkPalette(artist.thumbnailUrl)
+                val palette = selectedArt?.let { DesktopArtworkPalette(Color(it.background), Color(it.accent)) }
+                    ?: rememberDesktopArtworkPalette(artist.thumbnailUrl)
                 // Android caps the top-songs block and pages it sideways so the release shelves are
                 // not buried under a hundred rows.
                 val top = artist.songs.take(MAX_ARTIST_SONGS)
@@ -5798,7 +5846,7 @@ private fun DesktopArtistPage(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         item(key = "artist-header") {
-                            DesktopArtistBanner(artist.thumbnailUrl, name, palette, signature)
+                            DesktopArtistBanner(selectedArt, name, palette, signature, animatedCanvas && !reduceMotion)
                         }
                         if (artist.subscriberCountText != null || artist.monthlyListenerCount != null) {
                             item(key = "artist-stats") {
@@ -5926,9 +5974,17 @@ private fun DesktopArtistPage(
 
 /** The photograph, and the name across the foot of it. */
 @Composable
-private fun DesktopArtistBanner(url: String?, name: String, palette: DesktopArtworkPalette, signature: ArtistSignature? = null) {
+private fun DesktopArtistBanner(
+    art: DesktopArtistArt?,
+    name: String,
+    palette: DesktopArtworkPalette,
+    signature: ArtistSignature? = null,
+    animated: Boolean = false,
+) {
     Box(Modifier.fillMaxWidth().height(ARTIST_BANNER_HEIGHT)) {
-        DesktopArtwork(url, Modifier.matchParentSize(), px = HEADER_ART_PX)
+        val video = art?.videoUrl?.takeIf { animated }
+        if (video != null) DesktopCanvasView(video, Modifier.matchParentSize())
+        else DesktopArtwork(art?.heroUrl, Modifier.matchParentSize(), px = HEADER_ART_PX)
         // Two washes rather than one.
         Box(
             Modifier.matchParentSize().background(
@@ -5948,11 +6004,21 @@ private fun DesktopArtistBanner(url: String?, name: String, palette: DesktopArtw
                 ),
             ),
         )
-        val nameModifier = Modifier
-            .align(Alignment.BottomStart)
-            .padding(start = DesktopPageGutter, end = DesktopPageGutter, bottom = 18.dp)
+        val nameModifier = Modifier.align(Alignment.BottomStart).padding(start = DesktopPageGutter, end = DesktopPageGutter, bottom = 18.dp)
+        var logoShown by remember(art?.logoUrl) { mutableStateOf(false) }
         var signatureShown by remember(signature?.imageUrl) { mutableStateOf(false) }
-        if (signature != null) {
+        if (art?.logoUrl != null) {
+            coil3.compose.AsyncImage(
+                model = art.logoUrl,
+                contentDescription = name,
+                contentScale = ContentScale.Fit,
+                onSuccess = { logoShown = true },
+                onError = { logoShown = false },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp)
+                    .width((ARTIST_BANNER_HEIGHT * art.logoAspect.coerceIn(0.4f, 6f)).coerceAtMost(520.dp))
+                    .height(ARTIST_BANNER_HEIGHT * 0.32f),
+            )
+        } else if (signature != null) {
             // The phone draws the signature where the name was; an SVG one is tinted white.
             coil3.compose.AsyncImage(
                 model = signature.imageUrl,
@@ -5968,7 +6034,7 @@ private fun DesktopArtistBanner(url: String?, name: String, palette: DesktopArtw
                     .width(SIGNATURE_HEIGHT * signature.aspect.coerceIn(0.4f, 6f)),
             )
         }
-        if (!signatureShown) {
+        if (!logoShown && !signatureShown) {
             Text(
                 name,
                 style = MaterialTheme.typography.displaySmall,
@@ -6430,6 +6496,7 @@ private fun DesktopSettingsScreen(
     spotifyCanvasReady: Boolean,
     onOpenSpotifyCanvasSetup: () -> Unit,
     onOpenCanvasSources: () -> Unit,
+    onOpenArtistArtworkSources: () -> Unit,
     dontRepeatSuggestions: Boolean,
     onDontRepeatSuggestionsChange: (Boolean) -> Unit,
     filterNonMusicAudio: Boolean,
@@ -7168,6 +7235,11 @@ private fun DesktopSettingsScreen(
                         title = "Canvas sources",
                         subtitle = "Choose providers, set their order, and check availability",
                         onClick = onOpenCanvasSources,
+                    )
+                    SettingsNavigationRow(
+                        title = "Artist artwork sources",
+                        subtitle = "Choose where artist portraits, banners and motion artwork come from",
+                        onClick = onOpenArtistArtworkSources,
                     )
                     val prioritizeSpotifyCanvas by DesktopPlayerSettings.prioritizeSpotifyCanvas.collectAsState()
                     SettingsToggle(

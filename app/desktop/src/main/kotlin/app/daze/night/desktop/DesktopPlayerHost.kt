@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.daze.night.data.canvas.CanvasArtwork
 import app.daze.night.data.canvas.CanvasProviderPolicy
+import app.daze.night.data.artist.ArtistArtworkProviderPolicy
 import app.daze.night.data.lyrics.LyricLine
 import app.daze.night.data.lyrics.LyricsSource
 import app.daze.night.data.lyrics.LyricsTranslation
@@ -226,6 +227,8 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     override val disableSpotifyCanvas = stored("disable_spotify_canvas", false)
     override val canvasProviderOrder = MutableStateFlow(readCanvasProviderOrder())
     override val disabledCanvasProviders = MutableStateFlow(readDisabledCanvasProviders())
+    val artistArtworkProviderOrder = MutableStateFlow(readArtistArtworkProviderOrder())
+    val disabledArtistArtworkProviders = MutableStateFlow(readDisabledArtistArtworkProviders())
     override val disableBlendEffects = stored("player_disable_blend_effects", false)
     override val showBestPart = stored("player_show_best_part", true)
     override val showListenTogetherButton = stored("player_show_listen_together_button", true)
@@ -328,11 +331,53 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
             .filter { it in CanvasProviderPolicy.availableProviders && it != CanvasProviderPolicy.SPOTIFY }
             .toSet()
 
+    fun setArtistArtworkProviderOrder(value: List<String>) {
+        val normalized = ArtistArtworkProviderPolicy.displayOrder(value)
+        persistence.saveString(KEY_ARTIST_ART_PROVIDER_ORDER, normalized.joinToString(","))
+        artistArtworkProviderOrder.value = normalized
+    }
+
+    fun setArtistArtworkProviderEnabled(providerId: String, enabled: Boolean) {
+        if (providerId !in ArtistArtworkProviderPolicy.availableProviders) return
+        disabledArtistArtworkProviders.value = if (enabled) {
+            disabledArtistArtworkProviders.value - providerId
+        } else {
+            disabledArtistArtworkProviders.value + providerId
+        }
+        persistence.saveString(
+            KEY_DISABLED_ARTIST_ART_PROVIDERS,
+            disabledArtistArtworkProviders.value.sorted().joinToString(","),
+        )
+    }
+
+    fun resetArtistArtworkProviderSettings() {
+        persistence.preferences.remove(KEY_ARTIST_ART_PROVIDER_ORDER)
+        persistence.preferences.remove(KEY_DISABLED_ARTIST_ART_PROVIDERS)
+        artistArtworkProviderOrder.value = null
+        disabledArtistArtworkProviders.value = emptySet()
+    }
+
+    private fun readArtistArtworkProviderOrder(): List<String>? =
+        persistence.string(KEY_ARTIST_ART_PROVIDER_ORDER, UNSET).takeUnless { it == UNSET }
+            ?.split(',')
+            ?.map(String::trim)
+            ?.filter(String::isNotBlank)
+            ?.let(ArtistArtworkProviderPolicy::displayOrder)
+
+    private fun readDisabledArtistArtworkProviders(): Set<String> =
+        persistence.string(KEY_DISABLED_ARTIST_ART_PROVIDERS, "")
+            .split(',')
+            .map(String::trim)
+            .filter { it in ArtistArtworkProviderPolicy.availableProviders }
+            .toSet()
+
     private const val KEY_LAST_SCREEN = "last_player_screen"
     private const val KEY_PLAYER_THEME = "player_theme"
     private const val KEY_LYRICS_OFFSET = "lyrics_offset_ms"
     private const val KEY_CANVAS_PROVIDER_ORDER = "canvas_provider_order"
     private const val KEY_DISABLED_CANVAS_PROVIDERS = "disabled_canvas_providers"
+    private const val KEY_ARTIST_ART_PROVIDER_ORDER = "artist_art_provider_order"
+    private const val KEY_DISABLED_ARTIST_ART_PROVIDERS = "disabled_artist_art_providers"
     private const val UNSET = "\u0000unset"
 }
 

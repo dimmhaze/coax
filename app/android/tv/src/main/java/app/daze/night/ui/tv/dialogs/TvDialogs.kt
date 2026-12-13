@@ -79,6 +79,7 @@ import app.daze.night.auth.WebSessionMode
 import app.daze.night.auth.YouTubeProfile
 import app.daze.night.data.lyrics.LyricsSource
 import app.daze.night.data.canvas.CanvasProviderPolicy
+import app.daze.night.data.artist.ArtistArtworkProviderPolicy
 import app.daze.night.data.canvas.CommunityCanvas
 import app.daze.night.data.settings.AppSettings
 import app.daze.night.data.settings.TvPinThrottle
@@ -1370,6 +1371,58 @@ fun TvCanvasSourcesDialog(onDismiss: () -> Unit) {
         Spacer(modifier = Modifier.height(8.dp))
         TvDialogButton(text = "Reset to Defaults", onClick = AppSettings::resetCanvasProviderSettings)
         Spacer(modifier = Modifier.height(6.dp))
+        TvDialogButton(text = "Done", onClick = onDismiss)
+    }
+}
+
+@Composable
+fun TvArtistArtworkSourcesDialog(onDismiss: () -> Unit) {
+    val savedOrder by AppSettings.artistArtworkProviderOrder.collectAsState()
+    val disabled by AppSettings.disabledArtistArtworkProviders.collectAsState()
+    val order = ArtistArtworkProviderPolicy.displayOrder(savedOrder)
+    val enabled = ArtistArtworkProviderPolicy.availableProviders.toSet() - disabled
+    TvDialog(
+        title = "Artist Artwork Sources",
+        message = "Choose enabled providers and their priority. Apple artwork is accepted only when its music catalog matches the artist.",
+        width = 620.dp,
+        onDismissRequest = onDismiss,
+    ) {
+        LazyColumn(modifier = Modifier.heightIn(max = 340.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            itemsIndexed(order, key = { _, id -> id }) { index, id ->
+                val apple = id == ArtistArtworkProviderPolicy.APPLE
+                TvListRow(
+                    title = if (apple) "Apple Music" else "YouTube Music",
+                    subtitle = if (apple) "Verified portraits, banners, logos and motion artwork" else "Artist profile image from the artist page",
+                    value = if (id in enabled) "On · ${index + 1}" else "Off · ${index + 1}",
+                    leadingIcon = if (apple) SfIcons.LibraryMusic else SfIcons.PlayCircle,
+                    modifier = Modifier.tvInitialFocus(enabled = index == 0),
+                    onClick = { AppSettings.setArtistArtworkProviderEnabled(id, id !in enabled) },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TvListRow(
+                        title = "Move up",
+                        value = "↑",
+                        enabled = index > 0,
+                        onClick = {
+                            if (index > 0) AppSettings.setArtistArtworkProviderOrder(order.toMutableList().apply { add(index - 1, removeAt(index)) })
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    TvListRow(
+                        title = "Move down",
+                        value = "↓",
+                        enabled = index < order.lastIndex,
+                        onClick = {
+                            if (index < order.lastIndex) AppSettings.setArtistArtworkProviderOrder(order.toMutableList().apply { add(index + 1, removeAt(index)) })
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        TvDialogButton(text = "Reset to Defaults", onClick = AppSettings::resetArtistArtworkProviderSettings)
+        Spacer(Modifier.height(6.dp))
         TvDialogButton(text = "Done", onClick = onDismiss)
     }
 }

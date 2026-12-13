@@ -13,6 +13,7 @@ import app.daze.night.auth.AuthStore
 import app.daze.night.data.scrobbling.ScrobbleRetry
 import app.daze.night.data.canvas.SpotifyToken
 import app.daze.night.data.canvas.CanvasProviderPolicy
+import app.daze.night.data.artist.ArtistArtworkProviderPolicy
 import app.daze.night.data.innertube.StreamResolver
 import app.daze.night.data.lyrics.LyricsSource
 import app.daze.night.data.sources.SourceKind
@@ -251,6 +252,8 @@ val crossfadeSeconds = MutableStateFlow(0)
     /** Null means the user has not customized provider order; defaults can follow the Spotify preference. */
     val canvasProviderOrder = MutableStateFlow<List<String>?>(null)
     val disabledCanvasProviders = MutableStateFlow<Set<String>>(emptySet())
+    val artistArtworkProviderOrder = MutableStateFlow<List<String>?>(null)
+    val disabledArtistArtworkProviders = MutableStateFlow<Set<String>>(emptySet())
     val effectiveSpotifyCanvasAutoHide = MutableStateFlow(true)
     val effectivePrioritizeSpotifyCanvas = MutableStateFlow(true)
 
@@ -565,6 +568,13 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
         } else {
             savedDisabled - CanvasProviderPolicy.SPOTIFY
         }
+        artistArtworkProviderOrder.value = readArtistArtworkProviderOrder()
+        disabledArtistArtworkProviders.value = prefs.getString(KEY_DISABLED_ARTIST_ART_PROVIDERS, null)
+            ?.split(',')
+            ?.map(String::trim)
+            ?.filter { it in ArtistArtworkProviderPolicy.availableProviders }
+            ?.toSet()
+            .orEmpty()
         updateEffectiveSpotifyCanvasSettings()
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, true)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "https://signature.daze.icu").orEmpty())
@@ -1217,6 +1227,40 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
         updateEffectiveSpotifyCanvasSettings()
     }
 
+    fun setArtistArtworkProviderOrder(value: List<String>) {
+        val normalized = ArtistArtworkProviderPolicy.displayOrder(value)
+        artistArtworkProviderOrder.value = normalized
+        prefs.edit().putString(KEY_ARTIST_ART_PROVIDER_ORDER, normalized.joinToString(",")).apply()
+    }
+
+    fun setArtistArtworkProviderEnabled(providerId: String, enabled: Boolean) {
+        if (providerId !in ArtistArtworkProviderPolicy.availableProviders) return
+        disabledArtistArtworkProviders.value = if (enabled) {
+            disabledArtistArtworkProviders.value - providerId
+        } else {
+            disabledArtistArtworkProviders.value + providerId
+        }
+        prefs.edit()
+            .putString(KEY_DISABLED_ARTIST_ART_PROVIDERS, disabledArtistArtworkProviders.value.sorted().joinToString(","))
+            .apply()
+    }
+
+    fun resetArtistArtworkProviderSettings() {
+        artistArtworkProviderOrder.value = null
+        disabledArtistArtworkProviders.value = emptySet()
+        prefs.edit()
+            .remove(KEY_ARTIST_ART_PROVIDER_ORDER)
+            .remove(KEY_DISABLED_ARTIST_ART_PROVIDERS)
+            .apply()
+    }
+
+    private fun readArtistArtworkProviderOrder(): List<String>? =
+        prefs.getString(KEY_ARTIST_ART_PROVIDER_ORDER, null)
+            ?.split(',')
+            ?.map(String::trim)
+            ?.filter(String::isNotBlank)
+            ?.let(ArtistArtworkProviderPolicy::displayOrder)
+
     private fun readCanvasProviderOrder(): List<String>? {
         val saved = prefs.getString(KEY_CANVAS_PROVIDER_ORDER, null) ?: return null
         val parsed = saved.split(',').map(String::trim).filter(String::isNotBlank)
@@ -1792,6 +1836,8 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
     private const val KEY_PRIORITIZE_SPOTIFY_CANVAS = "prioritize_spotify_canvas"
     private const val KEY_CANVAS_PROVIDER_ORDER = "canvas_provider_order"
     private const val KEY_DISABLED_CANVAS_PROVIDERS = "disabled_canvas_providers"
+    private const val KEY_ARTIST_ART_PROVIDER_ORDER = "artist_art_provider_order"
+    private const val KEY_DISABLED_ARTIST_ART_PROVIDERS = "disabled_artist_art_providers"
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
