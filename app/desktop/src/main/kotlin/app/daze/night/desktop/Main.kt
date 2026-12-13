@@ -80,7 +80,7 @@ fun main() {
     val brandBytes = dazeMarkPng()
     val brandBitmap = org.jetbrains.skia.Bitmap.makeFromImage(org.jetbrains.skia.Image.makeFromEncoded(brandBytes))
     coil3.SingletonImageLoader.setSafe { context ->
-        coil3.ImageLoader.Builder(context).placeholder(brandBitmap.asImage()).error(brandBitmap.asImage()).fallback(brandBitmap.asImage()).build()
+        coil3.ImageLoader.Builder(context).components { add(coil3.svg.SvgDecoder.Factory()) }.placeholder(brandBitmap.asImage()).error(brandBitmap.asImage()).fallback(brandBitmap.asImage()).build()
     }
     desktopMain()
 }

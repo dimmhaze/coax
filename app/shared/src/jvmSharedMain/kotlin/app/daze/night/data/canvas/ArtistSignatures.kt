@@ -7,7 +7,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import okhttp3.Request
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
 import java.net.URLEncoder
 import java.util.Locale
 
@@ -114,14 +121,14 @@ object ArtistSignatureRepository {
      * are often fragments).
      */
     internal fun parse(body: String): ArtistSignature? {
-        val root = runCatching { JSONObject(body) }.getOrNull() ?: return null
+        val root = runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
         if (!root.has("signatures") && root.has("matches")) return null
         val signatures = root.optJSONArray("signatures") ?: return null
         var best: ArtistSignature? = null
         var bestScore = Int.MIN_VALUE
         var bestArea = -1L
-        for (i in 0 until signatures.length()) {
-            val sig = signatures.optJSONObject(i) ?: continue
+        for (element in signatures) {
+            val sig = element as? JsonObject ?: continue
             val url = extractUrl(sig) ?: continue
             val score = rank(sig, url)
             val area = extractArea(sig)
@@ -138,7 +145,7 @@ object ArtistSignatureRepository {
         return best
     }
 
-    private fun extractFormat(sig: JSONObject, url: String): String {
+    private fun extractFormat(sig: JsonObject, url: String): String {
         sig.optJSONObject("asset")?.optString("format")?.lowercase(Locale.ROOT)
             ?.takeIf { it.isNotBlank() }?.let { return it }
         sig.optString("format").lowercase(Locale.ROOT)
@@ -146,7 +153,7 @@ object ArtistSignatureRepository {
         return url.substringBefore('?').substringAfterLast('.', "").lowercase(Locale.ROOT)
     }
 
-    private fun rank(sig: JSONObject, url: String): Int {
+    private fun rank(sig: JsonObject, url: String): Int {
         val status = sig.optJSONObject("license")?.optString("status").orEmpty().lowercase(Locale.ROOT)
         val license = when (status) {
             "known" -> 2
@@ -169,7 +176,7 @@ object ArtistSignatureRepository {
         return license * 1000 + formatScore * 100 + verificationScore * 10 + panoramic
     }
 
-    private fun extractUrl(sig: JSONObject): String? {
+    private fun extractUrl(sig: JsonObject): String? {
         sig.optJSONObject("asset")?.optString("url")?.takeIf { it.startsWith("http") }?.let { return it }
         sig.optString("asset").takeIf { it.startsWith("http") }?.let { return it }
         sig.optString("url").takeIf { it.startsWith("http") }?.let { return it }
@@ -178,7 +185,7 @@ object ArtistSignatureRepository {
         return null
     }
 
-    private fun extractAspect(sig: JSONObject): Float {
+    private fun extractAspect(sig: JsonObject): Float {
         val asset = sig.optJSONObject("asset")
         val w = sig.optInt("width").takeIf { it > 0 }
             ?: asset?.optInt("width")?.takeIf { it > 0 }
@@ -187,7 +194,7 @@ object ArtistSignatureRepository {
         return if (w != null && h != null && h > 0) w.toFloat() / h else 2.5f
     }
 
-    private fun extractArea(sig: JSONObject): Long {
+    private fun extractArea(sig: JsonObject): Long {
         val asset = sig.optJSONObject("asset")
         val w = sig.optInt("width").takeIf { it > 0 }
             ?: asset?.optInt("width")?.takeIf { it > 0 } ?: return 0
@@ -207,4 +214,12 @@ object ArtistSignatureRepository {
     private fun String.normalized(): String =
         java.text.Normalizer.normalize(lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD)
             .filter { it.isLetterOrDigit() }
+
+    // org.json's lenient readers, over kotlinx JSON, so the parser reads as it did on Android.
+    private fun JsonObject.has(key: String) = containsKey(key)
+    private fun JsonObject.optJSONObject(key: String) = this[key] as? JsonObject
+    private fun JsonObject.optJSONArray(key: String) = this[key] as? JsonArray
+    private fun JsonObject.optString(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
+    private fun JsonObject.optInt(key: String): Int =
+        (this[key] as? JsonPrimitive)?.let { it.intOrNull ?: it.doubleOrNull?.toInt() } ?: 0
 }

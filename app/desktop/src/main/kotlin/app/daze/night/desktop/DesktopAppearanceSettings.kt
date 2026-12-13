@@ -24,6 +24,32 @@ internal object DesktopAppearanceSettings {
     private val _ambientBackdrop = flag(KEY_AMBIENT_BACKDROP, false)
     private val _hideHomeVideos = flag(KEY_HIDE_HOME_VIDEOS, false)
     private val _hideRecents = flag(KEY_HIDE_RECENTS, false)
+    private val _hideTopPicks = flag("hide_top_picks", false)
+    private val _signatureEnabled = flag("signature_api_enabled", true)
+    private val _signatureUrl = MutableStateFlow(DesktopPersistence().string("signature_api_url", DEFAULT_SIGNATURE_URL))
+
+    /** The phone's artist signatures: drawn in place of an artist's name, from this server. */
+    val signatureEnabled: StateFlow<Boolean> = _signatureEnabled
+    val signatureUrl: StateFlow<String> = _signatureUrl
+
+    fun setSignatureEnabled(value: Boolean) = write("signature_api_enabled", value, _signatureEnabled)
+
+    fun setSignatureUrl(value: String) {
+        val normalized = app.daze.night.data.canvas.ArtistSignatureRepository.normalizeBaseUrl(value)
+        DesktopPersistence().saveString("signature_api_url", normalized)
+        _signatureUrl.value = normalized
+        app.daze.night.data.canvas.ArtistSignatureRepository.clear()
+    }
+
+    const val DEFAULT_SIGNATURE_URL = "https://signature.daze.icu"
+    private val _hideHomeMoods = flag("hide_home_moods", false)
+
+    val hideTopPicks: StateFlow<Boolean> = _hideTopPicks
+    val hideHomeMoods: StateFlow<Boolean> = _hideHomeMoods
+
+    fun setHideTopPicks(value: Boolean) = write("hide_top_picks", value, _hideTopPicks)
+
+    fun setHideHomeMoods(value: Boolean) = write("hide_home_moods", value, _hideHomeMoods)
 
     /** Leaves music videos out of Home, as the phone's setting does. */
     val hideHomeVideos: StateFlow<Boolean> = _hideHomeVideos

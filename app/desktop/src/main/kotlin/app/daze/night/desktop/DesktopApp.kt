@@ -35,6 +35,13 @@ import app.daze.night.ui.screens.LibraryGridPage
 import app.daze.night.ui.screens.LibraryLink
 import app.daze.night.ui.screens.LibraryScreen
 import app.daze.night.ui.screens.MixesScreen
+import app.daze.night.ui.screens.MoodGridPage
+import app.daze.night.data.TopPicks
+import app.daze.night.data.canvas.ArtistSignature
+import app.daze.night.data.canvas.ArtistSignatureRepository
+import app.daze.night.data.model.TopPick
+import app.daze.night.data.model.TopPickKind
+import app.daze.night.data.model.TopPickMood
 import app.daze.night.ui.screens.MoodGenrePlaylistsScreen
 import app.daze.night.ui.screens.SearchScreen
 import app.daze.night.data.NerdStats
@@ -610,6 +617,12 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     val libraryGridState = rememberLazyGridState()
     /** A Library shelf's "Show all", open as a grid in place of the page. */
     var libraryShowAll by remember { mutableStateOf<HomeShelf?>(null) }
+    // The phone's Top Picks and Find Your Mood on Home, and the page of every mood.
+    var topPicks by remember { mutableStateOf<List<TopPick>?>(null) }
+    // Loading from the start, so the row is held at the top of Home rather than inserted above it.
+    var topPicksLoading by remember { mutableStateOf(true) }
+    var moodsOpen by remember { mutableStateOf(false) }
+    val moodsGridState = rememberLazyGridState()
     /** What the Spotify grid is waiting on, or why it is empty; null once its playlists are in. */
     var spotifyLibraryStatus by remember { mutableStateOf<String?>(null) }
     var spotifyImportOpen by remember { mutableStateOf(false) }
@@ -2347,6 +2360,29 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         search()
     }
 
+    fun openTopPick(pick: TopPick, label: String) {
+        val browseId = pick.browseId
+        if (pick.kind == TopPickKind.LATEST_RELEASE && browseId != null) {
+            openAlbum(browseId)
+            return
+        }
+        scope.launch {
+            val songs = TopPicks.queue(pick).getOrNull().orEmpty()
+            if (songs.isEmpty()) return@launch
+            val sourceId = pick.watch?.playlistId ?: pick.mood?.name
+            playSongs(
+                songs.map { it.copy(radioName = label, playbackSource = label, playbackSourceType = PlaybackSourceType.HOME, playbackSourceId = sourceId) },
+                0,
+                DesktopQueueSource(label, PlaybackSourceType.HOME, sourceId),
+            )
+        }
+    }
+
+    fun playMood(mood: TopPickMood, title: String) {
+        val hints = topPicks?.firstOrNull { it.kind == TopPickKind.MOOD }?.hints
+        openTopPick(if (hints != null) TopPicks.moodStation(mood, hints) else TopPicks.moodStation(mood), title)
+    }
+
     fun selectDestination(next: DesktopDestination) {
         if (next == DesktopDestination.LIBRARY && libraryStale) {
             libraryStale = false
@@ -2358,6 +2394,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         overlays.settingsPage = null
         selectedMoodGenre = null
         libraryShowAll = null
+        moodsOpen = false
         if (next == DesktopDestination.SEARCH) searchFocusRequested = true
         destination = next
     }
@@ -2702,6 +2739,18 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         )
     }
 
+    // Built from Home and the account's history, as the phone does each hour.
+    // shortcut: not cached to disk or rebuilt hourly like the phone; add both if a long-open window wants fresh picks.
+    LaunchedEffect(homeState is UiState.Success, youtubeSignedIn) {
+        val shelves = (homeState as? UiState.Success)?.data ?: return@LaunchedEffect
+        // Guests get picks too, as on the phone; signing in or out builds them again.
+        topPicksLoading = true
+        topPicks = runCatching { TopPicks.build(shelves, TopPicks.LocalTaste()) }
+            .onFailure { DesktopTrackLog.log("top picks failed: ${it.message}") }
+            .getOrNull().orEmpty()
+        topPicksLoading = false
+    }
+
     LaunchedEffect(destination, mixesReloads, youtubeSignedIn) {
         if (destination != DesktopDestination.RADIO) return@LaunchedEffect
         if (!youtubeSignedIn) {
@@ -2946,6 +2995,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         replay = overlays.replay,
         settings = overlays.settingsPage,
         settingsCategory = overlays.settingsCategory,
+        moods = moodsOpen,
     )
 
     // Every move between places is a visit, however it was made — the sidebar, a card, a search
@@ -2980,6 +3030,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         collectionError = null
         openedCollection = entry.collection
         libraryShowAll = entry.showAll
+        moodsOpen = entry.moods
         if (entry.mood != selectedMoodGenre) {
             selectedMoodGenre = entry.mood
             moodGenreShelves = UiState.Loading
@@ -3179,6 +3230,8 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
 
     val hideHomeVideos by DesktopAppearanceSettings.hideHomeVideos.collectAsState()
     val hideRecents by DesktopAppearanceSettings.hideRecents.collectAsState()
+    val hideTopPicks by DesktopAppearanceSettings.hideTopPicks.collectAsState()
+    val hideHomeMoods by DesktopAppearanceSettings.hideHomeMoods.collectAsState()
     val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
         val loaded = homeState as? UiState.Success ?: return@remember homeState
         var shelves = loaded.data
@@ -3315,7 +3368,6 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             ?: activeAccount?.profiles?.firstOrNull()?.avatar?.takeIf { it.isNotBlank() },
                         onOpenAccounts = { DesktopTrackLog.log("accounts: opening the switcher"); overlays.accounts = true },
                         onOpenSettings = ::openSettings,
-                        onListenTogether = { overlays.listenTogether = true },
                         canGoBack = navHistory.isNotEmpty(),
                         onBack = ::goBack,
                     )
@@ -4148,6 +4200,11 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             downloadInProgress = downloadInProgress,
                             contentPadding = contentPadding,
                         )
+                        destination == DesktopDestination.LISTEN_NOW && moodsOpen -> MoodGridPage(
+                            gridState = moodsGridState,
+                            onClick = ::playMood,
+                            contentPadding = sharedPagePadding,
+                        )
                         destination == DesktopDestination.LISTEN_NOW -> HomeScreen(
                             state = visibleHomeState,
                             listState = homeListState,
@@ -4157,11 +4214,22 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             onRefresh = ::loadHome,
                             pullState = rememberPullToRefreshState(),
                             contentPadding = sharedPagePadding,
-                            title = null,
+                            // As the phone: the page title, the playing card marked, the listener named.
+                            title = DesktopStrings["listen_now", "Listen Now"],
+                            showLogo = false,
+                            currentSong = playback.song,
+                            isPlaying = playback.isPlaying,
+                            listenerName = activeAccount?.name?.takeIf(String::isNotBlank),
+                            artworkMotion = !overlays.nowPlaying,
                             onItemLongPress = { item -> if (item.videoId != null) openMenu(item.toSong()) },
                             onLoadMore = ::loadMoreHome,
                             loadingMore = homeLoadingMore,
                             recentlyPlayedLoading = homeRecentsLoading && !hideRecents,
+                            topPicks = topPicks,
+                            topPicksLoading = topPicksLoading,
+                            onTopPickClick = (::openTopPick).takeUnless { hideTopPicks },
+                            onMoodClick = (::playMood).takeUnless { hideHomeMoods },
+                            onMoodsShowAll = { moodsOpen = true },
                         )
                         destination == DesktopDestination.EXPLORE && selectedMoodGenre != null -> Column(Modifier.fillMaxSize()) {
                             MoodGenrePlaylistsScreen(
@@ -4438,7 +4506,6 @@ private fun DesktopTopBar(
     accountAvatar: String?,
     onOpenAccounts: () -> Unit,
     onOpenSettings: () -> Unit,
-    onListenTogether: () -> Unit,
     /** The app's one way back — every page's own arrow was folded into this. */
     canGoBack: Boolean,
     onBack: () -> Unit,
@@ -4674,7 +4741,6 @@ private fun DesktopTopBar(
                         )
                     }
                     DesktopAccountButton(avatar = accountAvatar, onClick = onOpenAccounts)
-                    DesktopToolbarButton(onClick = onListenTogether) { Icon(app.daze.night.ui.icons.SfIcons.Groups, "Listen Together", tint = DesktopAccent, modifier = Modifier.size(20.dp)) }
                     DesktopToolbarButton(onClick = onOpenSettings) { Icon(app.daze.night.ui.icons.SfIcons.Settings, "Settings", tint = DesktopAccent, modifier = Modifier.size(20.dp)) }
                 }
             }
@@ -5348,6 +5414,26 @@ private fun DesktopArtistPage(
     onToggleSubscription: ((SubscriptionState) -> Unit)?,
     contentPadding: PaddingValues,
 ) {
+    val signatureEnabled by DesktopAppearanceSettings.signatureEnabled.collectAsState()
+    val signatureUrl by DesktopAppearanceSettings.signatureUrl.collectAsState()
+    val signatureUpdates by ArtistSignatureRepository.updates.collectAsState()
+    val signatureName = (state as? UiState.Success)?.data?.name?.takeIf(String::isNotBlank)
+    var signature by remember(signatureName) { mutableStateOf<ArtistSignature?>(null) }
+    // As the phone: the cache first, then the server, with the same backoff for a cold one.
+    LaunchedEffect(signatureName, signatureEnabled, signatureUrl, signatureUpdates) {
+        val base = ArtistSignatureRepository.effectiveBaseUrl(signatureEnabled, signatureUrl)
+        if (signatureName == null || base == null) {
+            signature = null
+            return@LaunchedEffect
+        }
+        for (wait in listOf(0L, 5_000L, 15_000L, 30_000L)) {
+            if (wait > 0) delay(wait)
+            signature = ArtistSignatureRepository.cached(signatureName, base)
+                ?: ArtistSignatureRepository.signatureFor(signatureName, base)
+                ?: signature
+            if (signature != null) return@LaunchedEffect
+        }
+    }
     DesktopPageScaffold(contentPadding) {
         when (state) {
             UiState.Loading -> Box(Modifier.fillMaxSize()) {
@@ -5369,7 +5455,7 @@ private fun DesktopArtistPage(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         item(key = "artist-header") {
-                            DesktopArtistBanner(artist.thumbnailUrl, name, palette)
+                            DesktopArtistBanner(artist.thumbnailUrl, name, palette, signature)
                         }
                         if (artist.subscriberCountText != null || artist.monthlyListenerCount != null) {
                             item(key = "artist-stats") {
@@ -5485,7 +5571,7 @@ private fun DesktopArtistPage(
 
 /** The photograph, and the name across the foot of it. */
 @Composable
-private fun DesktopArtistBanner(url: String?, name: String, palette: DesktopArtworkPalette) {
+private fun DesktopArtistBanner(url: String?, name: String, palette: DesktopArtworkPalette, signature: ArtistSignature? = null) {
     Box(Modifier.fillMaxWidth().height(ARTIST_BANNER_HEIGHT)) {
         DesktopArtwork(url, Modifier.matchParentSize(), px = HEADER_ART_PX)
         // Two washes rather than one.
@@ -5507,19 +5593,37 @@ private fun DesktopArtistBanner(url: String?, name: String, palette: DesktopArtw
                 ),
             ),
         )
-        Text(
-            name,
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = DesktopPageGutter, end = DesktopPageGutter, bottom = 18.dp),
-        )
+        val nameModifier = Modifier
+            .align(Alignment.BottomStart)
+            .padding(start = DesktopPageGutter, end = DesktopPageGutter, bottom = 18.dp)
+        var signatureShown by remember(signature?.imageUrl) { mutableStateOf(false) }
+        if (signature != null) {
+            // The phone draws the signature where the name was; an SVG one is tinted white.
+            coil3.compose.AsyncImage(
+                model = signature.imageUrl,
+                contentDescription = name,
+                colorFilter = if (signature.format == "svg") androidx.compose.ui.graphics.ColorFilter.tint(Color.White) else null,
+                onSuccess = { signatureShown = true },
+                modifier = nameModifier
+                    .height(SIGNATURE_HEIGHT)
+                    .width(SIGNATURE_HEIGHT * signature.aspect.coerceIn(0.4f, 6f)),
+            )
+        }
+        if (!signatureShown) {
+            Text(
+                name,
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = nameModifier,
+            )
+        }
     }
 }
+
+private val SIGNATURE_HEIGHT = 72.dp
 
 @Composable
 private fun DesktopStatChip(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
@@ -5585,10 +5689,11 @@ private data class DesktopNavEntry(
     val replay: Boolean,
     val settings: DesktopSettingsPage?,
     val settingsCategory: DesktopSettingsCategory?,
+    val moods: Boolean = false,
 ) {
     /** What makes two entries the same place: an album that paged in more tracks has not moved. */
     val key: List<Any?>
-        get() = listOf(destination, artist?.browseId, collection?.browseId, mood?.browseId, mood?.params, showAll?.title, replay, settings, settingsCategory)
+        get() = listOf(destination, artist?.browseId, collection?.browseId, mood?.browseId, mood?.params, showAll?.title, replay, settings, settingsCategory, moods)
 }
 
 /** Deep enough for any way back anyone takes; the oldest fall off. */
@@ -6454,6 +6559,38 @@ private fun DesktopSettingsScreen(
                         DesktopAppearanceSettings.hideRecents.collectAsState().value,
                         DesktopAppearanceSettings::setHideRecents,
                     )
+                    SettingsToggle(
+                        DesktopStrings["hide_top_picks", "Hide Top Picks for You"],
+                        DesktopStrings["hide_top_picks_subtitle", "Leaves the Top Picks row out of Home"],
+                        DesktopAppearanceSettings.hideTopPicks.collectAsState().value,
+                        DesktopAppearanceSettings::setHideTopPicks,
+                    )
+                    SettingsToggle(
+                        DesktopStrings["hide_home_moods", "Hide Find Your Mood"],
+                        DesktopStrings["hide_home_moods_subtitle", "Leaves the mood stations out of Home"],
+                        DesktopAppearanceSettings.hideHomeMoods.collectAsState().value,
+                        DesktopAppearanceSettings::setHideHomeMoods,
+                    )
+                    val signatureOn by DesktopAppearanceSettings.signatureEnabled.collectAsState()
+                    SettingsToggle(
+                        DesktopStrings["artist_signatures", "Artist signatures"],
+                        DesktopStrings["artist_signatures_subtitle", "Shows an artist's signature in place of their name on their page"],
+                        signatureOn,
+                        DesktopAppearanceSettings::setSignatureEnabled,
+                    )
+                    if (signatureOn && settingsRowVisible(DesktopStrings["artist_signatures_url", "Signature server"], "")) {
+                        val savedUrl by DesktopAppearanceSettings.signatureUrl.collectAsState()
+                        var draftUrl by remember(savedUrl) { mutableStateOf(savedUrl) }
+                        OutlinedTextField(
+                            value = draftUrl,
+                            onValueChange = { draftUrl = it },
+                            label = { Text(DesktopStrings["artist_signatures_url", "Signature server"]) },
+                            singleLine = true,
+                            isError = draftUrl.isNotBlank() && !ArtistSignatureRepository.isValidBaseUrl(draftUrl),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                                .onFocusChanged { if (!it.isFocused && draftUrl != savedUrl) DesktopAppearanceSettings.setSignatureUrl(draftUrl) },
+                        )
+                    }
                     // The phone's player options, with the phone's words.
                     val playerThemeChoice by DesktopPlayerSettings.playerTheme.collectAsState()
                     val playerThemeTitle = DesktopStrings["player_theme", "Player theme"]
