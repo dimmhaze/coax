@@ -14,6 +14,9 @@
 [![Stars](https://img.shields.io/github/stars/stillrever/daze?style=for-the-badge&label=stars&logo=github&logoColor=white&labelColor=211E30&color=303241)](https://github.com/stillrever/daze/stargazers)
 [![Forks](https://img.shields.io/github/forks/stillrever/daze?style=for-the-badge&label=forks&logo=git&logoColor=white&labelColor=211E30&color=303241)](https://github.com/stillrever/daze/network/members)
 [![Release](https://img.shields.io/github/v/release/stillrever/daze?style=for-the-badge&label=release&logo=github&logoColor=white&labelColor=211E30&color=303241)](https://github.com/stillrever/daze/releases/latest)
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-303241?style=for-the-badge&logo=android&logoColor=white&labelColor=211E30)](https://github.com/stillrever/daze/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/stillrever/daze/ci.yml?branch=main&style=for-the-badge&label=build&labelColor=211E30&color=303241)](https://github.com/stillrever/daze/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/stillrever/daze?style=for-the-badge&label=license&labelColor=211E30&color=303241)](LICENSE)
 
 <br/>
 
@@ -21,6 +24,7 @@
 [![Android](https://img.shields.io/badge/Android-download%20APK-303241?style=for-the-badge&logo=android&logoColor=white&labelColor=211E30)](https://github.com/stillrever/daze/releases/latest)
 [![Android TV](https://img.shields.io/badge/Android%20TV-download%20APK-303241?style=for-the-badge&logo=android&logoColor=white&labelColor=211E30)](https://github.com/stillrever/daze/releases/latest)
 [![Desktop](https://img.shields.io/badge/Desktop-download%20builds-303241?style=for-the-badge&logo=windows&logoColor=white&labelColor=211E30)](https://github.com/stillrever/daze/releases/latest)
+[![Issues](https://img.shields.io/badge/feedback-view%20issues-303241?style=for-the-badge&logo=github&logoColor=white&labelColor=211E30)](https://github.com/stillrever/daze/issues)
 
 <br/>
 
