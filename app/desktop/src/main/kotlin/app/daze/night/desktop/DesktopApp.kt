@@ -6227,8 +6227,9 @@ private fun DesktopSettingsCategory.includes(section: DesktopSettingsSection): B
         DesktopSettingsSection.OUTPUT_PRECISION, DesktopSettingsSection.AUDIO_OUTPUT,
     )
     DesktopSettingsCategory.CONTENT_PREFERENCES -> setOf(
-        DesktopSettingsSection.CONTENT, DesktopSettingsSection.SOURCES, DesktopSettingsSection.LYRICS,
+        DesktopSettingsSection.CONTENT, DesktopSettingsSection.LYRICS,
     )
+    DesktopSettingsCategory.SOURCES -> setOf(DesktopSettingsSection.SOURCES)
     DesktopSettingsCategory.APPEARANCE -> setOf(DesktopSettingsSection.APPEARANCE)
     DesktopSettingsCategory.PERFORMANCE -> setOf(DesktopSettingsSection.ADVANCED)
     DesktopSettingsCategory.LOCAL_MUSIC -> setOf(DesktopSettingsSection.LOCAL_MUSIC)
