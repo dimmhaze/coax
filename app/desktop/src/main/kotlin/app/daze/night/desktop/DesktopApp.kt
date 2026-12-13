@@ -4492,6 +4492,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                 )
                                 DesktopSettingsPage.INTEGRATIONS -> DesktopIntegrationsDialog(
                                     song = playback.song,
+                                    youtubeSignedIn = youtubeSignedIn,
                                     spotify = DesktopSpotifyConnection(
                                         connected = spotifyCanvasCookie.isNotBlank(),
                                         canSignIn = DesktopWebSignIn.available,

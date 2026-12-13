@@ -44,6 +44,7 @@ internal object DesktopYouTubeAuth {
         Innertube.selectChannel(value?.pageId, value?.dataSyncId, value?.authUser)
         // A new session means a new player config and PoToken binding, as on the phone.
         StreamResolver.onSessionChanged()
+        StreamResolver.forgetResolved()
         DesktopTrackLog.log(
             if (value == null) {
                 "youtube: signed out; requests are anonymous again"

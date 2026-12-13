@@ -54,6 +54,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun DesktopIntegrationsDialog(
     song: Song?,
+    youtubeSignedIn: Boolean,
     spotify: DesktopSpotifyConnection,
     onOpenLastfm: () -> Unit,
     onOpenListenBrainz: () -> Unit,
@@ -62,6 +63,7 @@ internal fun DesktopIntegrationsDialog(
 ) {
     var choosing by remember { mutableStateOf<DiscordChoice?>(null) }
     var editing by remember { mutableStateOf<DiscordField?>(null) }
+    val youtubePremiumAudio by DesktopPlayerSettings.youtubePremiumAudio.collectAsState()
 
     DesktopDialogPanel(onDismiss = onDismiss, maxWidth = 460) {
         Column(
@@ -80,7 +82,7 @@ internal fun DesktopIntegrationsDialog(
                 Modifier.padding(start = panelInset(20.dp), end = panelInset(20.dp), bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                listOf("Spotify", "Discord", "Scrobbling").forEachIndexed { index, label ->
+                listOf(DesktopStrings["d_youtube", "YouTube"], "Spotify", "Discord", "Scrobbling").forEachIndexed { index, label ->
                     androidx.compose.material3.FilterChip(
                         selected = tab == index,
                         onClick = { tab = index },
@@ -90,8 +92,9 @@ internal fun DesktopIntegrationsDialog(
                 }
             }
             when (tab) {
-                0 -> SpotifySection(spotify)
-                1 -> DiscordSection(song, onOpenDiscordToken, onChoose = { choosing = it }, onEdit = { editing = it })
+                0 -> YouTubeSection(youtubeSignedIn, youtubePremiumAudio)
+                1 -> SpotifySection(spotify)
+                2 -> DiscordSection(song, onOpenDiscordToken, onChoose = { choosing = it }, onEdit = { editing = it })
                 else -> ScrobblingSection(onOpenLastfm, onOpenListenBrainz)
             }
         }
@@ -122,6 +125,37 @@ internal fun DesktopIntegrationsDialog(
             placeholder = field.placeholder,
             onSave = { field.onSave(it); editing = null },
             onDismiss = { editing = null },
+        )
+    }
+}
+
+@Composable
+private fun YouTubeSection(signedIn: Boolean, premiumAudio: Boolean) {
+    PanelGroup(
+        header = DesktopStrings["d_youtube", "YouTube"],
+        footer = if (signedIn) {
+            DesktopStrings[
+                "d_youtube_premium_audio_available_fallback",
+                "Requests YouTube Music Premium audio when your account and selected quality support it. " +
+                    "Daze falls back to a standard stream when unavailable.",
+            ]
+        } else {
+            DesktopStrings["d_youtube_premium_audio_sign_in", "Sign in from the account button to use this setting."]
+        },
+    ) {
+        PanelSwitchRow(
+            title = DesktopStrings["youtube_premium_audio", "YouTube Premium audio"],
+            subtitle = if (signedIn) {
+                DesktopStrings[
+                    "youtube_premium_audio_subtitle",
+                    "I have Premium: stream the higher-quality ~256 kbps Opus instead of the standard 160 kbps",
+                ]
+            } else {
+                DesktopStrings["d_youtube_premium_audio_requires_sign_in", "Only available while a YouTube account is signed in."]
+            },
+            checked = premiumAudio && signedIn,
+            onCheckedChange = DesktopPlayerSettings::setYoutubePremiumAudio,
+            enabled = signedIn,
         )
     }
 }
