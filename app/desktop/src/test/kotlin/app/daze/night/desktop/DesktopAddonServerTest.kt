@@ -19,7 +19,8 @@ class DesktopAddonServerTest {
 
     @Test
     fun `an addon supplies searchable tracks and a playable stream`() = runBlocking {
-        DesktopAddonSettings.dolbyAtmosEnabled = true
+        val previousAtmos = DesktopPlayerSettings.dolbyAtmos.value
+        DesktopPlayerSettings.dolbyAtmos.value = true
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.start()
         try {
@@ -93,6 +94,7 @@ class DesktopAddonServerTest {
             assertTrue(detected is DesktopDetectedFormat.Addon)
             assertEquals("Demo Addon", detected.manifest.displayName)
         } finally {
+            DesktopPlayerSettings.dolbyAtmos.value = previousAtmos
             DesktopAddonSource.forget("addon-1")
             server.stop(0)
         }
@@ -198,7 +200,8 @@ class DesktopAddonServerTest {
 
     @Test
     fun `atmos rows and extensionless dash streams keep their routing metadata`() = runBlocking {
-        DesktopAddonSettings.dolbyAtmosEnabled = true
+        val previousAtmos = DesktopPlayerSettings.dolbyAtmos.value
+        DesktopPlayerSettings.dolbyAtmos.value = true
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.start()
         try {
@@ -223,6 +226,7 @@ class DesktopAddonServerTest {
             assertEquals(DesktopAddonStream.DASH, stream.transport)
             assertEquals(180, stream.durationSec)
         } finally {
+            DesktopPlayerSettings.dolbyAtmos.value = previousAtmos
             DesktopAddonSource.forget("addon-atmos")
             server.stop(0)
         }
@@ -249,6 +253,7 @@ class DesktopAddonServerTest {
 
     @Test
     fun `atmos hint obeys the listener and never overrides an addon default`() = runBlocking {
+        val previousAtmos = DesktopPlayerSettings.dolbyAtmos.value
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.start()
         try {
@@ -260,19 +265,19 @@ class DesktopAddonServerTest {
                     "settings":[{"key":"atmos","default":"strict"}]}""",
             )
             server.jsonCapturing("/search", query) { """{"tracks":[]}""" }
-            DesktopAddonSettings.dolbyAtmosEnabled = true
+            DesktopPlayerSettings.dolbyAtmos.value = true
 
             DesktopAddonClient(base).search("x", DesktopAddonClient.TIER_LOSSLESS).getOrThrow()
             assertTrue(query.get().contains("atmos=strict"), query.get())
 
-            DesktopAddonSettings.dolbyAtmosEnabled = false
+            DesktopPlayerSettings.dolbyAtmos.value = false
             val withoutDefaultBase = "$base/plain"
             server.json("/plain/manifest.json", """{"id":"plain","resources":["search"]}""")
             server.jsonCapturing("/plain/search", query) { """{"tracks":[]}""" }
             DesktopAddonClient(withoutDefaultBase).search("x", DesktopAddonClient.TIER_LOSSLESS).getOrThrow()
             assertTrue(!query.get().contains("atmos="), query.get())
         } finally {
-            DesktopAddonSettings.dolbyAtmosEnabled = true
+            DesktopPlayerSettings.dolbyAtmos.value = previousAtmos
             server.stop(0)
         }
     }

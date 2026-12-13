@@ -44,9 +44,11 @@ class DesktopStreamFormatTest {
 
     @Test
     fun `dolby atmos is distinct from lossless`() {
-        val atmos = DesktopStreamFormat(codec = "eac3", kbps = 768)
+        val atmos = DesktopStreamFormat(codec = "eac3-joc", kbps = 768)
         assertTrue(atmos.isDolbyAtmos)
         assertFalse(atmos.isLossless)
+        assertFalse(DesktopStreamFormat(codec = "eac3", kbps = 768).isDolbyAtmos)
+        assertFalse(DesktopStreamFormat(codec = "ec-3", kbps = 768).isDolbyAtmos)
     }
 
     @Test

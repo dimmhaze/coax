@@ -798,7 +798,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     // The three the FFmpeg engine unlocked: none of them could exist while JavaFX owned the decode,
     // because none of them can be done without the samples themselves.
     var spatialAudio by remember { mutableStateOf(persistence.boolean("spatial_audio", true)) }
-    var dolbyAtmos by remember { mutableStateOf(persistence.boolean("dolby_atmos", true)) }
+    val dolbyAtmos by DesktopPlayerSettings.dolbyAtmos.collectAsState()
     var skipSilence by remember { mutableStateOf(persistence.boolean("skip_silence", false)) }
     var outputPrecision by remember { mutableStateOf(persistence.string("output_precision", "PCM_16")) }
     // The softly animated artwork-colour backdrop setting.
@@ -4327,10 +4327,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                     },
                                     dolbyAtmos = dolbyAtmos,
                                     onDolbyAtmosChange = {
-                                        dolbyAtmos = it
-                                        DesktopAddonSettings.dolbyAtmosEnabled = it
-                                        persistence.saveBoolean("dolby_atmos", it)
-                                        DesktopAddonSource.clearCompletedTrackCalls()
+                                        DesktopPlayerSettings.setDolbyAtmos(it)
                                     },
                                     skipSilence = skipSilence,
                                     onSkipSilenceChange = {
@@ -6846,13 +6843,17 @@ private fun DesktopSettingsScreen(
                     )
                     SettingsToggle(
                         DesktopStrings["dolby_atmos", "Dolby Atmos"],
-                        if (DesktopCodecs.supportsDolbyAtmos) {
-                            "Prefer an add-on's immersive mix and decode E-AC-3 with FFmpeg"
+                        if (DesktopCodecs.canDecodeAtmosSource) {
+                            DesktopStrings[
+                                "d_dolby_atmos_desktop_subtitle",
+                                "Prefer Atmos add-on mixes when available. Desktop decodes them to stereo PCM; " +
+                                    "native Atmos passthrough and multichannel output are not supported.",
+                            ]
                         } else {
                             DesktopStrings["dolby_atmos_unavailable", "This device can't play Atmos, so these songs play in their usual version"]
                         },
-                        dolbyAtmos && DesktopCodecs.supportsDolbyAtmos,
-                        { if (DesktopCodecs.supportsDolbyAtmos) onDolbyAtmosChange(it) },
+                        dolbyAtmos && DesktopCodecs.canDecodeAtmosSource,
+                        { if (DesktopCodecs.canDecodeAtmosSource) onDolbyAtmosChange(it) },
                     )
                     SettingsNavigationRow(
                         title = DesktopStrings["equalizer", "Equalizer"],

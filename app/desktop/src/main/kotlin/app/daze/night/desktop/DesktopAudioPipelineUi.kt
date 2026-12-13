@@ -50,7 +50,14 @@ internal fun DesktopAudioPipelineDialog(
                     source?.sampleRateHz?.let { "${it / 1000.0} kHz" },
                 )
                 PipelineRow(DesktopStrings["pipeline_bit_depth", "Bit depth"], source?.bitDepth?.let { "$it-bit" })
-                PipelineRow(DesktopStrings["pipeline_channels", "Channels"], channelLabel(source?.channels))
+                PipelineRow(
+                    DesktopStrings["pipeline_channels", "Channels"],
+                    channelLabel(pipeline.sourceChannels ?: source?.channels),
+                )
+                PipelineRow(
+                    DesktopStrings["d_atmos_delivery", "Atmos delivery"],
+                    pipeline.atmosDelivery,
+                )
                 PipelineRow(DesktopStrings["source", "Source"], sourceName)
             }
             PipelineStage(DesktopStrings["pipeline_decoder", "Decoder"]) {

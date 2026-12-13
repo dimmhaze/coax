@@ -215,13 +215,10 @@ internal data class DesktopAddonStream(
 }
 
 /** Every spelling compatible addons use for Dolby Atmos in catalogue and stream metadata. */
-private val ATMOS_HINT = Regex("""atmos|dolby|eac3[_-]?joc|e-?ac-?3|ec-?3""", RegexOption.IGNORE_CASE)
-
-/** Process-local setting read by clients without constructing preferences for every request. */
-internal object DesktopAddonSettings {
-    @Volatile
-    var dolbyAtmosEnabled: Boolean = DesktopPersistence().boolean("dolby_atmos", true)
-}
+private val ATMOS_HINT = Regex(
+    """(?:^|[^a-z0-9])atmos(?:$|[^a-z0-9])|(?:^|[^a-z0-9])(?:e-?ac-?3|ec-?3)[ _-]?joc(?:$|[^a-z0-9])""",
+    RegexOption.IGNORE_CASE,
+)
 
 /**
  * A manifest switch however the addon wrote it — `1`/`0`, `true`/`false`, or either as a string —
@@ -360,7 +357,7 @@ internal class DesktopAddonClient(rawBaseUrl: String) {
             }
             return params
         }
-        val atmosWanted = DesktopCodecs.supportsDolbyAtmos && DesktopAddonSettings.dolbyAtmosEnabled
+        val atmosWanted = DesktopCodecs.canDecodeAtmosSource && DesktopPlayerSettings.dolbyAtmos.value
         if (atmosWanted) params.putIfAbsent(ATMOS_KEY, ATMOS_AUTO)
         return params
     }

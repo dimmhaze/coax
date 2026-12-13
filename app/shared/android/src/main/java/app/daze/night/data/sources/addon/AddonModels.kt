@@ -103,7 +103,10 @@ data class AddonTrack(
 
 private val HI_RES_HINT = Regex("""hi[-_ ]?res|24[-_ ]?bit""", RegexOption.IGNORE_CASE)
 
-private val ATMOS_HINT = Regex("""atmos|dolby|eac3[_-]?joc|ec-?3""", RegexOption.IGNORE_CASE)
+private val ATMOS_HINT = Regex(
+    """(?:^|[^a-z0-9])atmos(?:$|[^a-z0-9])|(?:^|[^a-z0-9])(?:e-?ac-?3|ec-?3)[ _-]?joc(?:$|[^a-z0-9])""",
+    RegexOption.IGNORE_CASE,
+)
 
 @Serializable
 data class AddonStream(

@@ -614,14 +614,14 @@ internal object DesktopSourceRegistry {
     }
 
     private fun playableHere(source: SourceAdapter, stream: DesktopStream): Boolean {
-        if (stream.isDolbyAtmos && !DesktopCodecs.supportsDolbyAtmos) {
+        if (stream.isDolbyAtmos && !DesktopCodecs.canDecodeAtmosSource) {
             DesktopTrackLog.log(
                 "${source.descriptor.name} offered a Dolby Atmos rendition, " +
                     "which this build has no E-AC-3 decoder for",
             )
             return false
         }
-        if (stream.isDolbyAtmos && !DesktopAddonSettings.dolbyAtmosEnabled) {
+        if (stream.isDolbyAtmos && !DesktopPlayerSettings.dolbyAtmos.value) {
             DesktopTrackLog.log(
                 "${source.descriptor.name} offered a Dolby Atmos rendition, which is switched off",
             )
