@@ -57,9 +57,6 @@ enum class TopPickMood(val category: String, val shelfWords: List<String> = empt
     WEEKEND(PARTY_CATEGORY, listOf("party today", "dance")),
     WELLBEING(CHILL_CATEGORY, listOf("mindfulness", "meditation", "yoga")),
     WORK(FOCUS_CATEGORY, listOf("flow", "instrumental", "reading")),
-    ;
-
-    val isCoreMood: Boolean get() = ordinal <= LOVE.ordinal
 }
 
 private const val CHILL_CATEGORY = "Chill"

@@ -64,7 +64,7 @@ object TopPicks {
         val rest = buildList {
             personalStation(mixes, history, local)?.let(::add)
             val lead = moodFor(now)
-            (listOf(lead) + TopPickMood.entries.filter { it.isCoreMood && it != lead }.shuffled().take(3))
+            (listOf(lead) + TopPickMood.entries.filter { it != lead }.shuffled().take(3))
                 .forEach { add(moodPick(it, local)) }
             artists.forEachIndexed { index, artist ->
                 if (index % 2 == 0) andSimilar(artist, photos)?.let(::add) else featured(artist, photos)?.let(::add)
@@ -325,15 +325,15 @@ private enum class Mix { SUPERMIX, DISCOVER, NEW_RELEASE }
 
 fun moodFor(now: LocalDateTime): TopPickMood {
         val suited = when (now.hour) {
-            in 5..8 -> listOf(TopPickMood.ENERGY, TopPickMood.FEEL_GOOD, TopPickMood.FOCUS)
-            in 9..11 -> listOf(TopPickMood.FOCUS, TopPickMood.FEEL_GOOD, TopPickMood.ENERGY)
-            in 12..16 -> listOf(TopPickMood.FEEL_GOOD, TopPickMood.FOCUS, TopPickMood.ENERGY, TopPickMood.RELAX)
-            in 17..19 -> listOf(TopPickMood.ENERGY, TopPickMood.FEEL_GOOD, TopPickMood.RELAX)
-            in 20..22 -> listOf(TopPickMood.LOVE, TopPickMood.RELAX, TopPickMood.HEARTBREAK, TopPickMood.FEEL_GOOD)
-            else -> listOf(TopPickMood.RELAX, TopPickMood.FEELING_BLUE, TopPickMood.HEARTBREAK, TopPickMood.LOVE)
+            in 5..8 -> listOf(TopPickMood.ENERGY, TopPickMood.FEEL_GOOD, TopPickMood.FOCUS, TopPickMood.MORNING, TopPickMood.FITNESS, TopPickMood.COMMUTING, TopPickMood.WELLBEING)
+            in 9..11 -> listOf(TopPickMood.FOCUS, TopPickMood.FEEL_GOOD, TopPickMood.ENERGY, TopPickMood.WORK, TopPickMood.MOTIVATION, TopPickMood.HOME)
+            in 12..16 -> listOf(TopPickMood.FEEL_GOOD, TopPickMood.FOCUS, TopPickMood.ENERGY, TopPickMood.RELAX, TopPickMood.WORK, TopPickMood.OUTDOORS, TopPickMood.SUMMERTIME, TopPickMood.GAMING)
+            in 17..19 -> listOf(TopPickMood.ENERGY, TopPickMood.FEEL_GOOD, TopPickMood.RELAX, TopPickMood.COMMUTING, TopPickMood.EATING_COOKING, TopPickMood.SPORTS, TopPickMood.EVENING)
+            in 20..22 -> listOf(TopPickMood.LOVE, TopPickMood.RELAX, TopPickMood.HEARTBREAK, TopPickMood.FEEL_GOOD, TopPickMood.PARTY, TopPickMood.SOCIAL, TopPickMood.CHILL, TopPickMood.GAMING)
+            else -> listOf(TopPickMood.RELAX, TopPickMood.FEELING_BLUE, TopPickMood.HEARTBREAK, TopPickMood.LOVE, TopPickMood.AFTER_HOURS, TopPickMood.ALONE_TIME, TopPickMood.SLEEP)
         }
         return if (Random.nextFloat() < 0.7f) suited.random()
-        else TopPickMood.entries.filter { it.isCoreMood }.random()
+        else TopPickMood.entries.random()
     }
 
     private suspend fun moodQueue(pick: TopPick): Result<List<Song>> = coroutineScope {
