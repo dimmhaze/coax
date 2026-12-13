@@ -499,8 +499,12 @@ class DesktopPlaybackEngine(
     /** Enables Android's separate Automix setting. */
     fun setAutomixEnabled(enabled: Boolean) {
         automixEnabled = enabled
+        if (!enabled) analyzer.releaseModel()
         if (!enabled && crossfadeSeconds == 0 && !skipMixEnabled) clearUpcoming()
     }
+
+    /** Closes the ONNX session so a user can remove the downloaded model on Windows. */
+    fun releaseAutomixModel() = analyzer.releaseModel()
 
     /** Enables blending into the next track on a manual skip; see [beginSkipMix]. */
     fun setSkipMixEnabled(enabled: Boolean) {

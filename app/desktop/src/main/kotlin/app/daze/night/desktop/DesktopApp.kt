@@ -193,6 +193,7 @@ import app.daze.night.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -1956,6 +1957,9 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     LaunchedEffect(playbackSpeed) { playbackEngine.setPlaybackSpeed(playbackSpeed) }
     LaunchedEffect(volume) { playbackEngine.setVolume(volume) }
     LaunchedEffect(audioQuality) { playbackEngine.setAudioQuality(audioQuality.name) }
+    LaunchedEffect(automix) {
+        if (automix) DesktopAutomixModels.request()
+    }
     LaunchedEffect(automixPerformance) {
         playbackEngine.setAutomixPerformance(automixPerformance)
     }
@@ -4227,6 +4231,13 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                     onAutomixChange = {
                                         automix = it
                                         persistence.saveBoolean("automix", it)
+                                    },
+                                    onDeleteAutomixModel = {
+                                        playbackEngine.setAutomixEnabled(false)
+                                        playbackEngine.releaseAutomixModel()
+                                        automix = false
+                                        persistence.saveBoolean("automix", false)
+                                        DesktopAutomixModels.delete()
                                     },
                                     automixOnSkip = automixOnSkip,
                                     onAutomixOnSkipChange = {
@@ -6557,6 +6568,7 @@ private fun DesktopSettingsScreen(
     onAutoplayChange: (Boolean) -> Unit,
     automix: Boolean,
     onAutomixChange: (Boolean) -> Unit,
+    onDeleteAutomixModel: () -> Unit,
     automixOnSkip: Boolean,
     onAutomixOnSkipChange: (Boolean) -> Unit,
     automixPerformance: AutomixPerformanceMode,
@@ -6637,6 +6649,7 @@ private fun DesktopSettingsScreen(
     val loudnessNormalization by DesktopPlayerSettings.loudnessNormalization.collectAsState()
     var editingSource by remember { mutableStateOf<DesktopSourceConfig?>(null) }
     var confirmingJioSaavn by remember { mutableStateOf<DesktopSourceConfig?>(null) }
+    var confirmingDeleteAutomixModel by remember { mutableStateOf(false) }
     val sourceProbeKey = sourceConfigs
         .filter { it.kind.needsServer && it.isComplete }
         .joinToString { "${it.id}@${it.baseUrl}" }
@@ -6766,6 +6779,7 @@ private fun DesktopSettingsScreen(
                         automix,
                         onAutomixChange,
                     )
+                    DesktopAutomixModelSettings(onDelete = { confirmingDeleteAutomixModel = true })
                     SettingsToggle(
                         DesktopStrings["automix_on_skip", "Automix on skip"],
                         DesktopStrings[
@@ -7700,7 +7714,113 @@ private fun DesktopSettingsScreen(
             )
         }
     }
+    if (confirmingDeleteAutomixModel) {
+        val modelMb = (DesktopAutomixModels.modelBytes / 1_000_000).toInt()
+        DesktopDialogPanel(
+            onDismiss = { confirmingDeleteAutomixModel = false },
+            maxWidth = 460,
+            popup = true,
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp)) {
+                Text(
+                    DesktopStrings["automix_model_delete_title", "Delete Automix model?"],
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    DesktopStrings.format(
+                        "automix_model_delete_warning",
+                        modelMb,
+                        fallback = "This frees %1\$d MB and turns Automix off. Turning Automix on again downloads the model again.",
+                    ),
+                    color = DesktopSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 7.dp),
+                )
+            }
+            DialogActions(
+                confirm = DesktopStrings["delete", "Delete"],
+                confirmEnabled = true,
+                busy = false,
+                onConfirm = {
+                    onDeleteAutomixModel()
+                    confirmingDeleteAutomixModel = false
+                },
+                onDismiss = { confirmingDeleteAutomixModel = false },
+            )
+        }
+    }
     DesktopDataTransferImportDialog()
+}
+
+@Composable
+private fun DesktopAutomixModelSettings(onDelete: () -> Unit) {
+    val modelState by DesktopAutomixModels.state.collectAsState()
+    val modelMb = (DesktopAutomixModels.modelBytes / 1_000_000).toInt()
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Text(DesktopStrings["automix_model", "Automix model"], fontWeight = FontWeight.Medium)
+        Text(
+            DesktopStrings[
+                "automix_model_desktop_description",
+                "The beat model downloads on demand and is stored outside the app installer.",
+            ],
+            color = DesktopSecondary,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 3.dp),
+        )
+        when (val state = modelState) {
+            DesktopAutomixModelStore.State.Ready -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    DesktopStrings.format(
+                        "automix_model_ready",
+                        modelMb,
+                        fallback = "Downloaded, using %1\$d MB on this computer.",
+                    ),
+                    color = DesktopSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onDelete) { Text(DesktopStrings["delete", "Delete"]) }
+            }
+            DesktopAutomixModelStore.State.Missing -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    DesktopStrings["automix_model_missing", "Not downloaded. Automix fetches it when you turn it on, or download it now."],
+                    color = DesktopSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = DesktopAutomixModels::download) {
+                    Text(DesktopStrings.format("automix_model_download", modelMb, fallback = "Download (%1\$d MB)"))
+                }
+            }
+            is DesktopAutomixModelStore.State.Downloading -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        DesktopStrings.format(
+                            "automix_models_downloading",
+                            modelMb,
+                            (state.fraction * 100).toInt(),
+                            fallback = "Downloading Automix (%1\$d MB)… %2\$d%%. Songs crossfade normally until it finishes.",
+                        ),
+                        color = DesktopSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = DesktopAutomixModels::cancelDownload) { Text(DesktopStrings["cancel", "Cancel"]) }
+                }
+                LinearProgressIndicator(progress = { state.fraction }, modifier = Modifier.fillMaxWidth())
+            }
+            is DesktopAutomixModelStore.State.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${DesktopStrings["automix_models_failed", "Couldn’t download the model. Check your connection and retry."]} ${state.message}",
+                    color = DesktopSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = DesktopAutomixModels::download) { Text(DesktopStrings["retry", "Retry"]) }
+            }
+        }
+    }
 }
 
 @Composable

@@ -690,4 +690,12 @@
     <string name="listen_together_open">להאזין ביחד</string>
     <string name="listen_together_open_count">מאזינים ביחד · %1$d</string>
     <string name="miscellaneous_footer">כשמופעל, סגירת האפליקציה ממסך האפליקציות האחרונות תעצור גם את השמעת המוזיקה.</string>
+    <string name="automix_models_downloading">מוריד את Automix (%1$d MB)… %2$d%%. עד הסיום השירים יתחלפו במעבר רגיל.</string>
+    <string name="automix_model">מודל Automix</string>
+    <string name="automix_model_missing">לא הורד. Automix יוריד אותו כשתפעיל אותו, או הורד אותו עכשיו.</string>
+    <string name="automix_model_download">הורדה (%1$d MB)</string>
+    <string name="automix_model_ready">הורד, תופס %1$d MB במכשיר הזה.</string>
+    <string name="automix_models_failed">לא ניתן היה להוריד את המודל. בדוק את החיבור ונסה שוב.</string>
+    <string name="automix_model_delete_title">למחוק את מודל Automix?</string>
+    <string name="automix_model_delete_warning">פעולה זו תפנה %1$d MB ותכבה את Automix. הפעלה מחדש של Automix תוריד את המודל שוב.</string>
 </resources>

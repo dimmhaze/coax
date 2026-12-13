@@ -63,6 +63,7 @@ class BeatTracker(
     @Volatile private var session: OrtSession? = null
     @Volatile private var sessionThreads = 0
     private val lock = Any()
+    private val inferenceLock = Any()
 
     private fun session(): OrtSession? {
         val threads = inferenceThreads()
@@ -102,12 +103,14 @@ class BeatTracker(
         val melStarted = System.currentTimeMillis()
         val spectrogram = MelSpectrogram.compute(pcm) ?: return null
         val melMs = System.currentTimeMillis() - melStarted
-        val active = session() ?: return null
-
         val beatLogits = FloatArray(spectrogram.frames)
         val downbeatLogits = FloatArray(spectrogram.frames)
         val inferStarted = System.currentTimeMillis()
-        if (!infer(active, spectrogram, beatLogits, downbeatLogits)) return null
+        val inferred = synchronized(inferenceLock) {
+            val active = session() ?: return@synchronized false
+            infer(active, spectrogram, beatLogits, downbeatLogits)
+        }
+        if (!inferred) return null
         AnalysisLog.warn("mel ${melMs}ms (${spectrogram.frames} frames) " +
                 "infer ${System.currentTimeMillis() - inferStarted}ms",
         )
@@ -181,11 +184,14 @@ class BeatTracker(
         true
     }.onFailure { AnalysisLog.warn("Beat inference failed", it) }.getOrDefault(false)
 
+    /** Releases the model session after any active inference has finished. */
     fun release() {
-        synchronized(lock) {
-            runCatching { session?.close() }
-            session = null
-            sessionThreads = 0
+        synchronized(inferenceLock) {
+            synchronized(lock) {
+                runCatching { session?.close() }
+                session = null
+                sessionThreads = 0
+            }
         }
     }
 

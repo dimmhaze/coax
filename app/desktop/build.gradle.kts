@@ -85,7 +85,7 @@ dependencies {
     // Artist signatures are served as SVG first, as on the phone.
     implementation("io.coil-kt.coil3:coil-svg:3.0.4")
 
-    // Automix runs the same two models the Android build does.
+    // Desktop AutoMix uses Android's beat model, downloaded and verified on demand.
     implementation("com.microsoft.onnxruntime:onnxruntime:1.29.0")
 
     // Decoding, resampling and demuxing for the audio engine.
@@ -377,11 +377,7 @@ tasks.named<ProcessResources>("processResources") {
         include("*.dll")
         into("native")
     }
-    // The Automix models, taken from the Android module rather than copied into this one.
-    from(rootProject.file("app/shared/android/src/main/assets")) {
-        include("*.onnx")
-        into("models")
-    }
+    // Automix models are downloaded on demand and SHA-256 verified in the user's data directory.
     // The phone's SF Pro Display, taken from the Android module rather than copied into this one.
     from(rootProject.file("app/shared/android/src/main/res/font")) {
         include("sf_pro_display_*.otf")

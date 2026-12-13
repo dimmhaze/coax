@@ -668,4 +668,12 @@
     <string name="listen_together_open">一緒に聴く</string>
     <string name="listen_together_open_count">一緒に聴いています · %1$d</string>
     <string name="miscellaneous_footer">オンにすると、最近のアプリ画面からアプリを終了した際に音楽の再生も停止します。</string>
+    <string name="automix_models_downloading">Automix をダウンロード中（%1$d MB）… %2$d%%。完了までは通常のクロスフェードで切り替わります。</string>
+    <string name="automix_model">Automix モデル</string>
+    <string name="automix_model_missing">未ダウンロードです。Automix をオンにすると取得されます。今すぐダウンロードもできます。</string>
+    <string name="automix_model_download">ダウンロード (%1$d MB)</string>
+    <string name="automix_model_ready">ダウンロード済み。この端末で %1$d MB を使用しています。</string>
+    <string name="automix_models_failed">モデルをダウンロードできませんでした。接続を確認して再試行してください。</string>
+    <string name="automix_model_delete_title">Automix モデルを削除しますか？</string>
+    <string name="automix_model_delete_warning">%1$d MB が解放され、Automix はオフになります。再びオンにするとモデルが再度ダウンロードされます。</string>
 </resources>

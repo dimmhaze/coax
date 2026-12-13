@@ -58,7 +58,7 @@ internal class DesktopTrackAnalyzer(
     /** Said once, not once a tick. */
     private val warnedNoAnalyser = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    private val beats by lazy {
+    private val beats = lazy {
         BeatTracker(
             modelPath = { DesktopAnalysisRuntime.modelPath(BeatTracker.MODEL_ASSET) },
             inferenceThreads = { performance().inferenceThreads },
@@ -190,7 +190,7 @@ internal class DesktopTrackAnalyzer(
         if (stopped()) return null
         // The model runs at its own rate, so it gets its own decode rather than a resample of the
         // analyser's.
-        val grid = decode(stream, MelSpectrogram.sampleRate)?.let { beats.track(it) }
+        val grid = decode(stream, MelSpectrogram.sampleRate)?.let { beats.value.track(it) }
 
         return TrackAnalysis(
             status = TrackAnalysis.STATUS_READY,
@@ -262,11 +262,16 @@ internal class DesktopTrackAnalyzer(
     }
 
     fun release() {
+        releaseModel()
         worker.shutdownNow()
         results.clear()
         running.clear()
         failed.clear()
         failedAt.clear()
+    }
+
+    fun releaseModel() {
+        if (beats.isInitialized()) beats.value.release()
     }
 
     internal companion object {
