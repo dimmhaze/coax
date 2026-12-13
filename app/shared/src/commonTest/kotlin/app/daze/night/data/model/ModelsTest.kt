@@ -126,5 +126,12 @@ class ModelsTest {
         ))
         val onlyFake = HomeShelf("Bots", listOf(ShelfItem("Bot", "", null, null, "aiArtist")))
         assertEquals(listOf(shelf.copy(items = shelf.items.take(1))), listOf(shelf, onlyFake).withoutReported(ids))
+
+        // A reported artist name blacklists the whole artist, even where only the name is known.
+        val byName = setOf(reportedArtistKey("Wolfskald"))
+        assertEquals(true, ShelfItem("Hear My Cry", "Song • Wolfskald", null, "x", null).isReported(byName))
+        assertEquals(true, ShelfItem("Mix", "Freyvra, Wolfskald & More", null, null, "VL1").isReported(byName))
+        assertEquals(false, ShelfItem("Wolf Song", "Song • Wolfmother", null, "y", null).isReported(byName))
+        assertEquals(true, Song("z", "No Crown", "Wolfskald", null).isReported(byName))
     }
 }

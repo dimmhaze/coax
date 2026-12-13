@@ -154,6 +154,8 @@ import app.daze.night.data.model.isUnresolvedSpotify
 import app.daze.night.data.model.UiState
 import app.daze.night.data.model.withoutVideos
 import app.daze.night.data.model.withoutReported
+import app.daze.night.data.model.isReported
+import app.daze.night.data.model.reportsArtistIn
 import app.daze.night.data.model.UserPlaylist
 import app.daze.night.data.model.EntityType
 import app.daze.night.data.model.SearchHistoryEntity
@@ -2899,7 +2901,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                         )
                                     }
                                 },
-                                history = searchHistory,
+                                history = searchHistory.filterNot { it.id in aiReports || aiReports.reportsArtistIn(it.subtitle) || (it.entityType == app.daze.night.data.model.EntityType.ARTIST && app.daze.night.data.model.reportedArtistKey(it.title) in aiReports) },
                                 suggestions = searchSuggestions,
                                 typeaheadResults = viewModel.typeaheadResults.collectAsStateWithLifecycle().value,
                                 onSubmit = viewModel::submitSearch,
@@ -2991,7 +2993,9 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                         moodStations.firstOrNull { it.second === item }?.let { playMood(it.first, item.title) }
                                     }
                                 },
-                                state = mixesState,
+                                state = mixesState.let { s ->
+                                    if (s is UiState.Success && aiReports.isNotEmpty()) UiState.Success(s.data.filterNot { it.item.isReported(aiReports) }) else s
+                                },
                                 signedIn = signedIn,
                                 listState = mixesListState,
                                 onItemClick = { item ->
@@ -3412,6 +3416,16 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                                         QueueSource(detail.title, PlaybackSourceType.BROWSE, detail.browseId),
                                                     )
                                                 }
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.report_ai_music)) },
+                                            leadingIcon = { Icon(SfIcons.AutoAwesome, contentDescription = null) },
+                                            onClick = {
+                                                artistMenuOpen = false
+                                                app.daze.night.data.AiReports.reportArtist(detail.browseId, detail.title)
+                                                Toast.makeText(context, R.string.report_ai_music_done, Toast.LENGTH_SHORT).show()
+                                                goBack()
                                             },
                                         )
                                     }
@@ -4284,6 +4298,15 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                     browseMenuOrigin = null
                 },
                 startRenaming = browseRenameInSheet,
+                onReportAi = target.browseId
+                    ?.takeIf { target.type == BrowseType.ARTIST && !it.startsWith("local:") }
+                    ?.let { id ->
+                        {
+                            browseActions = null
+                            app.daze.night.data.AiReports.reportArtist(id, target.title)
+                            Toast.makeText(context, R.string.report_ai_music_done, Toast.LENGTH_SHORT).show()
+                        }
+                    },
                 onPlayNext = act(playSongsNext),
                 onAddToQueue = act(addSongsToQueue),
                 onPlay = act { songs ->

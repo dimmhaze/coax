@@ -2,6 +2,7 @@ package app.daze.night.data
 
 import android.content.Context
 import app.daze.night.data.model.Song
+import app.daze.night.data.model.reportedArtistKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -18,8 +19,13 @@ object AiReports {
         _ids.value = prefs()?.getStringSet(KEY, emptySet()).orEmpty().toSet()
     }
 
-    /** Hides the song and its artist, since AI music usually comes from whole AI-made artist pages. */
-    fun report(song: Song) = save(_ids.value + listOfNotNull(song.videoId, song.artistId))
+    /** Blacklists the song's whole (main) artist: AI music comes from AI-made artist pages, not one-off songs. */
+    fun report(song: Song) {
+        val artist = song.artists.firstOrNull()?.name ?: song.artist.split(",").first()
+        save(_ids.value + listOfNotNull(song.videoId, song.artistId, song.artists.firstOrNull()?.browseId) + reportedArtistKey(artist))
+    }
+
+    fun reportArtist(browseId: String, name: String) = save(_ids.value + browseId + reportedArtistKey(name))
 
     fun clear() = save(emptySet())
 

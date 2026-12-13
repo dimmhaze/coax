@@ -305,14 +305,29 @@ fun List<HomeShelf>.withoutVideos(): List<HomeShelf> = mapNotNull { shelf ->
     if (items.isEmpty()) null else shelf.copy(items = items)
 }
 
-/** Song ids and artist browse ids the user reported as AI music. */
+/** Reported AI music: song ids, artist browse ids, and artist names stored as "artist:<name>". */
+fun reportedArtistKey(name: String) = "artist:" + name.trim().lowercase()
+
+private val ARTIST_SEPARATORS = Regex("""\s*(?:•|,|&| feat\.? | ft\.? | x )\s*""", RegexOption.IGNORE_CASE)
+
+/** True when any artist named in [text], like "Song • A, B & C", was reported. */
+fun Set<String>.reportsArtistIn(text: String?): Boolean =
+    !text.isNullOrBlank() && any { it.startsWith("artist:") } &&
+        text.split(ARTIST_SEPARATORS).any { reportedArtistKey(it) in this }
+
 fun Song.isReported(ids: Set<String>): Boolean =
-    ids.isNotEmpty() && (videoId in ids || artistId in ids || artists.any { it.browseId in ids })
+    ids.isNotEmpty() && (
+        videoId in ids || artistId in ids || ids.reportsArtistIn(artist) ||
+            artists.any { it.browseId in ids || reportedArtistKey(it.name) in ids }
+        )
+
+fun ShelfItem.isReported(ids: Set<String>): Boolean =
+    ids.isNotEmpty() && (videoId in ids || browseId in ids || ids.reportsArtistIn(subtitle))
 
 fun List<HomeShelf>.withoutReported(ids: Set<String>): List<HomeShelf> {
     if (ids.isEmpty()) return this
     return mapNotNull { shelf ->
-        val items = shelf.items.filterNot { it.videoId in ids || it.browseId in ids }
+        val items = shelf.items.filterNot { it.isReported(ids) }
         if (items.isEmpty()) null else shelf.copy(items = items)
     }
 }
@@ -324,7 +339,7 @@ fun List<SearchResult>.withoutReported(ids: Set<String>): List<SearchResult> {
         when (it) {
             is SearchResult.TopTrack -> it.song.isReported(ids)
             is SearchResult.Track -> it.song.isReported(ids)
-            is SearchResult.Browse -> it.item.browseId in ids
+            is SearchResult.Browse -> it.item.browseId in ids || (it.item.type == BrowseType.ARTIST && reportedArtistKey(it.item.title) in ids) || ids.reportsArtistIn(it.item.subtitle)
         }
     }
 }
