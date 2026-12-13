@@ -115,16 +115,19 @@ object DesktopCanvasClient {
         val artist = song.artist.cleanedForCanvas()
         if (title.isBlank() || artist.isBlank()) return null
         val album = song.albumName
-        // Keyed on the track alone: the album arrives after the player opens, and keying on it made
-        // the late arrival look like a different question.
-        return resolve("song|${song.videoId}", album != null) {
-            firstHit(*sources(title, artist, album)) { it.matches(title, artist, album) }
+        // Keep the late album arrival under the same policy-aware track cache entry.
+        val order = providerOrder()
+        return resolve(cacheKey("song|${song.videoId}", order), album != null) {
+            firstHit(*sources(title, artist, album, order)) { it.matches(title, artist, album) }
         }
     }
 
     /** A canvas already worked out for [song], without going near the network. */
-    fun cached(song: Song): DesktopCanvasArtwork? =
-        synchronized(cache) { cache["song|${song.videoId}"]?.artwork }
+    fun cached(song: Song): DesktopCanvasArtwork? {
+        val key = cacheKey("song|${song.videoId}", providerOrder())
+        return synchronized(cache) { cache[key]?.artwork }
+            ?.takeUnless { CanvasProviderPolicy.SPOTIFY in disabledProviders() && it.source == DesktopCanvasSource.SPOTIFY }
+    }
 
     /**
      * The canvas for a release, for an album page's header.
@@ -136,47 +139,51 @@ object DesktopCanvasClient {
         val name = album.cleanedForCanvas()
         val credit = artist.cleanedForCanvas()
         if (name.isBlank() || credit.isBlank()) return null
-        return resolve("album|$name|$credit", withAlbum = true) {
-            firstHit(*albumSources(name, credit)) { it.matches(name, credit, name) }
+        val order = providerOrder()
+        return resolve(cacheKey("album|$name|$credit", order), withAlbum = true) {
+            firstHit(*albumSources(name, credit, order)) { it.matches(name, credit, name) }
         }
     }
 
     /** Drops misses and source-order hits after a preference change. */
     fun clear() = synchronized(cache) { cache.clear() }
 
-    private fun sources(title: String, artist: String, album: String?): Array<suspend () -> DesktopCanvasArtwork?> {
+    private fun sources(
+        title: String,
+        artist: String,
+        album: String?,
+        order: List<String>,
+    ): Array<suspend () -> DesktopCanvasArtwork?> {
         val providers: Map<String, suspend () -> DesktopCanvasArtwork?> = mapOf(
             CanvasProviderPolicy.SPOTIFY to { DesktopSpotifyCanvas.search(title, artist, album) },
             CanvasProviderPolicy.APPLE to { DesktopAppleMusicCanvas.search(title, artist, album) },
             CanvasProviderPolicy.TIDAL to { DesktopTidalCanvas.search(title, artist, album) },
             CanvasProviderPolicy.COMMUNITY to { DesktopCommunityCanvas.search(title, artist, album) },
         )
-        val enabled = CanvasProviderPolicy.availableProviders
-            .filterNot { DesktopPlayerSettings.disableSpotifyCanvas.value && it == CanvasProviderPolicy.SPOTIFY }
-            .toSet()
-        return CanvasProviderPolicy.resolve(
-            savedOrder = null,
-            preferSpotify = DesktopPlayerSettings.prioritizeSpotifyCanvas.value,
-            enabledProviderIds = enabled,
-        ).mapNotNull(providers::get).toTypedArray()
+        return order.mapNotNull(providers::get).toTypedArray()
     }
 
-    private fun albumSources(album: String, artist: String): Array<suspend () -> DesktopCanvasArtwork?> {
+    private fun albumSources(album: String, artist: String, order: List<String>): Array<suspend () -> DesktopCanvasArtwork?> {
         val providers: Map<String, suspend () -> DesktopCanvasArtwork?> = mapOf(
             CanvasProviderPolicy.SPOTIFY to { DesktopSpotifyCanvas.searchAlbum(album, artist) },
             CanvasProviderPolicy.APPLE to { DesktopAppleMusicCanvas.searchAlbum(album, artist) },
             CanvasProviderPolicy.TIDAL to { DesktopTidalCanvas.searchAlbum(album, artist) },
             CanvasProviderPolicy.COMMUNITY to { DesktopCommunityCanvas.searchAlbum(album, artist) },
         )
-        val enabled = CanvasProviderPolicy.availableProviders
-            .filterNot { DesktopPlayerSettings.disableSpotifyCanvas.value && it == CanvasProviderPolicy.SPOTIFY }
-            .toSet()
-        return CanvasProviderPolicy.resolve(
-            savedOrder = null,
-            preferSpotify = DesktopPlayerSettings.prioritizeSpotifyCanvas.value,
-            enabledProviderIds = enabled,
-        ).mapNotNull(providers::get).toTypedArray()
+        return order.mapNotNull(providers::get).toTypedArray()
     }
+
+    private fun providerOrder(): List<String> = CanvasProviderPolicy.resolve(
+        savedOrder = DesktopPlayerSettings.canvasProviderOrder.value,
+        preferSpotify = DesktopPlayerSettings.prioritizeSpotifyCanvas.value,
+        enabledProviderIds = CanvasProviderPolicy.availableProviders.toSet() - disabledProviders(),
+    )
+
+    private fun disabledProviders(): Set<String> = DesktopPlayerSettings.disabledCanvasProviders.value +
+        if (DesktopPlayerSettings.disableSpotifyCanvas.value) setOf(CanvasProviderPolicy.SPOTIFY) else emptySet()
+
+    private fun cacheKey(base: String, order: List<String>): String =
+        "$base|providers=${order.joinToString(",")}"
 
     private suspend fun resolve(
         key: String,

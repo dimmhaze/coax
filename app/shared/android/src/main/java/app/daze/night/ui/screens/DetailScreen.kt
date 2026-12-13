@@ -340,9 +340,20 @@ fun DetailScreen(
     val fullBleedArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
     val prioritizeSpotifyCanvas by AppSettings.effectivePrioritizeSpotifyCanvas.collectAsStateWithLifecycle()
     val disableSpotifyCanvas by AppSettings.disableSpotifyCanvas.collectAsStateWithLifecycle()
+    val canvasProviderOrder by AppSettings.canvasProviderOrder.collectAsStateWithLifecycle()
+    val disabledCanvasProviders by AppSettings.disabledCanvasProviders.collectAsStateWithLifecycle()
     val credit = page.headerLines(songs.size).first.ifBlank { songs.firstOrNull()?.artist.orEmpty() }
     var canvas by remember(page.browseId) { mutableStateOf<CanvasArtwork?>(null) }
-    LaunchedEffect(page.browseId, page.title, credit, canvasEnabled, prioritizeSpotifyCanvas, disableSpotifyCanvas) {
+    LaunchedEffect(
+        page.browseId,
+        page.title,
+        credit,
+        canvasEnabled,
+        prioritizeSpotifyCanvas,
+        disableSpotifyCanvas,
+        canvasProviderOrder,
+        disabledCanvasProviders,
+    ) {
         if (isArtist) return@LaunchedEffect
         if (!canvasEnabled || page.type != BrowseType.ALBUM) {
             canvas = null

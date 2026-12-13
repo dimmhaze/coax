@@ -5,6 +5,20 @@ import kotlin.test.assertEquals
 
 class CanvasProviderPolicyTest {
     @Test
+    fun displayOrderFollowsAndroidDefaultUntilCustomized() {
+        assertEquals(
+            CanvasProviderPolicy.spotifyPreferredDefault,
+            CanvasProviderPolicy.displayOrder(savedOrder = null, preferSpotify = true),
+        )
+        assertEquals(
+            CanvasProviderPolicy.catalogueFirstDefault,
+            CanvasProviderPolicy.displayOrder(savedOrder = null, preferSpotify = false),
+        )
+        val custom = listOf("tidal", "spotify", "community", "apple")
+        assertEquals(custom, CanvasProviderPolicy.displayOrder(savedOrder = custom, preferSpotify = false))
+    }
+
+    @Test
     fun `unmodified preference uses Spotify first by default`() {
         assertEquals(
             listOf("spotify", "apple", "tidal", "community"),

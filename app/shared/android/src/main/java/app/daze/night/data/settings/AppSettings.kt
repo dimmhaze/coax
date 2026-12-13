@@ -12,6 +12,7 @@ import app.daze.night.BuildConfig
 import app.daze.night.auth.AuthStore
 import app.daze.night.data.scrobbling.ScrobbleRetry
 import app.daze.night.data.canvas.SpotifyToken
+import app.daze.night.data.canvas.CanvasProviderPolicy
 import app.daze.night.data.innertube.StreamResolver
 import app.daze.night.data.lyrics.LyricsSource
 import app.daze.night.data.sources.SourceKind
@@ -247,6 +248,9 @@ val crossfadeSeconds = MutableStateFlow(0)
     val spotifyCanvasAutoHide = MutableStateFlow(true)
 
     val prioritizeSpotifyCanvas = MutableStateFlow(true)
+    /** Null means the user has not customized provider order; defaults can follow the Spotify preference. */
+    val canvasProviderOrder = MutableStateFlow<List<String>?>(null)
+    val disabledCanvasProviders = MutableStateFlow<Set<String>>(emptySet())
     val effectiveSpotifyCanvasAutoHide = MutableStateFlow(true)
     val effectivePrioritizeSpotifyCanvas = MutableStateFlow(true)
 
@@ -548,6 +552,19 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
         disableSpotifyCanvas.value = prefs.getBoolean(KEY_DISABLE_SPOTIFY_CANVAS, false)
         spotifyCanvasAutoHide.value = prefs.getBoolean(KEY_SPOTIFY_CANVAS_AUTO_HIDE, true)
         prioritizeSpotifyCanvas.value = prefs.getBoolean(KEY_PRIORITIZE_SPOTIFY_CANVAS, true)
+        canvasProviderOrder.value = readCanvasProviderOrder()
+        val savedDisabled = prefs.getString(KEY_DISABLED_CANVAS_PROVIDERS, null)
+            ?.split(',')
+            ?.map(String::trim)
+            ?.filter(String::isNotBlank)
+            ?.filter { it in CanvasProviderPolicy.availableProviders }
+            ?.toSet()
+            .orEmpty()
+        disabledCanvasProviders.value = if (disableSpotifyCanvas.value) {
+            savedDisabled + CanvasProviderPolicy.SPOTIFY
+        } else {
+            savedDisabled - CanvasProviderPolicy.SPOTIFY
+        }
         updateEffectiveSpotifyCanvasSettings()
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, true)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "https://signature.daze.icu").orEmpty())
@@ -1153,8 +1170,61 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
 
     fun setDisableSpotifyCanvas(value: Boolean) {
         disableSpotifyCanvas.value = value
+        disabledCanvasProviders.value = if (value) {
+            disabledCanvasProviders.value + CanvasProviderPolicy.SPOTIFY
+        } else {
+            disabledCanvasProviders.value - CanvasProviderPolicy.SPOTIFY
+        }
         updateEffectiveSpotifyCanvasSettings()
-        prefs.edit().putBoolean(KEY_DISABLE_SPOTIFY_CANVAS, value).apply()
+        prefs.edit()
+            .putBoolean(KEY_DISABLE_SPOTIFY_CANVAS, value)
+            .putString(KEY_DISABLED_CANVAS_PROVIDERS, disabledCanvasProviders.value.sorted().joinToString(","))
+            .apply()
+    }
+
+    fun setCanvasProviderOrder(value: List<String>) {
+        val normalized = ProviderOrderPolicy.normalize(
+            savedOrder = value,
+            availableIds = CanvasProviderPolicy.availableProviders,
+            defaultOrder = CanvasProviderPolicy.spotifyPreferredDefault,
+        )
+        canvasProviderOrder.value = normalized
+        prefs.edit().putString(KEY_CANVAS_PROVIDER_ORDER, normalized.joinToString(",")).apply()
+    }
+
+    fun setCanvasProviderEnabled(providerId: String, enabled: Boolean) {
+        if (providerId !in CanvasProviderPolicy.availableProviders) return
+        if (providerId == CanvasProviderPolicy.SPOTIFY) {
+            setDisableSpotifyCanvas(!enabled)
+            return
+        }
+        val disabled = disabledCanvasProviders.value.let {
+            if (enabled) it - providerId else it + providerId
+        }
+        disabledCanvasProviders.value = disabled
+        prefs.edit().putString(KEY_DISABLED_CANVAS_PROVIDERS, disabled.sorted().joinToString(",")).apply()
+    }
+
+    fun resetCanvasProviderSettings() {
+        canvasProviderOrder.value = null
+        disabledCanvasProviders.value = emptySet()
+        disableSpotifyCanvas.value = false
+        prefs.edit()
+            .remove(KEY_CANVAS_PROVIDER_ORDER)
+            .remove(KEY_DISABLED_CANVAS_PROVIDERS)
+            .putBoolean(KEY_DISABLE_SPOTIFY_CANVAS, false)
+            .apply()
+        updateEffectiveSpotifyCanvasSettings()
+    }
+
+    private fun readCanvasProviderOrder(): List<String>? {
+        val saved = prefs.getString(KEY_CANVAS_PROVIDER_ORDER, null) ?: return null
+        val parsed = saved.split(',').map(String::trim).filter(String::isNotBlank)
+        return ProviderOrderPolicy.normalize(
+            savedOrder = parsed,
+            availableIds = CanvasProviderPolicy.availableProviders,
+            defaultOrder = CanvasProviderPolicy.spotifyPreferredDefault,
+        )
     }
 
     fun setSpotifyCanvasAutoHide(value: Boolean) {
@@ -1720,6 +1790,8 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
     private const val KEY_DISABLE_SPOTIFY_CANVAS = "disable_spotify_canvas"
     private const val KEY_SPOTIFY_CANVAS_AUTO_HIDE = "spotify_canvas_auto_hide"
     private const val KEY_PRIORITIZE_SPOTIFY_CANVAS = "prioritize_spotify_canvas"
+    private const val KEY_CANVAS_PROVIDER_ORDER = "canvas_provider_order"
+    private const val KEY_DISABLED_CANVAS_PROVIDERS = "disabled_canvas_providers"
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"

@@ -798,6 +798,8 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     var animatedCanvas by remember { mutableStateOf(persistence.boolean("animated_canvas", true)) }
     val preferSpotifyCanvas by DesktopPlayerSettings.prioritizeSpotifyCanvas.collectAsState()
     val disableSpotifyCanvas by DesktopPlayerSettings.disableSpotifyCanvas.collectAsState()
+    val canvasProviderOrder by DesktopPlayerSettings.canvasProviderOrder.collectAsState()
+    val disabledCanvasProviders by DesktopPlayerSettings.disabledCanvasProviders.collectAsState()
     var spotifyCanvasCookie by remember { mutableStateOf(DesktopSpotifyToken.cookie()) }
     // Held here rather than by the Integrations page, so leaving the page does not close the
     // sign-in window.
@@ -2119,7 +2121,15 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         DesktopPlayerSettings.setLyricsOffsetMs(0)
     }
 
-    LaunchedEffect(selectedSong?.videoId, animatedCanvas, preferSpotifyCanvas, disableSpotifyCanvas, spotifyCanvasCookie) {
+    LaunchedEffect(
+        selectedSong?.videoId,
+        animatedCanvas,
+        preferSpotifyCanvas,
+        disableSpotifyCanvas,
+        spotifyCanvasCookie,
+        canvasProviderOrder,
+        disabledCanvasProviders,
+    ) {
         val current = selectedSong
         if (current == null || !animatedCanvas) {
             canvas = null
@@ -4174,6 +4184,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                     },
                                     spotifyCanvasReady = spotifyCanvasCookie.isNotBlank(),
                                     onOpenSpotifyCanvasSetup = { overlays.settingsPage = DesktopSettingsPage.SPOTIFY_CANVAS },
+                                    onOpenCanvasSources = { overlays.settingsPage = DesktopSettingsPage.CANVAS_SOURCES },
                                     dontRepeatSuggestions = dontRepeatSuggestions,
                                     onDontRepeatSuggestionsChange = {
                                         dontRepeatSuggestions = it
@@ -4360,6 +4371,24 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                         persistence.saveLyricsEnabledSources(lyricsOn)
                                         persistence.saveBoolean(DesktopLyricsClient.KEY_PRIORITIZE_SYLLABLES, false)
                                     },
+                                    onDismiss = ::goBack,
+                                )
+                                DesktopSettingsPage.CANVAS_SOURCES -> DesktopCanvasSourcesDialog(
+                                    order = app.daze.night.data.canvas.CanvasProviderPolicy.displayOrder(
+                                        canvasProviderOrder,
+                                        preferSpotifyCanvas && !disableSpotifyCanvas,
+                                    ),
+                                    enabled = app.daze.night.data.canvas.CanvasProviderPolicy.availableProviders.toSet() -
+                                        disabledCanvasProviders -
+                                        if (disableSpotifyCanvas) setOf(app.daze.night.data.canvas.CanvasProviderPolicy.SPOTIFY) else emptySet(),
+                                    spotifyConnected = spotifyCanvasCookie.isNotBlank(),
+                                    communityStatus = DesktopCommunityCanvas.availability.collectAsState().value,
+                                    onReorder = DesktopPlayerSettings::setCanvasProviderOrder,
+                                    onToggle = { providerId, isEnabled ->
+                                        DesktopPlayerSettings.setCanvasProviderEnabled(providerId, isEnabled)
+                                    },
+                                    onReset = DesktopPlayerSettings::resetCanvasProviderSettings,
+                                    onCheckCommunity = { scope.launch(Dispatchers.IO) { DesktopCommunityCanvas.checkAvailability() } },
                                     onDismiss = ::goBack,
                                 )
                                 DesktopSettingsPage.TRANSLATION_LANGUAGE -> DesktopTranslationLanguageDialog(onDismiss = ::goBack)
@@ -6400,6 +6429,7 @@ private fun DesktopSettingsScreen(
     onAnimatedCanvasChange: (Boolean) -> Unit,
     spotifyCanvasReady: Boolean,
     onOpenSpotifyCanvasSetup: () -> Unit,
+    onOpenCanvasSources: () -> Unit,
     dontRepeatSuggestions: Boolean,
     onDontRepeatSuggestionsChange: (Boolean) -> Unit,
     filterNonMusicAudio: Boolean,
@@ -7134,6 +7164,11 @@ private fun DesktopSettingsScreen(
                             onClick = onOpenSpotifyCanvasSetup,
                         )
                     }
+                    SettingsNavigationRow(
+                        title = "Canvas sources",
+                        subtitle = "Choose providers, set their order, and check availability",
+                        onClick = onOpenCanvasSources,
+                    )
                     val prioritizeSpotifyCanvas by DesktopPlayerSettings.prioritizeSpotifyCanvas.collectAsState()
                     SettingsToggle(
                         DesktopStrings["prefer_spotify_canvas", "Prefer Spotify Canvas"],

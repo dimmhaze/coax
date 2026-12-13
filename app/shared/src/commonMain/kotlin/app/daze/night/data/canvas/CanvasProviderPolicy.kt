@@ -13,6 +13,14 @@ object CanvasProviderPolicy {
     val spotifyPreferredDefault = listOf(SPOTIFY, APPLE, TIDAL, COMMUNITY)
     val catalogueFirstDefault = listOf(APPLE, TIDAL, COMMUNITY, SPOTIFY)
 
+    /** Order shown before resolution; disabled providers remain visible and a custom order is intact. */
+    fun displayOrder(savedOrder: List<String>?, preferSpotify: Boolean): List<String> =
+        ProviderOrderPolicy.normalize(
+            savedOrder = savedOrder,
+            availableIds = availableProviders,
+            defaultOrder = if (preferSpotify) spotifyPreferredDefault else catalogueFirstDefault,
+        )
+
     /**
      * Returns the effective order. `savedOrder == null` means the user has not customized the
      * order, so the Android default changes with the Spotify preference. A saved order remains

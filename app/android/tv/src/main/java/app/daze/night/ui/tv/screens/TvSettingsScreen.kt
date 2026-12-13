@@ -39,6 +39,7 @@ import app.daze.night.ui.tv.components.TvListRow
 import app.daze.night.ui.tv.dialogs.TvAboutDialog
 import app.daze.night.ui.tv.dialogs.TvEqualizerDialog
 import app.daze.night.ui.tv.dialogs.TvLyricsSourcesDialog
+import app.daze.night.ui.tv.dialogs.TvCanvasSourcesDialog
 import app.daze.night.ui.tv.dialogs.TvRefreshRateDialog
 import app.daze.night.ui.tv.dialogs.TvDevicesDialog
 import app.daze.night.ui.tv.dialogs.TvScrobbleDialog
@@ -51,7 +52,7 @@ import app.daze.night.ui.tv.theme.TvDimensions
 import app.daze.night.ui.tv.theme.TvGlass
 import app.daze.night.ui.tv.theme.TvType
 
-private enum class SettingsSheet { Devices, Theme, RefreshRate, Equalizer, Scrobbling, LyricsSources, Update, About }
+private enum class SettingsSheet { Devices, Theme, RefreshRate, Equalizer, Scrobbling, LyricsSources, CanvasSources, Update, About }
 
 private const val DefaultBlurb = "Playback, sound and display preferences for Daze on this TV."
 
@@ -286,6 +287,14 @@ fun TvSettingsScreen(
             }
             item {
                 TvListRow(
+                    title = "Canvas Sources",
+                    value = "Configure",
+                    onFocused = { blurb = "Choose Canvas providers, enable or disable each one, and set their priority." },
+                    onClick = { sheet = SettingsSheet.CanvasSources },
+                )
+            }
+            item {
+                TvListRow(
                     title = "Motion Artwork in Lyrics",
                     value = onOff(lyricsCanvas),
                     onFocused = { blurb = "Keeps the video artwork playing behind full-screen lyrics." },
@@ -410,6 +419,7 @@ fun TvSettingsScreen(
         SettingsSheet.Scrobbling -> TvScrobbleDialog(onDismiss = { sheet = null })
         SettingsSheet.Devices -> TvDevicesDialog(onDismiss = { sheet = null })
         SettingsSheet.LyricsSources -> TvLyricsSourcesDialog(onDismiss = { sheet = null })
+        SettingsSheet.CanvasSources -> TvCanvasSourcesDialog(onDismiss = { sheet = null })
         SettingsSheet.Update -> update?.let { TvUpdateDialog(update = it, onDismiss = { sheet = null }) }
         SettingsSheet.About -> TvAboutDialog(onDismiss = { sheet = null })
         null -> Unit
