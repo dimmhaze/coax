@@ -7189,7 +7189,7 @@ private fun DesktopSettingsScreen(
                         app.daze.night.ui.icons.SfIcons.Share,
                         DesktopStrings["account_integrations", "Account & integrations"],
                         DesktopStrings["d_discord_rich_presence_last_fm_and_listenbrainz", "Discord rich presence, Last.fm and ListenBrainz"],
-                        onOpenIntegrations,
+                        onClick = onOpenIntegrations,
                     )
                 }
             }
@@ -8364,7 +8364,7 @@ private fun DesktopEmptyPage(icon: androidx.compose.ui.graphics.vector.ImageVect
 
 /** A titled block of settings rows. */
 @Composable
-private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
+internal fun SettingsGroup(title: String, footer: String? = null, content: @Composable () -> Unit) {
     val query = LocalSettingsQuery.current
     // A group whose own name matches shows whole; otherwise only its matching rows do, and the
     // heading goes with them when none are left.
@@ -8374,7 +8374,7 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
     // The gap belongs to the group, not to the list: as list spacing, every filtered-out group
     // still left its 18dp behind and the surviving ones sat under a band of empty space.
     Column(if (visible) Modifier.padding(bottom = 20.dp) else Modifier) {
-        if (visible) {
+        if (visible && title.isNotEmpty()) {
             Text(
                 title.uppercase(),
                 color = DesktopSecondary,
@@ -8391,6 +8391,14 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
             ) {
                 content()
             }
+        }
+        if (visible && footer != null) {
+            Text(
+                footer,
+                color = DesktopSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
+            )
         }
     }
 }
@@ -8516,7 +8524,7 @@ internal fun DesktopBareSlider(
 }
 
 @Composable
-private fun SettingsToggle(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+internal fun SettingsToggle(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     if (!settingsRowVisible(title, subtitle)) return
     Row(
         Modifier
@@ -8535,10 +8543,11 @@ private fun SettingsToggle(title: String, subtitle: String, checked: Boolean, on
 }
 
 @Composable
-private fun SettingsRow(
+internal fun SettingsRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String?,
+    value: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     if (!settingsRowVisible(title, subtitle.orEmpty())) return
@@ -8555,6 +8564,10 @@ private fun SettingsRow(
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (subtitle != null) Text(subtitle, color = DesktopSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 3)
+        }
+        if (value != null) {
+            Spacer(Modifier.width(10.dp))
+            Text(value, color = DesktopSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
         }
         if (onClick != null) {
             Spacer(Modifier.width(10.dp))
