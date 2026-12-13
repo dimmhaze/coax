@@ -1,9 +1,3 @@
-<div align="center">
-
-<br/>
-
-<img src="https://raw.githubusercontent.com/stillrever/daze/main/app/shared/android/src/main/assets/Logo.svg" alt="Daze app icon" width="144" />
-
 # Daze
 
 ### A YouTube Music client for Android, Android TV, Windows, macOS and Linux.
