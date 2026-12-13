@@ -132,6 +132,8 @@ class DesktopPersistence {
             if (none { it.kind == DesktopSourceKind.YOUTUBE }) {
                 add(DesktopSourceConfig("youtube", DesktopSourceKind.YOUTUBE))
             }
+            // The phone's Daze addons, seeded the same way: any preset missing by id comes back.
+            DAZE_ADDONS.filter { preset -> none { it.id == preset.id } }.forEach(::add)
         }
 
         // YouTube remains the non-removable catalogue fallback, matching the Android source

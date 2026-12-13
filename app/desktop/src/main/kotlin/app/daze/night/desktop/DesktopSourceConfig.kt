@@ -169,3 +169,10 @@ internal fun moveUserSource(
     userAdded.add(to, moved)
     return (userAdded + configs.filterNot(DesktopSourceConfig::isUserAdded)).inSourceOrder()
 }
+
+/** The addons the phone ships enabled (SourceRegistry.DAZE_ADDONS); the Render backup stays off. */
+internal val DAZE_ADDONS = listOf(
+    DesktopSourceConfig("daze-multi-source", DesktopSourceKind.ADDON, "daze Multi Source", "https://flachires.daze.icu", enabled = true),
+    DesktopSourceConfig("daze-internet-archive", DesktopSourceKind.ADDON, "daze Internet Archive", "https://archive.daze.icu", enabled = true),
+    DesktopSourceConfig("daze-media-backup", DesktopSourceKind.ADDON, "daze Media (Render backup)", "https://daze-media-addons.onrender.com", enabled = false),
+)
