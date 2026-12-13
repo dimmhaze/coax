@@ -725,6 +725,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     val downloadInProgress = downloadQueue.keys
     var playlists by remember { mutableStateOf(persistence.playlists()) }
     var statsRevision by remember { mutableStateOf(0L) }
+    val drivePeersVersion by DesktopDriveBackup.peersVersion.collectAsState()
     var replayPeriod by remember { mutableStateOf(DesktopReplayPeriod.ALL_TIME) }
     val replayHolder = remember { DesktopAccounts.active()?.name.orEmpty() }
     var replaySummary by remember { mutableStateOf(DesktopListeningStats.summary()) }
@@ -2189,7 +2190,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
             previousPosition = position
         }
     }
-    LaunchedEffect(statsRevision) {
+    LaunchedEffect(statsRevision, drivePeersVersion) {
         replaySummary = withContext(Dispatchers.IO) { DesktopListeningStats.summary(replayPeriod) }
     }
     DisposableEffect(playbackEngine) {
@@ -2805,7 +2806,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     }
 
     // The charts are period-filtered at read time, so a different period is a different read.
-    LaunchedEffect(replayPeriod) {
+    LaunchedEffect(replayPeriod, drivePeersVersion) {
         replaySummary = withContext(Dispatchers.IO) { DesktopListeningStats.summary(replayPeriod) }
     }
 
@@ -6216,6 +6217,7 @@ private enum class DesktopSettingsSection {
     LOCAL_MUSIC,
     STORAGE,
     MISCELLANEOUS,
+    DRIVE_BACKUP,
     LANGUAGE,
     ADVANCED,
 }
@@ -6236,6 +6238,7 @@ private fun DesktopSettingsCategory.includes(section: DesktopSettingsSection): B
     DesktopSettingsCategory.STORAGE -> setOf(DesktopSettingsSection.STORAGE)
     DesktopSettingsCategory.YOUR_DATA -> setOf(DesktopSettingsSection.YOUR_DATA)
     DesktopSettingsCategory.MISCELLANEOUS -> setOf(DesktopSettingsSection.MISCELLANEOUS)
+    DesktopSettingsCategory.DRIVE_BACKUP -> setOf(DesktopSettingsSection.DRIVE_BACKUP)
     DesktopSettingsCategory.LANGUAGE -> setOf(DesktopSettingsSection.LANGUAGE)
     DesktopSettingsCategory.ACCOUNT -> setOf(DesktopSettingsSection.ACCOUNT, DesktopSettingsSection.LISTEN_TOGETHER)
     DesktopSettingsCategory.ABOUT -> emptySet()
@@ -6350,7 +6353,9 @@ private fun DesktopSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (category != null) {
-                    IconButton(onClick = { onCategoryChange(null) }) {
+                    IconButton(onClick = {
+                        onCategoryChange(if (category == DesktopSettingsCategory.DRIVE_BACKUP) DesktopSettingsCategory.MISCELLANEOUS else null)
+                    }) {
                         Icon(app.daze.night.ui.icons.SfIcons.ArrowBack, DesktopStrings["back", "Back"], tint = DesktopSecondary, modifier = Modifier.size(22.dp))
                     }
                 }
@@ -6390,6 +6395,7 @@ private fun DesktopSettingsScreen(
                             versionCode = DesktopUpdateChecker.currentVersionCode,
                         )
                     }
+                    activeCategory == DesktopSettingsCategory.DRIVE_BACKUP -> DesktopDriveBackupUi()
                     activeCategory == null && settingsQuery.isBlank() -> CompositionLocalProvider(
                         LocalSettingsQuery provides "",
                     ) {
@@ -6400,7 +6406,9 @@ private fun DesktopSettingsScreen(
                             // The phone's SettingsCategoryList: one card, sections by name alone, then
                             // the accounts and About in a card of their own.
                             val (phone, desktop) = DesktopSettingsCategory.entries.partition {
-                                it != DesktopSettingsCategory.ACCOUNT && it != DesktopSettingsCategory.ABOUT
+                                it != DesktopSettingsCategory.ACCOUNT &&
+                                    it != DesktopSettingsCategory.ABOUT &&
+                                    it != DesktopSettingsCategory.DRIVE_BACKUP
                             }
                             listOf(desktop.take(1), phone, desktop.drop(1)).forEachIndexed { index, rows ->
                                 item(key = "categories$index") {
@@ -7013,6 +7021,7 @@ private fun DesktopSettingsScreen(
             }
             if (section == DesktopSettingsSection.MISCELLANEOUS) item {
                 SettingsGroup(DesktopStrings["miscellaneous", "Miscellaneous"]) {
+                    DesktopDriveBackupSettingsRow { onCategoryChange(DesktopSettingsCategory.DRIVE_BACKUP) }
                     SettingsToggle(
                         DesktopStrings["d_dont_repeat_songs_in_current_session", "Don\u2019t repeat songs in current session"],
                         DesktopStrings["d_autoplay_wont_suggest_a_song_already_played_or_suggested", "AutoPlay won\u2019t suggest a song already played or suggested this session"],

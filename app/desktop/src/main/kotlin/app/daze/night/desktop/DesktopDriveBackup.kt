@@ -153,8 +153,8 @@ internal object DesktopDriveBackup {
             )
         }
         refreshDevices()
-        val found = (_devices.value as? Devices.Loaded)?.list.orEmpty()
-        if (_settings.value.needsDevice && found.isEmpty()) chooseNewDevice()
+        val found = (_devices.value as? Devices.Loaded)?.list
+        if (_settings.value.needsDevice && found?.isEmpty() == true) chooseNewDevice()
     }
 
     fun disconnect() {

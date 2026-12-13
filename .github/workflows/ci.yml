@@ -87,6 +87,9 @@ jobs:
           done
       - name: Package
         shell: bash
+        env:
+          DAZE_GOOGLE_CLIENT_ID: ${{ secrets.DAZE_GOOGLE_CLIENT_ID }}
+          DAZE_GOOGLE_CLIENT_SECRET: ${{ secrets.DAZE_GOOGLE_CLIENT_SECRET }}
         run: core/gradlew ${{ matrix.tasks }}
       - name: Check natives
         if: runner.os == 'Windows'

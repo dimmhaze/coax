@@ -296,7 +296,9 @@ suspend fun restoreAs(
             }
         }
         ListeningStats.importAll(combined)
-        AppSettings.importPrefs(manifest.settings.mapValues { it.value.decoded() })
+        if (manifest.settings.isNotEmpty()) {
+            AppSettings.importPrefs(manifest.settings.mapValues { it.value.decoded() })
+        }
         SearchHistory.reload()
 
         clearSynced(context)

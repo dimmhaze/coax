@@ -52,6 +52,8 @@ val desktopModuleIndexUrl = localProperty("MODULE_INDEX_URL")
 val listenTogetherServer = localProperty("LISTEN_TOGETHER_SERVER")
 val lastfmApiKey = localProperty("LASTFM_API_KEY")
 val lastfmSecret = localProperty("LASTFM_SECRET")
+val googleClientId = localProperty("DAZE_GOOGLE_CLIENT_ID")
+val googleClientSecret = localProperty("DAZE_GOOGLE_CLIENT_SECRET")
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
@@ -410,6 +412,8 @@ val windowsPortableAssemble by tasks.registering {
     val moduleIndex = desktopModuleIndexUrl
     val lastfmKey = lastfmApiKey
     val lastfmSharedSecret = lastfmSecret
+    val googleId = googleClientId
+    val googleSecret = googleClientSecret
     val mainClass = composeMainClass
     // Declared, not implied.
     inputs.file(appJar)
@@ -450,6 +454,8 @@ val windowsPortableAssemble by tasks.registering {
                 if (lastfmKey.isNotBlank() && lastfmSharedSecret.isNotBlank()) {
                     append(" -Ddaze.lastfm.key=$lastfmKey -Ddaze.lastfm.secret=$lastfmSharedSecret")
                 }
+                if (googleId.isNotBlank()) append(" -Ddaze.google.clientId=$googleId")
+                if (googleSecret.isNotBlank()) append(" -Ddaze.google.clientSecret=$googleSecret")
                 appendLine(" -cp \"%HERE%lib\\*\" $mainClass %*")
                 appendLine("endlocal")
             },
@@ -521,6 +527,8 @@ compose.desktop {
         if (lastfmApiKey.isNotBlank() && lastfmSecret.isNotBlank()) {
             jvmArgs("-Ddaze.lastfm.key=$lastfmApiKey", "-Ddaze.lastfm.secret=$lastfmSecret")
         }
+        if (googleClientId.isNotBlank()) jvmArgs("-Ddaze.google.clientId=$googleClientId")
+        if (googleClientSecret.isNotBlank()) jvmArgs("-Ddaze.google.clientSecret=$googleClientSecret")
         if (listenTogetherServer.isNotBlank()) {
             jvmArgs("-Ddaze.listentogether.server=$listenTogetherServer")
         }
