@@ -5750,51 +5750,49 @@ private fun DesktopFrame(
                         Row(Modifier.fillMaxSize()) {
                             if (!compact) sidebar()
                             Column(Modifier.weight(1f).fillMaxHeight()) {
-                            if (!playerBarAtBottom) topBar(compact)
-                            Row(Modifier.fillMaxWidth().weight(1f)) {
-                                Box(
-                                    Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .then(
-                                            if (glass && !materialBehindApp) {
-                                                Modifier.background(containerColor)
-                                            } else {
-                                                Modifier
-                                            },
-                                        ),
-                                ) {
-                                    Box(Modifier.fillMaxSize().hazeSource(haze)) {
-                                        if (glass) backdrop(materialBehindApp)
-                                        content(
-                                            PaddingValues(
-                                                start = 0.dp,
-                                                end = 0.dp,
-                                                // Room for the bar that floats over this, so the
-                                                // last row can still be scrolled clear of it.
-                                                bottom = (if (compact) 128.dp else 16.dp) +
-                                                    if (playerBarAtBottom) 64.dp else 0.dp,
+                                if (!playerBarAtBottom) topBar(compact)
+                                Row(Modifier.fillMaxWidth().weight(1f)) {
+                                    Box(
+                                        Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .then(
+                                                if (glass && !materialBehindApp) {
+                                                    Modifier.background(containerColor)
+                                                } else {
+                                                    Modifier
+                                                },
                                             ),
-                                        )
+                                    ) {
+                                        Box(Modifier.fillMaxSize().hazeSource(haze)) {
+                                            if (glass) backdrop(materialBehindApp)
+                                            content(
+                                                PaddingValues(
+                                                    start = 0.dp,
+                                                    end = 0.dp,
+                                                    // Room for the floating bottom navigation bar.
+                                                    bottom = if (compact) 128.dp else 16.dp,
+                                                ),
+                                            )
+                                        }
+                                        if (compact) {
+                                            Box(Modifier.align(Alignment.BottomCenter)) { bottomBar(true) }
+                                        }
                                     }
-                                    if (compact) {
-                                        Box(Modifier.align(Alignment.BottomCenter)) { bottomBar(true) }
-                                    }
+                                    Box(
+                                        Modifier
+                                            .fillMaxHeight()
+                                            .then(
+                                                if (glass && !materialBehindApp) {
+                                                    Modifier.background(containerColor)
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
+                                    ) { trailing() }
                                 }
-                                Box(
-                                    Modifier
-                                        .fillMaxHeight()
-                                        .then(
-                                            if (glass && !materialBehindApp) {
-                                                Modifier.background(containerColor)
-                                            } else {
-                                                Modifier
-                                            },
-                                        ),
-                                ) { trailing() }
+                                if (playerBarAtBottom) topBar(compact)
                             }
-                            }
-                            if (playerBarAtBottom) topBar(compact)
                         }
                     }
                     overlay()
