@@ -100,6 +100,7 @@ jobs:
         run: |
           curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool
+          mkdir -p dist
           app/desktop/linux/appimage.sh app/desktop/build/compose/binaries/main-release/app/Daze dist/Daze-${{ matrix.name }}.AppImage ./appimagetool
       - name: Name artifacts
         shell: bash
