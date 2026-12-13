@@ -2,6 +2,7 @@ package app.daze.night.desktop
 
 import app.daze.night.data.model.Song
 import app.daze.night.data.model.reportedArtistKey
+import app.daze.night.data.model.reportsArtistIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.prefs.Preferences
@@ -18,6 +19,9 @@ internal object DesktopAiReports {
         val artist = song.artists.firstOrNull()?.name ?: song.artist.split(",").first()
         save(_ids.value + listOfNotNull(song.videoId, song.artistId, song.artists.firstOrNull()?.browseId) + reportedArtistKey(artist))
     }
+
+    fun isReported(song: Song, ids: Set<String> = _ids.value): Boolean =
+        song.videoId in ids || song.artistId in ids || ids.reportsArtistIn(song.artist)
 
     fun clear() = save(emptySet())
 

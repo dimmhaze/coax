@@ -60,6 +60,11 @@ internal object DesktopPlayerHost : PlayerHost {
     override suspend fun canvasFor(song: Song): CanvasArtwork? =
         withContext(Dispatchers.IO) { DesktopCanvasClient.lookup(song) }?.toShared()
 
+    override suspend fun bestPartMs(song: Song): Long? =
+        DesktopBestParts.startFor(song)
+            .takeIf { it.source != app.daze.night.ui.replay.year.BestPartStart.Source.FALLBACK }
+            ?.startMs
+
     @Composable
     override fun CanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) = DesktopCanvasVideo(spec, modifier)
 
@@ -217,9 +222,9 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
         flag.value = value
     }
     override val streamCeilingOverride = MutableStateFlow<AudioQuality?>(null)
-    override val disableSpotifyCanvas = MutableStateFlow(false)
+    override val disableSpotifyCanvas = stored("disable_spotify_canvas", false)
     override val disableBlendEffects = stored("player_disable_blend_effects", false)
-    override val showBestPart = stored("player_show_best_part", false)
+    override val showBestPart = stored("player_show_best_part", true)
     override val showListenTogetherButton = stored("player_show_listen_together_button", true)
     override val showOutputCaption = false
     override val automixDetail = MutableStateFlow<String?>(null)
@@ -237,7 +242,7 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     // A desktop is never on a metered link as far as this app can tell.
     override val meteredConnection = MutableStateFlow<Boolean?>(false)
     override val preferUsbDac = MutableStateFlow(false)
-    override val prioritizeSpotifyCanvas = MutableStateFlow(false)
+    override val prioritizeSpotifyCanvas = stored("prioritize_spotify_canvas", true)
     override val reduceAnimation = MutableStateFlow(false)
     override val reduceDynamicBlur = MutableStateFlow(false)
     override val showNerdStats = MutableStateFlow(false)
@@ -246,7 +251,7 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     override val smartMixInProgress = MutableStateFlow(false)
     override val smartMixBlend = MutableStateFlow<MixBlend?>(null)
     override val smartTransitionWindow = MutableStateFlow<TransitionWindow?>(null)
-    override val spotifyCanvasAutoHide = MutableStateFlow(true)
+    override val spotifyCanvasAutoHide = stored("spotify_canvas_auto_hide", true)
     override val syncedLyrics = MutableStateFlow(true)
     override val translationLanguage = MutableStateFlow("")
     override val versionAlignmentInProgress = MutableStateFlow(false)

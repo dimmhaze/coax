@@ -10,6 +10,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -101,9 +102,25 @@ internal object DesktopSourceRegistry {
         override suspend fun matches(song: Song): List<Song> = youTubeMatches(song)
     }
 
+    private class JioSaavnAdapter(
+        override val config: DesktopSourceConfig,
+    ) : SourceAdapter {
+        override val descriptor: DesktopSourceDescriptor get() = config.descriptor()
+        override fun owns(song: Song): Boolean = song.videoId.startsWith("jiosaavn:")
+        override suspend fun resolve(song: Song, quality: String?): Result<DesktopStream?> =
+            runCatching { DesktopJioSaavn.stream(song.videoId.removePrefix("jiosaavn:")) }
+        override suspend fun resolveOwned(song: Song, quality: String?): Result<DesktopStream?> = resolve(song, quality)
+        override suspend fun matches(song: Song): List<Song> {
+            if (song.title.isBlank() || song.isVideo) return emptyList()
+            val query = listOf(song.title, song.artist).filter(String::isNotBlank).joinToString(" ")
+            val candidates = DesktopJioSaavn.search(query, 25).mapNotNull { (it as? SearchResult.Track)?.song }
+            return DesktopTrackMatcher.ranked(candidates, song)
+        }
+    }
+
     /** YouTube Music's copies of [song], most confident first, found by title and artist. */
     private suspend fun youTubeMatches(song: Song): List<Song> {
-        if (song.title.isBlank() || song.isVideo) return emptyList()
+        if (!youtubeEnabled() || song.title.isBlank() || song.isVideo) return emptyList()
         for (query in DesktopTrackMatcher.queries(song)) {
             val candidates = DesktopSearchClient.search(query, SearchFilter.SONGS)
                 .getOrDefault(emptyList())
@@ -152,7 +169,11 @@ internal object DesktopSourceRegistry {
         skippedByQuality = enabled && !DesktopPersistence().audioQuality().permits(kind),
     )
 
-    private fun configs(): List<DesktopSourceConfig> = DesktopPersistence().sourceConfigs().filterNot { it.kind == DesktopSourceKind.JIOSAAVN }
+    private fun configs(): List<DesktopSourceConfig> = DesktopPersistence().sourceConfigs()
+
+    private fun youtubeEnabled(): Boolean = configs().any {
+        it.kind == DesktopSourceKind.YOUTUBE && it.enabled && it.isComplete
+    }
 
     /**
      * The sources a *stream* may come from: enabled, complete, and permitted by the ceiling in
@@ -178,7 +199,7 @@ internal object DesktopSourceRegistry {
                     DesktopSourceKind.CUSTOM_MODULE,
                     DesktopSourceKind.MODULE,
                     -> ModuleAdapter(config)
-                    DesktopSourceKind.JIOSAAVN -> error("Retired source")
+                    DesktopSourceKind.JIOSAAVN -> JioSaavnAdapter(config)
                     DesktopSourceKind.YOUTUBE -> YouTubeAdapter(config)
                 }
             }
@@ -189,9 +210,31 @@ internal object DesktopSourceRegistry {
 
     fun isEnabled(sourceId: String): Boolean = configs().firstOrNull { it.id == sourceId }?.enabled == true
 
-    /** Searching is YouTube Music's job, and only YouTube Music's. */
-    suspend fun search(query: String, filter: SearchFilter): Result<List<SearchResult>> =
-        DesktopSearchClient.search(query, filter)
+    /** Every enabled catalogue contributes only the result types it can provide. */
+    suspend fun search(query: String, filter: SearchFilter): Result<List<SearchResult>> = runCatching {
+        if (query.isBlank()) return@runCatching emptyList()
+        val searchSongs = filter == SearchFilter.ALL || filter == SearchFilter.SONGS
+        val active = configs().inSourceOrder().filter { it.enabled && it.isComplete }
+        coroutineScope {
+            active.map { config ->
+                async(Dispatchers.IO) {
+                    when (config.kind) {
+                        DesktopSourceKind.YOUTUBE -> DesktopSearchClient.search(query, filter).getOrDefault(emptyList())
+                        DesktopSourceKind.ADDON -> if (searchSongs) DesktopAddonSource.search(config, query, 30).getOrDefault(emptyList()) else emptyList()
+                        DesktopSourceKind.CUSTOM_MODULE, DesktopSourceKind.MODULE ->
+                            if (searchSongs) DesktopModuleSource.search(config, query, 30).getOrDefault(emptyList()) else emptyList()
+                        DesktopSourceKind.JIOSAAVN -> if (searchSongs) DesktopJioSaavn.search(query, 30) else emptyList()
+                    }
+                }
+            }.awaitAll().flatten()
+        }.distinctBy { result ->
+            when (result) {
+                is SearchResult.TopTrack -> "top:${result.song.videoId}"
+                is SearchResult.Track -> "track:${result.song.videoId}"
+                is SearchResult.Browse -> "browse:${result.item.browseId}"
+            }
+        }
+    }
 
     suspend fun resolve(
         song: Song,

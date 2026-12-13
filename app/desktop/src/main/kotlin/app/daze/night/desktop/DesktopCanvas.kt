@@ -117,12 +117,7 @@ object DesktopCanvasClient {
         // Keyed on the track alone: the album arrives after the player opens, and keying on it made
         // the late arrival look like a different question.
         return resolve("song|${song.videoId}", album != null) {
-            firstHit(
-                { DesktopAppleMusicCanvas.search(title, artist, album) },
-                { DesktopTidalCanvas.search(title, artist, album) },
-                { DesktopCommunityCanvas.search(title, artist, album) },
-                { DesktopSpotifyCanvas.search(title, artist, album) },
-            ) { it.matches(title, artist, album) }
+            firstHit(*sources(title, artist, album)) { it.matches(title, artist, album) }
         }
     }
 
@@ -141,13 +136,35 @@ object DesktopCanvasClient {
         val credit = artist.cleanedForCanvas()
         if (name.isBlank() || credit.isBlank()) return null
         return resolve("album|$name|$credit", withAlbum = true) {
-            firstHit(
-                { DesktopAppleMusicCanvas.searchAlbum(name, credit) },
-                { DesktopTidalCanvas.searchAlbum(name, credit) },
-                { DesktopCommunityCanvas.searchAlbum(name, credit) },
-                { DesktopSpotifyCanvas.searchAlbum(name, credit) },
-            ) { it.matches(name, credit, name) }
+            firstHit(*albumSources(name, credit)) { it.matches(name, credit, name) }
         }
+    }
+
+    /** Drops misses and source-order hits after a preference change. */
+    fun clear() = synchronized(cache) { cache.clear() }
+
+    private fun sources(title: String, artist: String, album: String?): Array<suspend () -> DesktopCanvasArtwork?> {
+        val spotify = suspend { DesktopSpotifyCanvas.search(title, artist, album) }
+        val other = listOf<suspend () -> DesktopCanvasArtwork?>(
+            { DesktopAppleMusicCanvas.search(title, artist, album) },
+            { DesktopTidalCanvas.search(title, artist, album) },
+            { DesktopCommunityCanvas.search(title, artist, album) },
+        )
+        if (DesktopPlayerSettings.disableSpotifyCanvas.value) return other.toTypedArray()
+        return (if (DesktopPlayerSettings.prioritizeSpotifyCanvas.value) listOf(spotify) + other else other + spotify)
+            .toTypedArray()
+    }
+
+    private fun albumSources(album: String, artist: String): Array<suspend () -> DesktopCanvasArtwork?> {
+        val spotify = suspend { DesktopSpotifyCanvas.searchAlbum(album, artist) }
+        val other = listOf<suspend () -> DesktopCanvasArtwork?>(
+            { DesktopAppleMusicCanvas.searchAlbum(album, artist) },
+            { DesktopTidalCanvas.searchAlbum(album, artist) },
+            { DesktopCommunityCanvas.searchAlbum(album, artist) },
+        )
+        if (DesktopPlayerSettings.disableSpotifyCanvas.value) return other.toTypedArray()
+        return (if (DesktopPlayerSettings.prioritizeSpotifyCanvas.value) listOf(spotify) + other else other + spotify)
+            .toTypedArray()
     }
 
     private suspend fun resolve(

@@ -1,6 +1,7 @@
 package app.daze.night.desktop
 
 import app.daze.night.data.lyrics.LyricsSource
+import app.daze.night.data.model.ShelfItem
 import app.daze.night.data.model.Song
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -86,6 +87,16 @@ class DesktopPersistence {
 
     fun savePlaylists(playlists: List<DesktopPlaylist>) = writeLines(KEY_PLAYLISTS, playlists.map(DesktopPlaylist::toPreferenceLine))
 
+    /** Artists followed locally, for people using Daze without a YouTube Music session. */
+    fun followedArtists(): List<ShelfItem> = readShelfItems(KEY_FOLLOWED_ARTISTS)
+
+    fun saveFollowedArtists(items: List<ShelfItem>) = writeShelfItems(KEY_FOLLOWED_ARTISTS, items)
+
+    /** Albums saved to this computer's library, independently of the signed-in account. */
+    fun savedAlbums(): List<ShelfItem> = readShelfItems(KEY_SAVED_ALBUMS)
+
+    fun saveSavedAlbums(items: List<ShelfItem>) = writeShelfItems(KEY_SAVED_ALBUMS, items)
+
     fun boolean(key: String, default: Boolean): Boolean = preferences.getBoolean(key, default)
 
     fun saveBoolean(key: String, value: Boolean) = preferences.putBoolean(key, value)
@@ -127,20 +138,21 @@ class DesktopPersistence {
         // A build-seeded module index is no longer carried, and the one this app used to ship has
         // been withdrawn — it answers HTTP 404 now.
         val initial = (stored ?: migrateLegacySources())
-            .filterNot { it.kind == DesktopSourceKind.MODULE || it.kind == DesktopSourceKind.JIOSAAVN }
+            .filterNot { it.kind == DesktopSourceKind.MODULE }
         val withBuiltIns = initial.toMutableList().apply {
             if (none { it.kind == DesktopSourceKind.YOUTUBE }) {
                 add(DesktopSourceConfig("youtube", DesktopSourceKind.YOUTUBE))
+            }
+            if (none { it.kind == DesktopSourceKind.JIOSAAVN }) {
+                add(DesktopSourceConfig("jiosaavn", DesktopSourceKind.JIOSAAVN, enabled = false))
             }
             // The phone's Daze addons, seeded the same way: any preset missing by id comes back.
             DAZE_ADDONS.filter { preset -> none { it.id == preset.id } }.forEach(::add)
         }
 
-        // YouTube remains the non-removable catalogue fallback, matching the Android source
-        // registry.
-        val normalized = withBuiltIns.map {
-            if (it.kind == DesktopSourceKind.YOUTUBE && !it.enabled) it.copy(enabled = true) else it
-        }.inSourceOrder()
+        // The catalogue source can be turned off by the listener; JioSaavn stays opt-in due to
+        // imperfect catalogue matching, as on Android.
+        val normalized = withBuiltIns.inSourceOrder()
         if (stored == null || normalized != stored || (DesktopPlatform.isWindows && protected == null)) {
             saveSourceConfigs(normalized)
             if (DesktopPlatform.isWindows && stored == null) {
@@ -223,6 +235,33 @@ class DesktopPersistence {
     private fun writeLines(key: String, lines: List<String>) =
         DesktopPreferenceChunks.write(preferences, key, lines.joinToString("\n"))
 
+    private fun readShelfItems(key: String): List<ShelfItem> = readLines(key).mapNotNull { line ->
+        val fields = line.split(DELIMITER).map(::decode)
+        if (fields.size < 5 || fields[0].isBlank() || fields[4].isBlank()) return@mapNotNull null
+        ShelfItem(
+            title = fields[0],
+            subtitle = fields[1],
+            thumbnailUrl = fields[2].ifBlank { null },
+            videoId = fields[3].ifBlank { null },
+            browseId = fields[4],
+            isVideo = fields.getOrNull(5)?.toBooleanStrictOrNull() ?: false,
+        )
+    }
+
+    private fun writeShelfItems(key: String, items: List<ShelfItem>) = writeLines(
+        key,
+        items.map { item ->
+            listOf(
+                item.title,
+                item.subtitle,
+                item.thumbnailUrl.orEmpty(),
+                item.videoId.orEmpty(),
+                item.browseId.orEmpty(),
+                item.isVideo.toString(),
+            ).joinToString(DELIMITER, transform = ::encode)
+        },
+    )
+
     private fun encodeSong(song: Song): String = listOf(
         song.videoId,
         song.title,
@@ -292,6 +331,8 @@ class DesktopPersistence {
         const val KEY_QUEUE = "queue"
         const val KEY_DOWNLOADS = "downloads"
         const val KEY_PLAYLISTS = "playlists"
+        private const val KEY_FOLLOWED_ARTISTS = "followed_artists_local"
+        private const val KEY_SAVED_ALBUMS = "saved_albums_local"
         const val KEY_MODULE_INDEX_URL = "module_index_url"
         private const val KEY_ORIGINAL_VERSIONS = "original_versions"
         private const val KEY_AUDIO_QUALITY = "audio_quality"

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Close
 import app.daze.night.ui.icons.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +51,7 @@ internal fun DesktopSidePanelColumn(
     onClose: () -> Unit,
     content: @Composable (DesktopSidePanel) -> Unit,
 ) {
+    val matchPopupBackdrop by DesktopAppearanceSettings.matchPopupBackdrop.collectAsState()
     // Held through the exit, so the column slides out with what it had in it rather than empty.
     var shown by remember { mutableStateOf(panel) }
     if (panel != null) shown = panel
@@ -67,9 +70,11 @@ internal fun DesktopSidePanelColumn(
                 label = "sidePanel",
             ) { which ->
                 Box(Modifier.fillMaxSize()) {
-                    // The lyrics stand on the window itself, as in Apple Music; the queue is a list
-                    // and takes the sidebar's glass.
-                    if (which == DesktopSidePanel.QUEUE) {
+                    // With the Appearance option enabled, both panels share the frosted popup
+                    // backdrop; Reduce dynamic blur still switches it to a solid surface.
+                    if (matchPopupBackdrop) {
+                        Box(Modifier.fillMaxSize().desktopBarGlass(RectangleShape))
+                    } else if (which == DesktopSidePanel.QUEUE) {
                         Box(Modifier.fillMaxSize().desktopChromeGlass())
                     }
                     Column(Modifier.fillMaxSize()) {

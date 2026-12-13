@@ -398,6 +398,50 @@ tasks.named<Jar>("jar") {
     from(kotlinClasses.flatMap { it.destinationDirectory })
 }
 
+/**
+ * Keep the release app's player themes, artwork mesh and window materials in its runtime bundle.
+ * These come from shared JVM UI code and runtime libraries rather than desktop-only assets.
+ */
+val verifyDesktopVisualRuntime by tasks.registering {
+    group = "verification"
+    description = "Checks that player themes, artwork mesh, and window-material dependencies ship."
+    dependsOn(tasks.named("jar"))
+    val appJar = tasks.named<Jar>("jar").flatMap { it.archiveFile }
+    val runtime = configurations.named("runtimeClasspath")
+    doLast {
+        val jars = (runtime.get().files + appJar.get().asFile)
+            .filter { it.extension.equals("jar", ignoreCase = true) }
+        fun holds(entry: String) = jars.any { jar ->
+            ZipFile(jar).use { it.getEntry(entry) != null }
+        }
+        val problems = buildList {
+            if (!holds("app/daze/night/data/settings/PlayerTheme.class")) {
+                add("player theme settings are missing from the runtime")
+            }
+            if (!holds("app/daze/night/ui/player/NowPlayingScreenKt.class")) {
+                add("the shared player screen is missing from the runtime")
+            }
+            if (!holds("app/daze/night/ui/player/MeshGradientKt.class") ||
+                !holds("app/daze/night/ui/player/ArtworkMeshBackdropKt.class")
+            ) {
+                add("the player's mesh backdrops are missing from the runtime")
+            }
+            if (!holds("com/sun/jna/Native.class")) {
+                add("JNA, used by native window materials, is missing from the runtime")
+            }
+            if (jars.none { it.name.contains("haze") }) {
+                add("Haze, used by Mica/Acrylic-style panel backdrops, is missing from the runtime")
+            }
+        }
+        check(problems.isEmpty()) { "desktop visual runtime: " + problems.joinToString("; ") }
+        logger.lifecycle("desktop visual runtime: verified player themes, artwork mesh, JNA and Haze.")
+    }
+}
+
+tasks.matching { it.name == "createReleaseDistributable" }.configureEach {
+    dependsOn(verifyDesktopVisualRuntime)
+}
+
 /** A Windows build that can be assembled here, since an installer cannot be. */
 val windowsPortableDir = layout.buildDirectory.dir("windows-portable")
 
