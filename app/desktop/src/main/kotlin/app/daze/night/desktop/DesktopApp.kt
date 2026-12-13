@@ -410,6 +410,8 @@ private const val STATS_SAMPLE_MS = 5_000L
 
 /** How often the playhead is offered to the history tracker. */
 private const val HISTORY_SAMPLE_MS = 5_000L
+private const val DOWNLOAD_SYNC_PERIOD_MS = 12L * 60L * 60L * 1000L
+private const val DOWNLOAD_SYNC_PAUSE_MS = 400L
 
 /** How long the search field is left alone before its typeahead is asked for. */
 private const val SUGGESTION_DEBOUNCE_MS = 220L
@@ -724,9 +726,13 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     var dislikedIds by remember { mutableStateOf(persistence.dislikedIds()) }
     val overlays = remember { DesktopOverlays() }
     var downloads by remember { mutableStateOf(persistence.downloads()) }
+    var pendingAutomaticDownloads by remember { mutableStateOf<DesktopAutomaticDownloadPrompt?>(null) }
     var localSongs by remember { mutableStateOf<List<Song>>(emptyList()) }
     val downloadQueue by DesktopDownloadQueue.active.collectAsState()
     val downloadInProgress = downloadQueue.keys
+    val syncDownloadedPlaylists by DesktopPlayerSettings.syncDownloadedPlaylists.collectAsState()
+    val downloadLikedSongs by DesktopPlayerSettings.downloadLikedSongs.collectAsState()
+    val downloadHistorySongs by DesktopPlayerSettings.downloadHistorySongs.collectAsState()
     var playlists by remember { mutableStateOf(persistence.playlists()) }
     var locallyFollowedArtists by remember { mutableStateOf(persistence.followedArtists()) }
     var locallySavedAlbums by remember { mutableStateOf(persistence.savedAlbums()) }
@@ -1125,6 +1131,30 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     }
     startSong = ::playSong
 
+    fun queueAutomaticDownload(song: Song) {
+        val savedIds = downloads.mapTo(HashSet(), Song::videoId)
+        if (!shouldQueueAutomaticDownload(song, savedIds, downloadInProgress)) return
+        DesktopDownloadQueue.enqueue(song)
+    }
+
+    fun enqueueAutomaticBatch(songs: List<Song>) {
+        val savedIds = downloads.mapTo(HashSet(), Song::videoId)
+        DesktopDownloadQueue.enqueueAll(
+            songs.distinctBy(Song::videoId).filter { shouldQueueAutomaticDownload(it, savedIds, downloadInProgress) },
+        )
+    }
+
+    fun queueAutomaticBatch(title: String, songs: List<Song>) {
+        val savedIds = downloads.mapTo(HashSet(), Song::videoId)
+        val ready = songs.distinctBy(Song::videoId).filter { shouldQueueAutomaticDownload(it, savedIds, downloadInProgress) }
+        if (ready.isEmpty()) return
+        if (requiresAutomaticDownloadConfirmation(ready.size)) {
+            pendingAutomaticDownloads = DesktopAutomaticDownloadPrompt(title, ready)
+        } else {
+            DesktopDownloadQueue.enqueueAll(ready)
+        }
+    }
+
     /** Applies a rating locally and carries it to the account. */
     fun rate(song: Song, status: LikeStatus) {
         likedIds = if (status == LikeStatus.LIKE) likedIds + song.videoId else likedIds - song.videoId
@@ -1135,6 +1165,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         }
         persistence.saveLikedIds(likedIds)
         persistence.saveDislikedIds(dislikedIds)
+        if (status == LikeStatus.LIKE && downloadLikedSongs) queueAutomaticDownload(song)
         scope.launch {
             DesktopSearchClient.rate(song.videoId, status)
                 .onFailure { DesktopTrackLog.log("youtube: rating ${song.videoId} failed: ${it.message}") }
@@ -1339,11 +1370,28 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     }
 
     /** Everything on a page, in the order it is listed. */
-    fun downloadAll(songs: List<Song>) {
+    suspend fun syncDownloadedPlaylist(browseId: String) {
+        if (!DesktopPlayerSettings.syncDownloadedPlaylists.value) return
+        val result = withContext(Dispatchers.IO) { DesktopSearchClient.playlistEntries(browseId) }
+        result.onSuccess { songs ->
+            if (!DesktopPlayerSettings.syncDownloadedPlaylists.value) return@onSuccess
+            queueAutomaticBatch("Download new tracks from this playlist?", songs)
+        }.onFailure {
+            DesktopTrackLog.log("playlist download sync failed for $browseId: ${it.message}")
+        }
+    }
+
+    fun downloadAll(songs: List<Song>, collection: DesktopCollection? = null) {
         val have = downloads.map(Song::videoId).toSet()
         DesktopDownloadQueue.enqueueAll(
             songs.filterNot { it.videoId in have || it.localPath != null || it.isUnresolvedSpotify },
         )
+        collection?.takeIf { it.type == BrowseType.PLAYLIST && it.browseId != app.daze.night.data.YtMusicRepository.LIKED_MUSIC }
+            ?.let { playlist -> syncableDownloadedPlaylistId(playlist.browseId) }
+            ?.let { syncId ->
+                persistence.saveDownloadedPlaylistIds(persistence.downloadedPlaylistIds() + syncId)
+                if (syncDownloadedPlaylists) scope.launch { syncDownloadedPlaylist(syncId) }
+            }
     }
 
     // The phone's "Download catalog" (ArtistCatalogDownload): every album and single on the
@@ -2212,7 +2260,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
             DesktopPlaybackTracker.onProgress(songId, snapshot.positionMs / 1_000)
         }
     }
-    LaunchedEffect(playback.song?.videoId, playback.isPlaying) {
+    LaunchedEffect(playback.song?.videoId, playback.isPlaying, downloadHistorySongs) {
         val songId = playback.song?.videoId ?: return@LaunchedEffect
         if (!playback.isPlaying) return@LaunchedEffect
         var previousPosition = playback.positionMs
@@ -2231,6 +2279,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                 if (reachedThreshold) {
                     countedAsPlay = true
                     statsCountedSongs = statsCountedSongs + songId
+                    if (downloadHistorySongs) queueAutomaticDownload(snapshot.song)
                 }
                 statsRevision++
             }
@@ -2900,6 +2949,30 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         DesktopDownloadQueue.finished.collect { saved ->
             downloads = (listOf(saved) + downloads.filterNot { it.videoId == saved.videoId }).take(200)
             persistence.saveDownloads(downloads)
+        }
+    }
+
+    LaunchedEffect(downloadLikedSongs, youtubeSignedIn) {
+        if (!downloadLikedSongs || !youtubeSignedIn) return@LaunchedEffect
+        while (currentCoroutineContext().isActive && DesktopPlayerSettings.downloadLikedSongs.value) {
+            val result = withContext(Dispatchers.IO) { DesktopSearchClient.likedSongs() }
+            result.onSuccess { songs ->
+                if (!DesktopPlayerSettings.downloadLikedSongs.value) return@onSuccess
+                queueAutomaticBatch("Download newly liked songs?", songs)
+            }.onFailure { DesktopTrackLog.log("automatic liked-song download sync failed: ${it.message}") }
+            delay(DOWNLOAD_SYNC_PERIOD_MS)
+        }
+    }
+
+    LaunchedEffect(syncDownloadedPlaylists) {
+        if (!syncDownloadedPlaylists) return@LaunchedEffect
+        while (currentCoroutineContext().isActive) {
+            for (browseId in persistence.downloadedPlaylistIds()) {
+                if (!DesktopPlayerSettings.syncDownloadedPlaylists.value) break
+                syncDownloadedPlaylist(browseId)
+                delay(DOWNLOAD_SYNC_PAUSE_MS)
+            }
+            delay(DOWNLOAD_SYNC_PERIOD_MS)
         }
     }
 
@@ -4056,6 +4129,16 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                     if (overlays.downloadManager) {
                         DesktopDownloadManagerDialog(onDismiss = { overlays.downloadManager = false })
                     }
+                    pendingAutomaticDownloads?.let { prompt ->
+                        DesktopAutomaticDownloadConfirmation(
+                            prompt = prompt,
+                            onConfirm = {
+                                pendingAutomaticDownloads = null
+                                enqueueAutomaticBatch(prompt.songs)
+                            },
+                            onDismiss = { pendingAutomaticDownloads = null },
+                        )
+                    }
                     if (overlays.lastfmLogin) {
                         DesktopLastfmLoginDialog(onDismiss = { overlays.lastfmLogin = false })
                     }
@@ -4496,7 +4579,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             onShuffle = { songs ->
                                 playSongs(songs.shuffled(), 0, openedCollection?.let { collectionSource(it) })
                             },
-                            onDownloadAll = ::downloadAll,
+                            onDownloadAll = { songs -> downloadAll(songs, openedCollection) },
                             animatedCanvas = animatedCanvas,
                             onToggleLike = { song ->
                                 toggleLike(song)
@@ -7429,6 +7512,36 @@ private fun DesktopSettingsScreen(
                         }
                     }
                     }
+                    val exportDownloads by DesktopPlayerSettings.exportDownloads.collectAsState()
+                    SettingsToggle(
+                        "Export downloads",
+                        "Save new files in Music/Daze so they are available outside Daze.",
+                        exportDownloads,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.exportDownloads, it) }
+                    val syncDownloadedPlaylists by DesktopPlayerSettings.syncDownloadedPlaylists.collectAsState()
+                    SettingsToggle(
+                        "Sync downloaded playlists",
+                        "Refresh playlists saved with Download all every 12 hours while Daze is open.",
+                        syncDownloadedPlaylists,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.syncDownloadedPlaylists, it) }
+                    val downloadLikedSongs by DesktopPlayerSettings.downloadLikedSongs.collectAsState()
+                    SettingsToggle(
+                        "Download liked songs",
+                        "Download your current Liked Music list and newly liked songs while signed in.",
+                        downloadLikedSongs,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.downloadLikedSongs, it) }
+                    val downloadHistorySongs by DesktopPlayerSettings.downloadHistorySongs.collectAsState()
+                    SettingsToggle(
+                        "Download listening history",
+                        "Download a song after it reaches the listening statistics play threshold.",
+                        downloadHistorySongs,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.downloadHistorySongs, it) }
+                    Text(
+                        "Desktop cannot reliably detect metered Wi-Fi, so Wi-Fi-only download limits are not available here.",
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        color = DesktopSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
             if (section == DesktopSettingsSection.SOURCES) item {

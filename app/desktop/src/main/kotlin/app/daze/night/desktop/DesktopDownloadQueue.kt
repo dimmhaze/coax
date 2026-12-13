@@ -1,6 +1,7 @@
 package app.daze.night.desktop
 
 import app.daze.night.data.model.Song
+import app.daze.night.data.model.isUnresolvedSpotify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,6 +33,20 @@ data class DesktopDownloadItem(
     /** The order it was asked for in, which is the order the queue reaches it in. */
     val sequence: Long,
 )
+
+internal data class DesktopAutomaticDownloadPrompt(val title: String, val songs: List<Song>)
+
+internal fun requiresAutomaticDownloadConfirmation(trackCount: Int): Boolean = trackCount > 50
+
+internal fun syncableDownloadedPlaylistId(id: String): String? = when {
+    id.isBlank() || ':' in id || id.startsWith("MP") -> null
+    id.startsWith("VL") -> id
+    else -> "VL$id"
+}
+
+internal fun shouldQueueAutomaticDownload(song: Song, savedIds: Set<String>, queuedIds: Set<String>): Boolean =
+    song.videoId.isNotBlank() && song.localPath == null && song.localUri == null &&
+        song.videoId !in savedIds && song.videoId !in queuedIds && !song.isUnresolvedSpotify
 
 /**
  * The download queue, and what came out of it.

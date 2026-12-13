@@ -23,6 +23,10 @@ class DesktopPersistence {
 
     fun saveLikedIds(ids: Set<String>) = writeLines(KEY_LIKED_IDS, ids.toList())
 
+    fun downloadedPlaylistIds(): Set<String> = readLines(KEY_DOWNLOADED_PLAYLISTS).toSet()
+
+    fun saveDownloadedPlaylistIds(ids: Set<String>) = writeLines(KEY_DOWNLOADED_PLAYLISTS, ids.toList())
+
     /** Thumbed-down tracks. */
     fun dislikedIds(): Set<String> = readLines(KEY_DISLIKED_IDS).toSet()
 
@@ -326,6 +330,7 @@ class DesktopPersistence {
 
     private companion object {
         const val KEY_LIKED_IDS = "liked_ids"
+        const val KEY_DOWNLOADED_PLAYLISTS = "downloaded_playlists"
         const val KEY_DISLIKED_IDS = "disliked_ids"
         const val KEY_HISTORY = "history"
         const val KEY_QUEUE = "queue"
