@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import app.daze.night.data.canvas.CanvasProviderPolicy
 import app.daze.night.data.model.Song
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -144,27 +145,37 @@ object DesktopCanvasClient {
     fun clear() = synchronized(cache) { cache.clear() }
 
     private fun sources(title: String, artist: String, album: String?): Array<suspend () -> DesktopCanvasArtwork?> {
-        val spotify = suspend { DesktopSpotifyCanvas.search(title, artist, album) }
-        val other = listOf<suspend () -> DesktopCanvasArtwork?>(
-            { DesktopAppleMusicCanvas.search(title, artist, album) },
-            { DesktopTidalCanvas.search(title, artist, album) },
-            { DesktopCommunityCanvas.search(title, artist, album) },
+        val providers: Map<String, suspend () -> DesktopCanvasArtwork?> = mapOf(
+            CanvasProviderPolicy.SPOTIFY to { DesktopSpotifyCanvas.search(title, artist, album) },
+            CanvasProviderPolicy.APPLE to { DesktopAppleMusicCanvas.search(title, artist, album) },
+            CanvasProviderPolicy.TIDAL to { DesktopTidalCanvas.search(title, artist, album) },
+            CanvasProviderPolicy.COMMUNITY to { DesktopCommunityCanvas.search(title, artist, album) },
         )
-        if (DesktopPlayerSettings.disableSpotifyCanvas.value) return other.toTypedArray()
-        return (if (DesktopPlayerSettings.prioritizeSpotifyCanvas.value) listOf(spotify) + other else other + spotify)
-            .toTypedArray()
+        val enabled = CanvasProviderPolicy.availableProviders
+            .filterNot { DesktopPlayerSettings.disableSpotifyCanvas.value && it == CanvasProviderPolicy.SPOTIFY }
+            .toSet()
+        return CanvasProviderPolicy.resolve(
+            savedOrder = null,
+            preferSpotify = DesktopPlayerSettings.prioritizeSpotifyCanvas.value,
+            enabledProviderIds = enabled,
+        ).mapNotNull(providers::get).toTypedArray()
     }
 
     private fun albumSources(album: String, artist: String): Array<suspend () -> DesktopCanvasArtwork?> {
-        val spotify = suspend { DesktopSpotifyCanvas.searchAlbum(album, artist) }
-        val other = listOf<suspend () -> DesktopCanvasArtwork?>(
-            { DesktopAppleMusicCanvas.searchAlbum(album, artist) },
-            { DesktopTidalCanvas.searchAlbum(album, artist) },
-            { DesktopCommunityCanvas.searchAlbum(album, artist) },
+        val providers: Map<String, suspend () -> DesktopCanvasArtwork?> = mapOf(
+            CanvasProviderPolicy.SPOTIFY to { DesktopSpotifyCanvas.searchAlbum(album, artist) },
+            CanvasProviderPolicy.APPLE to { DesktopAppleMusicCanvas.searchAlbum(album, artist) },
+            CanvasProviderPolicy.TIDAL to { DesktopTidalCanvas.searchAlbum(album, artist) },
+            CanvasProviderPolicy.COMMUNITY to { DesktopCommunityCanvas.searchAlbum(album, artist) },
         )
-        if (DesktopPlayerSettings.disableSpotifyCanvas.value) return other.toTypedArray()
-        return (if (DesktopPlayerSettings.prioritizeSpotifyCanvas.value) listOf(spotify) + other else other + spotify)
-            .toTypedArray()
+        val enabled = CanvasProviderPolicy.availableProviders
+            .filterNot { DesktopPlayerSettings.disableSpotifyCanvas.value && it == CanvasProviderPolicy.SPOTIFY }
+            .toSet()
+        return CanvasProviderPolicy.resolve(
+            savedOrder = null,
+            preferSpotify = DesktopPlayerSettings.prioritizeSpotifyCanvas.value,
+            enabledProviderIds = enabled,
+        ).mapNotNull(providers::get).toTypedArray()
     }
 
     private suspend fun resolve(
