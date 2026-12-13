@@ -160,7 +160,7 @@ Bug reports and feature requests are welcome in [GitHub Issues](https://github.c
 
 ## Credits
 
-The desktop app is based on Vyon by bxane. Upstream projects, bundled code, models, fonts and libraries are listed in [third-party-licenses](third-party-licenses/NOTICE.txt).
+The desktop app is based on BitChord. Upstream projects, bundled code, models, fonts and libraries are listed in [third-party-licenses](third-party-licenses/NOTICE.txt).
 
 ## License
 
