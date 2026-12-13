@@ -44,6 +44,7 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
     val canvasProviderOrder by PlayerSettings.canvasProviderOrder.collectAsStateWithLifecycle()
     val disabledCanvasProviders by PlayerSettings.disabledCanvasProviders.collectAsStateWithLifecycle()
     val meteredConnection by PlayerSettings.meteredConnection.collectAsStateWithLifecycle()
+    val youtubeVideoCanvasFallback by PlayerSettings.youtubeVideoCanvasFallback.collectAsStateWithLifecycle()
     val canvasAllowedNow = canvasEnabled && (meteredConnection != true || canvasOverCellular)
     var canvas by remember(song.title, song.artist) { mutableStateOf<CanvasArtwork?>(null) }
     LaunchedEffect(
@@ -54,6 +55,7 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
         disableSpotifyCanvas,
         canvasProviderOrder,
         disabledCanvasProviders,
+        youtubeVideoCanvasFallback,
     ) {
         if (!canvasAllowedNow) {
             canvas = null
@@ -62,6 +64,7 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
         canvas = PlayerPlatform.host.cachedCanvas(song)
             ?: canvas?.takeIf {
                 (!disableSpotifyCanvas || it.source != CanvasSource.SPOTIFY) &&
+                    (youtubeVideoCanvasFallback || !it.isDirectVideoStream) &&
                     it.matches(song.title, song.artist, song.albumName)
             }
 

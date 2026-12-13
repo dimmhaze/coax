@@ -1891,7 +1891,7 @@ fun NowPlayingScreen(
                                 else clipTransitionAlpha()
                             },
                             resumeDelayMs = if (!standby && fullscreen) SPOTIFY_CANVAS_RESUME_DELAY_MS else 0L,
-                            startPositionMs = stillStart?.positionMs ?: 0L,
+                            startPositionMs = if (clip.isDirectVideoStream) position.positionMs else stillStart?.positionMs ?: 0L,
                             revealInstantly = standby || stillStart != null,
                             captureStill = if (standby) captureStandby(clip) else
                                 !staticCanvasMix && stillMoving && (!fullscreen || (gesturePair != null && gesturePair.gestureOutgoing == null)),
@@ -2513,7 +2513,7 @@ fun NowPlayingScreen(
                                                 else if (clip.source == CanvasSource.APPLE && coverLoaded()) clipTransitionAlpha()
                                                 else 1f
                                             },
-                                            startPositionMs = stillStart?.positionMs ?: 0L,
+                                            startPositionMs = if (clip.isDirectVideoStream) position.positionMs else stillStart?.positionMs ?: 0L,
                                             revealInstantly = standby || stillStart != null,
                                             captureStill = if (standby) captureStandby(clip) else !staticCanvasMix && stillMoving,
                                             onStillCaptured = { image, position ->

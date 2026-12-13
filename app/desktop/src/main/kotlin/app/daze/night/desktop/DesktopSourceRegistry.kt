@@ -343,7 +343,9 @@ internal object DesktopSourceRegistry {
     ): Result<DesktopLiveResolution> = runCatching {
         // Music videos play as they are; with "Prefer music-only version" on, the song's own
         // audio release plays in their place when YouTube Music has one (the phone's MusicOnlyPlayback).
-        val song = if (requested.isVideo && DesktopAppearanceSettings.preferMusicOnly.value) {
+        val song = if (requested.isVideo && DesktopAppearanceSettings.preferMusicOnly.value &&
+            !DesktopMusicVideoSelection.prefersVideo(requested.videoId)
+        ) {
             withTimeoutOrNull(15_000L) { runCatching { YtMusicRepository.resolveAudio(requested) }.getOrNull() }
                 ?.takeIf { it.videoId != requested.videoId && !it.isVideo }
                 ?.also { DesktopTrackLog.log("music-only: '${requested.title}' plays as ${it.videoId}") }

@@ -13,6 +13,9 @@ data class CanvasArtwork(
     val album: String? = null,
     val source: CanvasSource = CanvasSource.OTHER,
     val portraitUrl: String? = null,
+    /** Direct YouTube video streams require short-lived request headers and must not be cached as artwork. */
+    val streamHeaders: Map<String, String> = emptyMap(),
+    val isDirectVideoStream: Boolean = false,
 ) {
     fun matches(wantTitle: String, wantArtist: String, wantAlbum: String?): Boolean {
         val titleOk = title == null || wantTitle.isBlank() ||

@@ -3391,6 +3391,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
 
     // The menu the shared player's "…" opens.
     var playerMenuOpen by remember(selectedSong?.videoId) { mutableStateOf(false) }
+    var mediaVersionSwitching by remember { mutableStateOf(false) }
     // The shared player reports no anchor for its "…", so the song menu opens centred on the sheet.
     val playerMenuAnchor = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
 
@@ -3425,6 +3426,64 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         onShare = ::shareSong,
     )
 
+    fun switchMediaVersion(song: Song) {
+        if (mediaVersionSwitching || partyTrackChangeBlocked()) return
+        mediaVersionSwitching = true
+        scope.launch {
+            try {
+                val target = kotlinx.coroutines.withTimeoutOrNull(MEDIA_VERSION_LOOKUP_TIMEOUT_MS) {
+                    withContext(Dispatchers.IO) {
+                        if (song.isVideo) YtMusicRepository.resolveAudio(song)
+                        else YtMusicRepository.resolveVideo(song)
+                    }
+                }
+                if (selectedSong?.videoId != song.videoId || liveQueue.current?.videoId != song.videoId) return@launch
+                if (target == null || target.videoId == song.videoId || target.isVideo != !song.isVideo) {
+                    DesktopPlayerHost.showMessage(
+                        if (song.isVideo) {
+                            DesktopStrings["no_audio_version", "No audio version found for this video"]
+                        } else {
+                            DesktopStrings["no_video_version", "No video version found for this song"]
+                        },
+                    )
+                    return@launch
+                }
+                val replacement = target.copy(
+                    isVideoOrigin = if (song.isVideo) true else target.isVideoOrigin,
+                    queueTier = song.queueTier,
+                    queueEntryId = song.queueEntryId,
+                    radioName = song.radioName,
+                    playbackSource = song.playbackSource,
+                    playbackSourceType = song.playbackSourceType,
+                    playbackSourceId = song.playbackSourceId,
+                )
+                val position = playbackEngine.state.value.positionMs
+                val mappedPosition = YtMusicRepository.versionTimeMap(song.videoId, replacement.videoId)
+                    ?.map(position)
+                    ?: position
+                val wasPlaying = playbackEngine.state.value.isPlaying
+                val updatedQueue = liveQueue.replaceCurrentVersion(song.videoId, replacement)
+                if (updatedQueue.current?.videoId != replacement.videoId) return@launch
+
+                if (replacement.isVideo) DesktopMusicVideoSelection.keepVideo(replacement.videoId)
+                else DesktopMusicVideoSelection.useAudio(song.videoId)
+                liveQueue = updatedQueue
+                selectedSong = replacement
+                saveQueue()
+                playbackEngine.load(replacement, playWhenReady = wasPlaying, startAtMs = mappedPosition)
+                DesktopScrobbling.updateNowPlaying(replacement)
+                partySyncHolder[0]?.onLocalIntent(replacement.videoId)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                DesktopTrackLog.log("video switch: ${failure.message}")
+                DesktopPlayerHost.showMessage(failure.message ?: "Could not switch versions")
+            } finally {
+                mediaVersionSwitching = false
+            }
+        }
+    }
+
     // What the shared player reads as settings, kept in step with the window's own.
     SideEffect {
         DesktopPlayerSettings.animatedCanvas.value = animatedCanvas
@@ -3436,6 +3495,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         DesktopPlayerSettings.smartAnalysis.value = playback.smartAnalysis
         DesktopPlayerSettings.smartMixInProgress.value = playback.mixing
         DesktopPlayerSettings.smartTransitionWindow.value = playback.transitionWindow
+        DesktopPlayerHost.playbackState.value = playback
         DesktopPlayerSettings.lyricsSourceOrder.value =
             DesktopLyricsClient.enabledSources(lyricsOrder, lyricsOn).mapNotNull(::lyricsSourceNamed)
         DesktopPlayerHost.volumeLevel.value = volume
@@ -3825,7 +3885,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             isLoading = playback.isLoading,
                             position = playerPosition,
                             durationMs = playback.durationMs,
-                            audioVersionSwitching = false,
+                            audioVersionSwitching = mediaVersionSwitching,
                             qualityUpgraded = false,
                             queue = liveQueue.songs,
                             queueIndex = liveQueue.index,
@@ -3974,6 +4034,9 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                     onSearchLyrics = { title, artist -> searchLyrics(title, artist) },
                                     lyricsOffsetMs = lyricsOffsetMs,
                                     onSetLyricsOffset = { DesktopPlayerSettings.setLyricsOffsetMs(it) },
+                                    onSwitchMediaVersion = ({ track: Song -> switchMediaVersion(track) })
+                                        .takeIf { current.localUri == null && current.localPath == null },
+                                    switchingMediaVersion = mediaVersionSwitching,
                                     onDismiss = { playerMenuOpen = false },
                                 )
                             }
@@ -4972,14 +5035,12 @@ private fun DesktopTopBar(
                     .padding(start = 8.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // The mark leads the player's own controls, now that the sidebar runs to the top.
-                DazeLogo(
-                    contentDescription = "daze",
-                    modifier = Modifier.size(17.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text("daze", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                Spacer(Modifier.width(14.dp))
+                if (compact) {
+                    DazeLogo(contentDescription = "Daze", modifier = Modifier.size(19.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text("Daze", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                    Spacer(Modifier.width(14.dp))
+                }
                 DesktopToolbarButton(onClick = onBack, enabled = canGoBack, size = 32.dp) {
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowBack,
@@ -5273,6 +5334,20 @@ private fun DesktopSidebar(
         Column(
             Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = if (inlineCaption) 4.dp else 16.dp, bottom = 16.dp),
         ) {
+            Row(
+                Modifier.fillMaxWidth().height(32.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DazeLogo(contentDescription = "Daze", modifier = Modifier.size(19.dp))
+                Text(
+                    "Daze",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Spacer(Modifier.height(9.dp))
             DesktopSearchField(
                 query = query,
                 onQueryChange = onQueryChange,
@@ -5838,6 +5913,7 @@ internal const val KEY_DONT_REPEAT_SUGGESTIONS = "dont_repeat_suggestions"
 internal const val KEY_LIBRARY_SORT = "library_sort"
 
 private const val MESH_SOURCE_PX = 120
+private const val MEDIA_VERSION_LOOKUP_TIMEOUT_MS = 20_000L
 
 
 
@@ -7145,6 +7221,15 @@ private fun DesktopSettingsScreen(
                         DesktopAppearanceSettings::setHideHomeVideos,
                     )
                     SettingsToggle(
+                        DesktopStrings["d_youtube_video_fallback", "YouTube video fallback"],
+                        DesktopStrings[
+                            "d_youtube_video_fallback_subtitle",
+                            "When no animated Canvas is available, show a matched music video instead of a still thumbnail",
+                        ],
+                        DesktopAppearanceSettings.youtubeVideoCanvasFallback.collectAsState().value,
+                        DesktopAppearanceSettings::setYoutubeVideoCanvasFallback,
+                    )
+                    SettingsToggle(
                         DesktopStrings["hide_recents", "Hide Recents"],
                         DesktopStrings["hide_recents_subtitle", "Leaves the Recents shelf out of Home"],
                         DesktopAppearanceSettings.hideRecents.collectAsState().value,
@@ -7606,12 +7691,6 @@ private fun DesktopSettingsScreen(
                         "Download a song after it reaches the listening statistics play threshold.",
                         downloadHistorySongs,
                     ) { DesktopPlayerSettings.set(DesktopPlayerSettings.downloadHistorySongs, it) }
-                    Text(
-                        "Desktop cannot reliably detect metered Wi-Fi, so Wi-Fi-only download limits are not available here.",
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        color = DesktopSecondary,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
                 }
             }
             if (section == DesktopSettingsSection.SOURCES) item {

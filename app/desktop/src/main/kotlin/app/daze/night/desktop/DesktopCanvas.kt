@@ -53,6 +53,8 @@ data class DesktopCanvasArtwork(
     val artist: String? = null,
     val album: String? = null,
     val source: DesktopCanvasSource = DesktopCanvasSource.OTHER,
+    val streamHeaders: Map<String, String> = emptyMap(),
+    val isDirectVideoStream: Boolean = false,
 ) {
     /**
      * Whether this clip really belongs to the track we asked about.

@@ -34,6 +34,33 @@ class DesktopQueueTest {
     }
 
     @Test
+    fun switchingMediaVersionKeepsTheCurrentQueueOccurrenceAndSource() {
+        val current = songs("before", "audio", "after")[1].copy(
+            queueTier = QueueTier.USER_QUEUE,
+            queueEntryId = "occurrence-2",
+            playbackSource = "My playlist",
+        )
+        val queue = DesktopQueue(listOf(songs("before")[0], current, songs("after")[0]), index = 1)
+
+        val switched = queue.replaceCurrentVersion("audio", songs("video")[0].copy(isVideo = true))
+
+        assertEquals(1, switched.index)
+        assertEquals(listOf("before", "video", "after"), switched.songs.map { it.videoId })
+        assertEquals(QueueTier.USER_QUEUE, switched.current?.queueTier)
+        assertEquals("occurrence-2", switched.current?.queueEntryId)
+        assertEquals("My playlist", switched.current?.playbackSource)
+    }
+
+    @Test
+    fun switchingMediaVersionRejectsAStaleLookup() {
+        val queue = DesktopQueue(songs("current", "next"), index = 0)
+
+        val unchanged = queue.replaceCurrentVersion("old-track", songs("video")[0].copy(isVideo = true))
+
+        assertTrue(unchanged === queue)
+    }
+
+    @Test
     fun positionIsAnIndexRatherThanASearch() {
         // The same song twice: stepping forward from the first copy must land on the second, not
         // resolve back to the first.

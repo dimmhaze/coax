@@ -124,6 +124,7 @@ private val NoCast = MutableStateFlow(CastUi())
 private val DefaultVideoAspect = MutableStateFlow(16f / 9f)
 
 private val NoVideoQuality = MutableStateFlow(MusicVideoQualityUi())
+private val NoYoutubeVideoCanvasFallback = MutableStateFlow(false)
 
 data class MusicVideoQualityUi(
     val heights: List<Int> = emptyList(),
@@ -196,6 +197,8 @@ interface PlayerSettingsSource {
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     val playerTheme: StateFlow<PlayerTheme>
     val lyricsBlur: StateFlow<Boolean>
+    /** Desktop's optional YouTube fallback after every live Canvas provider misses. */
+    val youtubeVideoCanvasFallback: StateFlow<Boolean> get() = NoYoutubeVideoCanvasFallback
     val lyricsOffsetMs: StateFlow<Int>
     val lyricsSourceOrder: StateFlow<List<LyricsSource>>
     val meteredConnection: StateFlow<Boolean?>
