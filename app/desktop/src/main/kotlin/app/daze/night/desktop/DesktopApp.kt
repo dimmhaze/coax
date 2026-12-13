@@ -6227,8 +6227,9 @@ private fun DesktopSettingsCategory.includes(section: DesktopSettingsSection): B
         DesktopSettingsSection.OUTPUT_PRECISION, DesktopSettingsSection.AUDIO_OUTPUT,
     )
     DesktopSettingsCategory.CONTENT_PREFERENCES -> setOf(
-        DesktopSettingsSection.CONTENT, DesktopSettingsSection.SOURCES, DesktopSettingsSection.LYRICS,
+        DesktopSettingsSection.CONTENT, DesktopSettingsSection.LYRICS,
     )
+    DesktopSettingsCategory.SOURCES -> setOf(DesktopSettingsSection.SOURCES)
     DesktopSettingsCategory.APPEARANCE -> setOf(DesktopSettingsSection.APPEARANCE)
     DesktopSettingsCategory.PERFORMANCE -> setOf(DesktopSettingsSection.ADVANCED)
     DesktopSettingsCategory.LOCAL_MUSIC -> setOf(DesktopSettingsSection.LOCAL_MUSIC)
@@ -6349,7 +6350,9 @@ private fun DesktopSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (category != null) {
-                    IconButton(onClick = { onCategoryChange(null) }) {
+                    IconButton(onClick = {
+                        onCategoryChange(if (category == DesktopSettingsCategory.SOURCES) DesktopSettingsCategory.PLAYBACK else null)
+                    }) {
                         Icon(app.daze.night.ui.icons.SfIcons.ArrowBack, DesktopStrings["back", "Back"], tint = DesktopSecondary, modifier = Modifier.size(22.dp))
                     }
                 }
@@ -6398,7 +6401,7 @@ private fun DesktopSettingsScreen(
                         ) {
                             // The phone's SettingsCategoryList: one card, sections by name alone, then
                             // the accounts and About in a card of their own.
-                            val (phone, desktop) = DesktopSettingsCategory.entries.partition {
+                            val (phone, desktop) = DesktopSettingsCategory.entries.filter { it != DesktopSettingsCategory.SOURCES }.partition {
                                 it != DesktopSettingsCategory.ACCOUNT && it != DesktopSettingsCategory.ABOUT
                             }
                             listOf(desktop.take(1), phone, desktop.drop(1)).forEachIndexed { index, rows ->
@@ -7049,6 +7052,11 @@ private fun DesktopSettingsScreen(
             }
             if (section == DesktopSettingsSection.AUDIO_QUALITY) item {
                 SettingsGroup(DesktopStrings["audio_quality", "Audio quality"]) {
+                    SettingsRow(
+                        DesktopSettingsCategory.SOURCES.icon,
+                        DesktopSettingsCategory.SOURCES.title,
+                        DesktopStrings["sources_subtitle", "Where audio comes from and the order used"],
+                    ) { onCategoryChange(DesktopSettingsCategory.SOURCES) }
                     if (settingsRowVisible(DesktopStrings["audio_quality", "Audio quality"])) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

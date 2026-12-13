@@ -83,6 +83,8 @@ internal enum class DesktopSettingsCategory(val key: String, val fallback: Strin
     LANGUAGE("language", "Language"),
     ACCOUNT("account_integrations", "Account & integrations"),
     ABOUT("about", "About"),
+    // The phone's AppRoute.Sources: a page of its own, opened from Playback's Audio quality group.
+    SOURCES("source", "Sources"),
     ;
 
     val title: String get() = DesktopStrings[key, fallback]
@@ -102,6 +104,7 @@ internal enum class DesktopSettingsCategory(val key: String, val fallback: Strin
                 LANGUAGE -> Language
                 ACCOUNT -> Person
                 ABOUT -> Info
+                SOURCES -> Extension
             }
         }
 }
