@@ -35,23 +35,24 @@ object CanvasRepository {
         val spotifyFirst = AppSettings.effectivePrioritizeSpotifyCanvas.value
         val spotifyDisabled = AppSettings.disableSpotifyCanvas.value
         val key = cacheKey("song|${song.videoId}", spotifyFirst, spotifyDisabled)
+        val order = CanvasProviderPolicy.resolve(
+            savedOrder = null,
+            preferSpotify = spotifyFirst,
+            enabledProviderIds = CanvasProviderPolicy.availableProviders
+                .filterNot { spotifyDisabled && it == CanvasProviderPolicy.SPOTIFY }
+                .toSet(),
+        )
+        val sources: Map<String, suspend () -> CanvasArtwork?> = mapOf(
+            CanvasProviderPolicy.SPOTIFY to {
+                if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.search(title, artist, album)
+            },
+            CanvasProviderPolicy.APPLE to { AppleMusicCanvas.search(title, artist, album) },
+            CanvasProviderPolicy.TIDAL to { TidalCanvas.search(title, artist, album) },
+            CanvasProviderPolicy.COMMUNITY to { CommunityCanvas.search(title, artist, album) },
+        )
 
         return resolve(key, album != null) {
-            if (spotifyFirst) {
-                firstHit(
-                    { if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.search(title, artist, album) },
-                    { AppleMusicCanvas.search(title, artist, album) },
-                    { TidalCanvas.search(title, artist, album) },
-                    { CommunityCanvas.search(title, artist, album) },
-                ) { it.matches(title, artist, album) }
-            } else {
-                firstHit(
-                    { AppleMusicCanvas.search(title, artist, album) },
-                    { TidalCanvas.search(title, artist, album) },
-                    { CommunityCanvas.search(title, artist, album) },
-                    { if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.search(title, artist, album) },
-                ) { it.matches(title, artist, album) }
-            }
+            firstHit(order, sources) { it.matches(title, artist, album) }
         }
     }
 
@@ -99,22 +100,23 @@ object CanvasRepository {
 
         val spotifyFirst = AppSettings.effectivePrioritizeSpotifyCanvas.value
         val spotifyDisabled = AppSettings.disableSpotifyCanvas.value
+        val order = CanvasProviderPolicy.resolve(
+            savedOrder = null,
+            preferSpotify = spotifyFirst,
+            enabledProviderIds = CanvasProviderPolicy.availableProviders
+                .filterNot { spotifyDisabled && it == CanvasProviderPolicy.SPOTIFY }
+                .toSet(),
+        )
+        val sources: Map<String, suspend () -> CanvasArtwork?> = mapOf(
+            CanvasProviderPolicy.SPOTIFY to {
+                if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.searchAlbum(name, credit)
+            },
+            CanvasProviderPolicy.APPLE to { AppleMusicCanvas.searchAlbum(name, credit) },
+            CanvasProviderPolicy.TIDAL to { TidalCanvas.searchAlbum(name, credit) },
+            CanvasProviderPolicy.COMMUNITY to { CommunityCanvas.searchAlbum(name, credit) },
+        )
         return resolve(cacheKey("album|$name|$credit", spotifyFirst, spotifyDisabled), withAlbum = true) {
-            if (spotifyFirst) {
-                firstHit(
-                    { if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.searchAlbum(name, credit) },
-                    { AppleMusicCanvas.searchAlbum(name, credit) },
-                    { TidalCanvas.searchAlbum(name, credit) },
-                    { CommunityCanvas.searchAlbum(name, credit) },
-                ) { it.matches(name, credit, name) }
-            } else {
-                firstHit(
-                    { AppleMusicCanvas.searchAlbum(name, credit) },
-                    { TidalCanvas.searchAlbum(name, credit) },
-                    { CommunityCanvas.searchAlbum(name, credit) },
-                    { if (AppSettings.disableSpotifyCanvas.value) null else SpotifyCanvas.searchAlbum(name, credit) },
-                ) { it.matches(name, credit, name) }
-            }
+            firstHit(order, sources) { it.matches(name, credit, name) }
         }
     }
 
@@ -143,10 +145,12 @@ object CanvasRepository {
         artwork != null || this.withAlbum || !withAlbum
 
     private suspend fun firstHit(
-        vararg sources: suspend () -> CanvasArtwork?,
+        order: List<String>,
+        sources: Map<String, suspend () -> CanvasArtwork?>,
         accept: (CanvasArtwork) -> Boolean,
     ): CanvasArtwork? {
-        for (source in sources) {
+        for (provider in order) {
+            val source = sources[provider] ?: continue
             val found = runCatching { source() }
                 .onFailure { Log.d(TAG, "source failed: ${it.message}") }
                 .getOrNull()
