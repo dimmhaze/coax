@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import app.daze.night.data.canvas.CanvasArtwork
 import app.daze.night.data.canvas.CanvasProviderPolicy
 import app.daze.night.data.artist.ArtistArtworkProviderPolicy
+import app.daze.night.data.innertube.StreamResolver
 import app.daze.night.data.lyrics.LyricLine
 import app.daze.night.data.lyrics.LyricsSource
 import app.daze.night.data.lyrics.LyricsTranslation
@@ -230,10 +231,27 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     val artistArtworkProviderOrder = MutableStateFlow(readArtistArtworkProviderOrder())
     val disabledArtistArtworkProviders = MutableStateFlow(readDisabledArtistArtworkProviders())
     val directSourceStream = stored("direct_source_stream", false)
+    val youtubePremiumAudio = stored("youtube_premium_audio", false)
     val exportDownloads = stored("export_downloads", false)
     val syncDownloadedPlaylists = stored("sync_downloaded_playlists", true)
     val downloadLikedSongs = stored("download_liked_songs", false)
     val downloadHistorySongs = stored("download_history_songs", false)
+
+    init {
+        StreamResolver.premiumAudio = {
+            DesktopPremiumAudioPolicy.shouldRequest(
+                preferred = youtubePremiumAudio.value,
+                signedIn = DesktopYouTubeAuth.isSignedIn,
+            )
+        }
+    }
+
+    fun setYoutubePremiumAudio(value: Boolean) {
+        if (youtubePremiumAudio.value == value) return
+        set(youtubePremiumAudio, value)
+        StreamResolver.forgetResolved()
+    }
+
     override val disableBlendEffects = stored("player_disable_blend_effects", false)
     override val showBestPart = stored("player_show_best_part", true)
     override val showListenTogetherButton = stored("player_show_listen_together_button", true)
