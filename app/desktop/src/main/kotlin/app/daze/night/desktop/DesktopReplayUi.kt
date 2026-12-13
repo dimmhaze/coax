@@ -84,7 +84,6 @@ internal fun DesktopReplayPage(
     onOpenArtist: (String) -> Unit,
     contentPadding: PaddingValues,
 ) {
-    var storyOpen by remember(summary) { mutableStateOf(false) }
     // The mesh behind this page is painted by the frame, so the chrome is tinted by it too.
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
@@ -128,7 +127,7 @@ internal fun DesktopReplayPage(
                             artworkUrl = card.artworkUrl,
                             holder = holder,
                             memberSince = summary.memberSince(),
-                            onClick = { storyOpen = true },
+                            onClick = { DesktopReplayStoryHost.summary = summary.takeUnless { it.isEmpty } },
                             modifier = Modifier.width(300.dp),
                         )
                     }
@@ -142,7 +141,7 @@ internal fun DesktopReplayPage(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color.White.copy(alpha = 0.12f))
-                        .clickable { storyOpen = true }
+                        .clickable { DesktopReplayStoryHost.summary = summary.takeUnless { it.isEmpty } }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -180,9 +179,6 @@ internal fun DesktopReplayPage(
 
             item("habits") { Habits(summary) }
             item("tail") { Spacer(Modifier.height(32.dp)) }
-        }
-        if (storyOpen && !summary.isEmpty) {
-            DesktopReplayStory(summary, onClose = { storyOpen = false })
         }
     }
 }

@@ -3784,6 +3784,9 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             )
                         }
                     }
+                    DesktopReplayStoryHost.summary?.let { story ->
+                        DesktopReplayStory(story, onClose = { DesktopReplayStoryHost.summary = null })
+                    }
                     if (overlays.accounts) {
                         DesktopAccountSelector(
                             accounts = accounts,
