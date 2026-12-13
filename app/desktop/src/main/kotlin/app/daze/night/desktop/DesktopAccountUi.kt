@@ -28,7 +28,7 @@ import androidx.compose.material.icons.rounded.ManageAccounts
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import app.daze.night.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -88,7 +88,7 @@ internal fun DesktopAccountButton(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Rounded.Person,
+                    app.daze.night.ui.icons.SfIcons.Person,
                     DesktopStrings["accounts", "Accounts"],
                     tint = Color.White.copy(alpha = 0.85f),
                     modifier = Modifier.size(16.dp),
@@ -120,7 +120,7 @@ internal fun DesktopAccountSelector(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
+                .background(DesktopScrim)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -130,9 +130,10 @@ internal fun DesktopAccountSelector(
         val shape = RoundedCornerShape(20.dp)
         Column(
             Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 64.dp, end = 24.dp)
-                .widthIn(max = 380.dp)
+                // Rises from the account at the foot of the sidebar, as a popover above it.
+                .align(Alignment.BottomStart)
+                .padding(start = 12.dp, bottom = 62.dp)
+                .widthIn(max = 340.dp)
                 .fillMaxWidth()
                 .clip(shape)
                 // The same frosted pane the floating bars are made of, sampling the page underneath
@@ -196,7 +197,7 @@ internal fun DesktopAccountSelector(
                         }
                     }
                 }
-                item { DesktopSelectorAction(Icons.Rounded.Settings, "Settings", onOpenSettings) }
+                item { DesktopSelectorAction(app.daze.night.ui.icons.SfIcons.Settings, "Settings", onOpenSettings) }
                 item { Spacer(Modifier.height(10.dp)) }
             }
         }
@@ -228,7 +229,7 @@ private fun DesktopProfileRow(
             )
         } else {
             Icon(
-                Icons.Rounded.Person,
+                app.daze.night.ui.icons.SfIcons.Person,
                 null,
                 tint = DesktopSecondary,
                 modifier = Modifier.size(38.dp),
@@ -302,7 +303,7 @@ internal fun DesktopSignInDialog(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
+                .background(DesktopScrim)
                 // Swallows clicks without dismissing: leaving now would cancel a sign-in that is
                 // still open, so only the close button does that.
                 .clickable(
@@ -332,7 +333,7 @@ internal fun DesktopSignInDialog(
                     modifier = Modifier.weight(1f).padding(top = 10.dp),
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, DesktopStrings["close", "Close"], tint = DesktopSecondary)
+                    Icon(app.daze.night.ui.icons.SfIcons.Close, DesktopStrings["close", "Close"], tint = DesktopSecondary)
                 }
             }
             Text(

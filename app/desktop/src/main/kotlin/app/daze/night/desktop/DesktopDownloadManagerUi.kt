@@ -19,7 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Icon
+import app.daze.night.ui.icons.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -148,7 +148,7 @@ private fun DownloadRow(item: DesktopDownloadItem) {
                 }
                 is DesktopDownloadState.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Rounded.ErrorOutline,
+                        app.daze.night.ui.icons.SfIcons.Warning,
                         contentDescription = null,
                         tint = DesktopAccent,
                         modifier = Modifier.size(13.dp),
@@ -170,7 +170,7 @@ private fun DownloadRow(item: DesktopDownloadItem) {
             }
         }
         IconButton(onClick = { DesktopDownloadQueue.cancel(item.song.videoId) }) {
-            Icon(Icons.Rounded.Close, DesktopStrings["cancel", "Cancel"], tint = DesktopSecondary, modifier = Modifier.size(18.dp))
+            Icon(app.daze.night.ui.icons.SfIcons.Close, DesktopStrings["cancel", "Cancel"], tint = DesktopSecondary, modifier = Modifier.size(18.dp))
         }
     }
 }

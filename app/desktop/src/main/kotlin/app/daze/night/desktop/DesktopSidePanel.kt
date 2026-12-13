@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Icon
+import app.daze.night.ui.icons.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,7 +91,7 @@ internal fun DesktopSidePanelColumn(
                             )
                             DesktopToolbarButton(onClick = onClose, size = 28.dp) {
                                 Icon(
-                                    Icons.Rounded.Close,
+                                    app.daze.night.ui.icons.SfIcons.Close,
                                     DesktopStrings["close", "Close"],
                                     tint = DesktopSecondary,
                                     modifier = Modifier.size(16.dp),

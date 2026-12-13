@@ -41,7 +41,7 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import app.daze.night.ui.icons.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -343,20 +343,20 @@ internal fun DesktopSongMenu(
             DesktopMenuDivider()
             DesktopSleepTimer.presets.forEach { minutes ->
                 DesktopMenuRow(
-                    icon = Icons.Rounded.Bedtime,
+                    icon = app.daze.night.ui.icons.SfIcons.SleepTimer,
                     label = "$minutes minutes",
                     selected = sleepTimerMinutes == minutes && !sleepAfterTrack,
                 ) { onSleepTimer(minutes) }
             }
             DesktopMenuRow(
-                icon = Icons.Rounded.Bedtime,
+                icon = app.daze.night.ui.icons.SfIcons.SleepTimer,
                 label = DesktopStrings["d_end_of_this_track", "End of this track"],
                 selected = sleepAfterTrack,
                 onClick = onSleepAfterTrack,
             )
             if (sleepTimerMinutes != null || sleepAfterTrack) {
                 DesktopMenuDivider()
-                DesktopMenuRow(Icons.Rounded.Bedtime, DesktopStrings["d_turn_off", "Turn off"]) { onSleepTimer(null) }
+                DesktopMenuRow(app.daze.night.ui.icons.SfIcons.SleepTimer, DesktopStrings["d_turn_off", "Turn off"]) { onSleepTimer(null) }
             }
             return@DesktopMenuSurface
         }
@@ -364,31 +364,15 @@ internal fun DesktopSongMenu(
         // The two are never both offered.
         (onRevertToOriginal ?: onUpgradeQuality)?.let { action ->
             DesktopMenuRow(
-                icon = if (onRevertToOriginal != null) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.HighQuality,
+                icon = if (onRevertToOriginal != null) app.daze.night.ui.icons.SfIcons.Revert else app.daze.night.ui.icons.SfIcons.Upgrade,
                 label = if (onRevertToOriginal != null) "Revert to original" else "Upgrade quality",
                 onClick = action,
             )
             DesktopMenuDivider()
         }
 
-        // Likes are kept on this computer too, so a guest can like a song; the account gets it
-        // as well once signed in.
         if (!isOffline) {
-            DesktopMenuRow(
-                icon = if (liked) DazeIcons.HeartFilled else DazeIcons.Heart,
-                label = if (liked) "Remove from liked" else "Like",
-                tint = if (liked) DesktopAccent else null,
-                onClick = onToggleLike,
-            )
-            DesktopMenuRow(
-                icon = if (disliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
-                label = if (disliked) "Undo dislike" else "Dislike",
-                tint = if (disliked) DesktopAccent else null,
-                onClick = onToggleDislike,
-            )
-        }
-        if (!isOffline) {
-            DesktopMenuRow(Icons.AutoMirrored.Rounded.PlaylistAdd, DesktopStrings["add_to_playlist", "Add to playlist"], onClick = onAddToPlaylist)
+            DesktopMenuRow(app.daze.night.ui.icons.SfIcons.AddToPlaylist, DesktopStrings["add_to_playlist", "Add to playlist"], onClick = onAddToPlaylist)
         }
         if (!isOffline) DesktopMenuDivider()
 
@@ -403,7 +387,7 @@ internal fun DesktopSongMenu(
                 onClick = onDownload,
             )
             downloaded -> DesktopMenuRow(
-                icon = Icons.Rounded.DownloadDone,
+                icon = app.daze.night.ui.icons.SfIcons.Downloaded,
                 label = DesktopStrings["saved_to_downloads", "Saved to Downloads"],
                 tint = DesktopAccent,
                 value = DesktopStrings["delete", "Delete"],
@@ -415,9 +399,15 @@ internal fun DesktopSongMenu(
                 onClick = onDownload,
             )
         }
-        DesktopMenuRow(Icons.Rounded.Radio, DesktopStrings["start_radio", "Start radio"], onClick = onStartRadio)
-        DesktopMenuRow(Icons.AutoMirrored.Rounded.PlaylistPlay, DesktopStrings["play_next", "Play next"], onClick = onPlayNext)
-        DesktopMenuRow(Icons.AutoMirrored.Rounded.QueueMusic, DesktopStrings["add_to_queue", "Add to queue"], onClick = onAddToQueue)
+        DesktopMenuRow(app.daze.night.ui.icons.SfIcons.Radio, DesktopStrings["start_radio", "Start radio"], onClick = onStartRadio)
+        if (!isOffline) {
+            DesktopMenuRow(app.daze.night.ui.icons.SfIcons.AutoAwesome, DesktopStrings["report_ai_music", "Report AI music"]) {
+                DesktopAiReports.report(song)
+                onDismiss()
+            }
+        }
+        DesktopMenuRow(app.daze.night.ui.icons.SfIcons.PlaylistPlay, DesktopStrings["play_next", "Play next"], onClick = onPlayNext)
+        DesktopMenuRow(app.daze.night.ui.icons.SfIcons.ListBullet, DesktopStrings["add_to_queue", "Add to queue"], onClick = onAddToQueue)
         // What the player's content column shows, and the ways of reading the
         // lyrics: one row switches the column between the sheet and the queue,
         // named for whichever is not on screen; the translation the overflow used
@@ -434,7 +424,7 @@ internal fun DesktopSongMenu(
             }
             onTranslate?.let {
                 DesktopMenuRow(
-                    icon = Icons.Rounded.Translate,
+                    icon = app.daze.night.ui.icons.SfIcons.Translate,
                     label = DesktopStrings["d_translate", "Translate"],
                     enabled = translateEnabled,
                     selected = showingTranslation,
@@ -450,7 +440,7 @@ internal fun DesktopSongMenu(
             }
             if (onSetLyricsOffset != null) {
                 DesktopMenuRow(
-                    icon = Icons.Rounded.Tune,
+                    icon = app.daze.night.ui.icons.SfIcons.Tune,
                     label = DesktopStrings["d_lyrics_offset", "Lyrics offset"],
                     value = if (lyricsOffsetMs != 0) formatLyricsOffset(lyricsOffsetMs) else "",
                 ) { pickingLyricsOffset = true }
@@ -462,25 +452,25 @@ internal fun DesktopSongMenu(
         if ((albumId != null && onOpenAlbum != null) || (artistId != null && onOpenArtist != null)) {
             DesktopMenuDivider()
             if (albumId != null && onOpenAlbum != null) {
-                DesktopMenuRow(Icons.Rounded.Album, DesktopStrings["open_album", "Open album"]) { onOpenAlbum(albumId) }
+                DesktopMenuRow(app.daze.night.ui.icons.SfIcons.Album, DesktopStrings["open_album", "Open album"]) { onOpenAlbum(albumId) }
             }
             if (artistId != null && onOpenArtist != null) {
-                DesktopMenuRow(Icons.Rounded.Person, DesktopStrings["open_artist", "Open artist"]) { onOpenArtist(artistId) }
+                DesktopMenuRow(app.daze.night.ui.icons.SfIcons.Person, DesktopStrings["open_artist", "Open artist"]) { onOpenArtist(artistId) }
             }
         }
 
         DesktopMenuDivider()
         DesktopMenuRow(
-            icon = Icons.Rounded.Bedtime,
+            icon = app.daze.night.ui.icons.SfIcons.SleepTimer,
             label = DesktopStrings["sleep_timer", "Sleep timer"],
             value = sleepTimerLabel(sleepTimerMinutes, sleepAfterTrack),
         ) { pickingSleepTimer = true }
         if (!isOffline) {
-            DesktopMenuRow(Icons.Rounded.Share, DesktopStrings["share", "Share"], onClick = onShare)
+            DesktopMenuRow(app.daze.night.ui.icons.SfIcons.Share, DesktopStrings["share", "Share"], onClick = onShare)
         }
         onMore?.let {
             DesktopMenuDivider()
-            DesktopMenuRow(Icons.Rounded.Tune, DesktopStrings["d_more", "More…"], onClick = it)
+            DesktopMenuRow(app.daze.night.ui.icons.SfIcons.Tune, DesktopStrings["d_more", "More…"], onClick = it)
         }
     }
 }
@@ -618,7 +608,8 @@ private fun DesktopMenuSurface(onDismiss: () -> Unit, content: @Composable () ->
             Modifier
                 .widthIn(min = 232.dp, max = 300.dp)
                 .clip(shape)
-                .desktopCard(shape)
+                .clip(shape)
+                .desktopBarGlass(shape)
                 .padding(vertical = 6.dp)
                 // A menu with every optional row on it is taller than a small window; capped and
                 // scrolled rather than run off the screen.
