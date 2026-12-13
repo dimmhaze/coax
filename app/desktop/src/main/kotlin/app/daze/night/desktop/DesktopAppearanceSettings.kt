@@ -22,6 +22,18 @@ internal object DesktopAppearanceSettings {
     private val _reduceDynamicBlur = flag(KEY_REDUCE_DYNAMIC_BLUR, false)
     private val _hideVolumeBar = flag(KEY_HIDE_VOLUME_BAR, false)
     private val _ambientBackdrop = flag(KEY_AMBIENT_BACKDROP, false)
+    private val _hideHomeVideos = flag(KEY_HIDE_HOME_VIDEOS, false)
+    private val _hideRecents = flag(KEY_HIDE_RECENTS, false)
+
+    /** Leaves music videos out of Home, as the phone's setting does. */
+    val hideHomeVideos: StateFlow<Boolean> = _hideHomeVideos
+
+    /** Leaves the Recents shelf out of Home. */
+    val hideRecents: StateFlow<Boolean> = _hideRecents
+
+    fun setHideHomeVideos(value: Boolean) = write(KEY_HIDE_HOME_VIDEOS, value, _hideHomeVideos)
+
+    fun setHideRecents(value: Boolean) = write(KEY_HIDE_RECENTS, value, _hideRecents)
 
     /** Freezes the main player's gradient instead of drifting. */
     val reduceAnimation: StateFlow<Boolean> = _reduceAnimation
@@ -52,4 +64,6 @@ internal object DesktopAppearanceSettings {
     internal const val KEY_REDUCE_DYNAMIC_BLUR = "reduce_dynamic_blur"
     internal const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
     internal const val KEY_AMBIENT_BACKDROP = "ambient_backdrop"
+    internal const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
+    internal const val KEY_HIDE_RECENTS = "hide_recents"
 }

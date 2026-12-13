@@ -23,6 +23,9 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import app.daze.night.data.YtMusicRepository
 import app.daze.night.data.model.EntityType
+import app.daze.night.data.model.KeyedMix
+import app.daze.night.data.model.withoutVideos
+import app.daze.night.data.settings.PlayerTheme
 import app.daze.night.data.model.SearchHistoryEntity
 import app.daze.night.ui.LocalPullToRefreshEnabled
 import app.daze.night.ui.screens.ExploreScreen
@@ -31,6 +34,7 @@ import app.daze.night.ui.screens.CompactTrackRow
 import app.daze.night.ui.screens.LibraryGridPage
 import app.daze.night.ui.screens.LibraryLink
 import app.daze.night.ui.screens.LibraryScreen
+import app.daze.night.ui.screens.MixesScreen
 import app.daze.night.ui.screens.MoodGenrePlaylistsScreen
 import app.daze.night.ui.screens.SearchScreen
 import app.daze.night.data.NerdStats
@@ -475,6 +479,7 @@ internal fun desktopTypography(): Typography {
 private enum class DesktopDestination(val id: String, val label: String) {
     LISTEN_NOW("listen-now", "Home"),
     EXPLORE("explore", "Explore"),
+    RADIO("radio", "Radio"),
     LIBRARY("library", "Library"),
     SEARCH("search", "Search"),
     HISTORY("history", "History"),
@@ -618,6 +623,10 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     var homeGeneration by remember { mutableStateOf(0) }
     var homeIdentity by remember { mutableStateOf<String?>(null) }
     var exploreState by remember { mutableStateOf<UiState<List<MoodGenreSection>>>(UiState.Loading) }
+    // The phone's Radio tab: YouTube Music's mixes made for this account.
+    var mixesState by remember { mutableStateOf<UiState<List<KeyedMix>>>(UiState.Loading) }
+    var mixesReloads by remember { mutableStateOf(0) }
+    val mixesListState = rememberLazyListState()
     var selectedMoodGenre by remember { mutableStateOf<MoodGenre?>(null) }
     // Bumped by a retry so the loaders below re-run without the state they are keyed on having to
     // change to something and back again.
@@ -2693,6 +2702,20 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         )
     }
 
+    LaunchedEffect(destination, mixesReloads, youtubeSignedIn) {
+        if (destination != DesktopDestination.RADIO) return@LaunchedEffect
+        if (!youtubeSignedIn) {
+            mixesState = UiState.Error("Sign in to YouTube Music to see your mixes")
+            return@LaunchedEffect
+        }
+        if (mixesState is UiState.Success && mixesReloads == 0) return@LaunchedEffect
+        mixesState = UiState.Loading
+        mixesState = YtMusicRepository.mixedForYouKeyed().fold(
+            onSuccess = { UiState.Success(it) },
+            onFailure = { UiState.Error(it.message ?: "Could not load your mixes") },
+        )
+    }
+
     LaunchedEffect(destination, exploreReloads) {
         if (destination == DesktopDestination.EXPLORE &&
             (exploreState is UiState.Loading || exploreReloads > 0)
@@ -3152,6 +3175,16 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
             if (duration > 0) target.coerceIn(0L, duration) else target.coerceAtLeast(0L),
         )
         partySyncHolder[0]?.onLocalIntent()
+    }
+
+    val hideHomeVideos by DesktopAppearanceSettings.hideHomeVideos.collectAsState()
+    val hideRecents by DesktopAppearanceSettings.hideRecents.collectAsState()
+    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
+        val loaded = homeState as? UiState.Success ?: return@remember homeState
+        var shelves = loaded.data
+        if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
+        if (hideHomeVideos) shelves = shelves.withoutVideos()
+        UiState.Success(shelves)
     }
 
     MaterialTheme(
@@ -4116,7 +4149,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             contentPadding = contentPadding,
                         )
                         destination == DesktopDestination.LISTEN_NOW -> HomeScreen(
-                            state = homeState,
+                            state = visibleHomeState,
                             listState = homeListState,
                             onItemClick = { item, shelfTitle -> openShelfItem(item, shelfTitle) },
                             onRetry = ::loadHome,
@@ -4128,7 +4161,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             onItemLongPress = { item -> if (item.videoId != null) openMenu(item.toSong()) },
                             onLoadMore = ::loadMoreHome,
                             loadingMore = homeLoadingMore,
-                            recentlyPlayedLoading = homeRecentsLoading,
+                            recentlyPlayedLoading = homeRecentsLoading && !hideRecents,
                         )
                         destination == DesktopDestination.EXPLORE && selectedMoodGenre != null -> Column(Modifier.fillMaxSize()) {
                             MoodGenrePlaylistsScreen(
@@ -4154,6 +4187,21 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             pullState = rememberPullToRefreshState(),
                             contentPadding = sharedPagePadding,
                             showTitle = false,
+                        )
+                        destination == DesktopDestination.RADIO -> MixesScreen(
+                            title = null,
+                            state = mixesState,
+                            // No sign-in card on the desktop; the error row says what is missing.
+                            signedIn = true,
+                            listState = mixesListState,
+                            onItemClick = { openShelfItem(it) },
+                            onItemLongPress = { item -> if (item.videoId != null) openMenu(item.toSong()) },
+                            onRetry = { mixesReloads++ },
+                            onSignIn = { overlays.accounts = true },
+                            refreshing = false,
+                            onRefresh = { mixesReloads++ },
+                            pullState = rememberPullToRefreshState(),
+                            contentPadding = sharedPagePadding,
                         )
                         destination == DesktopDestination.SEARCH -> SearchScreen(
                             query = query,
@@ -4743,6 +4791,9 @@ private fun DesktopSidebar(
             }
             DesktopSidebarItem(app.daze.night.ui.icons.SfIcons.Explore, "Explore", destination == DesktopDestination.EXPLORE) {
                 onDestinationSelected(DesktopDestination.EXPLORE)
+            }
+            DesktopSidebarItem(app.daze.night.ui.icons.SfIcons.Radio, "Radio", destination == DesktopDestination.RADIO) {
+                onDestinationSelected(DesktopDestination.RADIO)
             }
             DesktopSidebarItem(app.daze.night.ui.icons.SfIcons.Library, "Library", destination == DesktopDestination.LIBRARY) {
                 onDestinationSelected(DesktopDestination.LIBRARY)
@@ -6391,6 +6442,83 @@ private fun DesktopSettingsScreen(
                         reduceDynamicBlur,
                         DesktopAppearanceSettings::setReduceDynamicBlur,
                     )
+                    SettingsToggle(
+                        DesktopStrings["hide_home_videos", "Hide videos from Home"],
+                        DesktopStrings["hide_home_videos_subtitle", "Leaves music videos out of the Home shelves"],
+                        DesktopAppearanceSettings.hideHomeVideos.collectAsState().value,
+                        DesktopAppearanceSettings::setHideHomeVideos,
+                    )
+                    SettingsToggle(
+                        DesktopStrings["hide_recents", "Hide Recents"],
+                        DesktopStrings["hide_recents_subtitle", "Leaves the Recents shelf out of Home"],
+                        DesktopAppearanceSettings.hideRecents.collectAsState().value,
+                        DesktopAppearanceSettings::setHideRecents,
+                    )
+                    // The phone's player options, with the phone's words.
+                    val playerThemeChoice by DesktopPlayerSettings.playerTheme.collectAsState()
+                    val playerThemeTitle = DesktopStrings["player_theme", "Player theme"]
+                    if (settingsRowVisible(playerThemeTitle, "")) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                            Text(playerThemeTitle, fontWeight = FontWeight.Medium)
+                            Spacer(Modifier.height(10.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(
+                                    PlayerTheme.DEFAULT to DesktopStrings["player_theme_default", "Default"],
+                                    PlayerTheme.SIMPLE to DesktopStrings["player_theme_simple", "Simple"],
+                                    PlayerTheme.LEGACY to DesktopStrings["player_theme_legacy", "Drifting mesh"],
+                                ).forEach { (theme, label) ->
+                                    FilterChip(
+                                        colors = desktopChipColors(),
+                                        selected = playerThemeChoice == theme,
+                                        onClick = { DesktopPlayerSettings.setPlayerTheme(theme) },
+                                        label = { Text(label) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    val showTotalDurationValue by DesktopPlayerSettings.showTotalDuration.collectAsState()
+                    SettingsToggle(
+                        DesktopStrings["show_total_duration", "Show total duration"],
+                        DesktopStrings["show_total_duration_subtitle", "Shows the song's full length instead of the time remaining"],
+                        showTotalDurationValue,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.showTotalDuration, it) }
+                    val hideLyricsPreviewValue by DesktopPlayerSettings.hideLyricsPreview.collectAsState()
+                    SettingsToggle(
+                        DesktopStrings["hide_lyrics_preview", "Hide lyrics preview"],
+                        DesktopStrings["hide_lyrics_preview_subtitle", "Hides the lyrics line on the main player screen"],
+                        hideLyricsPreviewValue,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.hideLyricsPreview, it) }
+                    val hideSongStatusValue by DesktopPlayerSettings.hideSongStatus.collectAsState()
+                    SettingsToggle(
+                        DesktopStrings["hide_song_status", "Hide song status"],
+                        DesktopStrings["hide_song_status_subtitle", "Hides the “Playing from” or “Played by” text in the main player"],
+                        hideSongStatusValue,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.hideSongStatus, it) }
+                    val showQueueHistoryValue by DesktopPlayerSettings.showQueueHistory.collectAsState()
+                    SettingsToggle(
+                        DesktopStrings["show_queue_history", "Show queue history"],
+                        DesktopStrings["show_queue_history_subtitle", "Shows up to 25 previously played songs above Now playing in the queue"],
+                        showQueueHistoryValue,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.showQueueHistory, it) }
+                    val showBestPartValue by DesktopPlayerSettings.showBestPart.collectAsState()
+                    SettingsToggle(
+                        DesktopStrings["show_best_part", "Best Part button"],
+                        DesktopStrings["show_best_part_subtitle", "A button on the artwork that skips to the part of the song people replay most"],
+                        showBestPartValue,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.showBestPart, it) }
+                    val showListenTogetherButtonValue by DesktopPlayerSettings.showListenTogetherButton.collectAsState()
+                    SettingsToggle(
+                        DesktopStrings["show_listen_together_button", "Show Listen Together button"],
+                        DesktopStrings["show_listen_together_button_subtitle", "Off, the player shows only the audio output button between lyrics and the queue"],
+                        showListenTogetherButtonValue,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.showListenTogetherButton, it) }
+                    val disableBlendEffectsValue by DesktopPlayerSettings.disableBlendEffects.collectAsState()
+                    SettingsToggle(
+                        DesktopStrings["disable_blend_effects", "Disable blend effects"],
+                        DesktopStrings["disable_blend_effects_subtitle", "Shows player icons, text and dark menus in plain white instead of tinting them with the artwork"],
+                        disableBlendEffectsValue,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.disableBlendEffects, it) }
                     // Window furniture belongs beside the visual settings it changes, rather than
                     // interrupting playback controls.
                     if (DesktopWindowBackdrop.available) {
