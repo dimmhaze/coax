@@ -229,6 +229,7 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     override val disabledCanvasProviders = MutableStateFlow(readDisabledCanvasProviders())
     val artistArtworkProviderOrder = MutableStateFlow(readArtistArtworkProviderOrder())
     val disabledArtistArtworkProviders = MutableStateFlow(readDisabledArtistArtworkProviders())
+    val directSourceStream = stored("direct_source_stream", false)
     val exportDownloads = stored("export_downloads", false)
     val syncDownloadedPlaylists = stored("sync_downloaded_playlists", true)
     val downloadLikedSongs = stored("download_liked_songs", false)
