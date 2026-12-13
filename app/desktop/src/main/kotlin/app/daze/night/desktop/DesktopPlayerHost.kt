@@ -180,14 +180,16 @@ internal object DesktopPlayerHost : PlayerHost {
  */
 internal object DesktopPlayerSettings : PlayerSettingsSource {
     private val persistence by lazy { DesktopPersistence() }
+    // Declared first: the stored toggles below register here as they are made.
+    private val keys = java.util.IdentityHashMap<MutableStateFlow<Boolean>, String>()
 
     override val animatedCanvas = MutableStateFlow(true)
     override val audioQualityCellular = MutableStateFlow(AudioQuality.LOSSLESS)
     override val audioQualityWifi = MutableStateFlow(AudioQuality.LOSSLESS)
     override val canvasOverCellular = MutableStateFlow(true)
     override val fullBleedArtwork = MutableStateFlow(false)
-    override val hideSongStatus = MutableStateFlow(false)
-    override val showQueueHistory = MutableStateFlow(false)
+    override val hideSongStatus = stored("player_hide_song_status", false)
+    override val showQueueHistory = stored("player_show_queue_history", false)
     override val hideVolumeBar = MutableStateFlow(false)
     // A desktop window has no status bar to hide.
     override val hideStatusBar = MutableStateFlow(false)
@@ -195,14 +197,30 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
         runCatching { LastPlayerScreen.valueOf(persistence.string(KEY_LAST_SCREEN, "MAIN")) }
             .getOrDefault(LastPlayerScreen.MAIN),
     )
-    override val showTotalDuration = MutableStateFlow(false)
-    override val hideLyricsPreview = MutableStateFlow(false)
-    override val playerTheme = MutableStateFlow(PlayerTheme.DEFAULT)
+    override val showTotalDuration = stored("player_show_total_duration", false)
+    override val hideLyricsPreview = stored("player_hide_lyrics_preview", false)
+    override val playerTheme = MutableStateFlow(
+        runCatching { PlayerTheme.valueOf(persistence.string(KEY_PLAYER_THEME, PlayerTheme.DEFAULT.name)) }
+            .getOrDefault(PlayerTheme.DEFAULT),
+    )
+
+    fun setPlayerTheme(value: PlayerTheme) {
+        persistence.saveString(KEY_PLAYER_THEME, value.name)
+        playerTheme.value = value
+    }
+
+    /** The phone's player toggles, kept between launches; Settings writes them through [set]. */
+    private fun stored(key: String, default: Boolean) = MutableStateFlow(persistence.boolean(key, default)).also { keys[it] = key }
+
+    fun set(flag: MutableStateFlow<Boolean>, value: Boolean) {
+        keys[flag]?.let { persistence.saveBoolean(it, value) }
+        flag.value = value
+    }
     override val streamCeilingOverride = MutableStateFlow<AudioQuality?>(null)
     override val disableSpotifyCanvas = MutableStateFlow(false)
-    override val disableBlendEffects = MutableStateFlow(false)
-    override val showBestPart = MutableStateFlow(false)
-    override val showListenTogetherButton = MutableStateFlow(true)
+    override val disableBlendEffects = stored("player_disable_blend_effects", false)
+    override val showBestPart = stored("player_show_best_part", false)
+    override val showListenTogetherButton = stored("player_show_listen_together_button", true)
     override val showOutputCaption = false
     override val automixDetail = MutableStateFlow<String?>(null)
     override val smartMixView = MutableStateFlow<MixTransitionView?>(null)
@@ -245,6 +263,7 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     }
 
     private const val KEY_LAST_SCREEN = "last_player_screen"
+    private const val KEY_PLAYER_THEME = "player_theme"
     private const val KEY_LYRICS_OFFSET = "lyrics_offset_ms"
 }
 
