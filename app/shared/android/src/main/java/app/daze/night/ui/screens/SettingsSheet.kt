@@ -1055,7 +1055,7 @@ fun SettingsScreen(
                     icon = SfIcons.AutoAwesome,
                     title = reportedAiTitle,
                     subtitle = stringResource(R.string.reported_ai_music_subtitle),
-                    value = reported.size.toString(),
+                    value = reported.count { it.startsWith("artist:") }.toString(),
                     enabled = reported.isNotEmpty(),
                     onClick = app.daze.night.data.AiReports::clear,
                 )

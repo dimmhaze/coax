@@ -54,6 +54,7 @@ fun BrowseActionsMenu(
     onDeleteDownload: (() -> Unit)? = null,
     onRenameInSheet: (() -> Unit)? = null,
     startRenaming: Boolean = false,
+    onReportAi: (() -> Unit)? = null,
 ) {
     var renaming by remember { mutableStateOf(startRenaming) }
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -142,6 +143,9 @@ fun BrowseActionsMenu(
             }
             onShare?.let {
                 ActionRow(SfIcons.Share, stringResource(R.string.share), onClick = it)
+            }
+            onReportAi?.let {
+                ActionRow(SfIcons.AutoAwesome, stringResource(R.string.report_ai_music), onClick = it)
             }
             onTogglePin?.let {
                 ActionRow(

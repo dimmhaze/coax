@@ -108,6 +108,7 @@ import app.daze.night.data.lyrics.EmbeddedLyrics
 import app.daze.night.data.lyrics.LyricLine
 import app.daze.night.data.lyrics.LyricsRepository
 import app.daze.night.data.lyrics.LyricsSource
+import app.daze.night.data.model.reportsArtistIn
 import app.daze.night.data.model.NOTIFICATION_ART_PX
 import app.daze.night.data.model.PlaybackSourceType
 import app.daze.night.data.model.QueueEntryIdentity
@@ -813,9 +814,10 @@ private val speakers by lazy { Speakers(listOf(castPlayback)) }
                 swappingMediaId = null
                 return
             }
-            // A song reported as AI music never comes up on its own; skip past it.
+            // Reported AI music (the song or its artist) never comes up on its own; skip past it.
+            val aiReports = app.daze.night.data.AiReports.ids.value
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
-                mediaItem?.mediaId in app.daze.night.data.AiReports.ids.value &&
+                (mediaItem?.mediaId in aiReports || aiReports.reportsArtistIn(mediaItem?.mediaMetadata?.artist?.toString())) &&
                 exoPlayer.hasNextMediaItem()
             ) {
                 exoPlayer.seekToNextMediaItem()

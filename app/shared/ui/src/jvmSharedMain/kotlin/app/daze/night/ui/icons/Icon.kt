@@ -7,6 +7,14 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -88,7 +96,7 @@ fun Icon(
         } else if (!still) taps++
     }
     BoxWithConstraints(
-        modifier.then(
+        modifier.then(IconIntrinsics).then(
             if (still) Modifier else Modifier.pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -124,6 +132,25 @@ fun Icon(painter: Painter, contentDescription: String?, modifier: Modifier = Mod
 @Composable
 fun Icon(bitmap: ImageBitmap, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) =
     MaterialIcon(bitmap, contentDescription, modifier, tint)
+
+// BoxWithConstraints can't answer intrinsic size queries (menus sized to their content ask them), so answer for it.
+private class IconIntrinsicsNode : Modifier.Node(), LayoutModifierNode {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+    private fun IntrinsicMeasureScope.side() = 24.dp.roundToPx()
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) = side()
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) = side()
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) = side()
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) = side()
+}
+
+private data object IconIntrinsics : ModifierNodeElement<IconIntrinsicsNode>() {
+    override fun create() = IconIntrinsicsNode()
+    override fun update(node: IconIntrinsicsNode) = Unit
+}
 
 /** Settings-style pages set this so their icons bounce once as they come into view. */
 val LocalIconBounceOnAppear = compositionLocalOf { false }
