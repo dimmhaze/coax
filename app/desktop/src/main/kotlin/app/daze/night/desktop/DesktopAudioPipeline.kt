@@ -20,6 +20,7 @@ internal data class DesktopAudioPipeline(
     val outputChannels: Int? = null,
     val outputIsFloat: Boolean? = null,
     val outputBytesPerSample: Int? = null,
+    val outputPath: DesktopAudioOutputPath? = null,
     val deviceName: String? = null,
     val bufferBytes: Int = 0,
     val equalizerEnabled: Boolean = false,
@@ -50,6 +51,32 @@ internal data class DesktopAudioPipeline(
             loudnessTargetGainDb == null -> "On · source loudness metadata unavailable"
             else -> "On · target ${"%+.1f".format(java.util.Locale.ROOT, loudnessTargetGainDb)} dB"
         }
+}
+
+/** The route Daze opened; hardware endpoint formats are not exposed by this playback stack. */
+internal data class DesktopAudioOutputPath(
+    val api: String,
+    val mode: String,
+    val bitPerfectSupported: Boolean,
+) {
+    companion object {
+        fun forRoute(isOpen: Boolean, usesWindowsWasapi: Boolean): DesktopAudioOutputPath? {
+            if (!isOpen) return null
+            return if (usesWindowsWasapi) {
+                DesktopAudioOutputPath(
+                    api = "WASAPI",
+                    mode = "Shared · Windows audio engine may resample",
+                    bitPerfectSupported = false,
+                )
+            } else {
+                DesktopAudioOutputPath(
+                    api = "Java Sound",
+                    mode = "System mixer managed · exclusive mode unavailable",
+                    bitPerfectSupported = false,
+                )
+            }
+        }
+    }
 }
 
 internal object DesktopAtmosPlayback {

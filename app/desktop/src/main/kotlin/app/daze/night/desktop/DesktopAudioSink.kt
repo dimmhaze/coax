@@ -34,6 +34,10 @@ internal class DesktopAudioSink {
 
     val isOpen: Boolean get() = windowsOutput || line != null
 
+    /** The live backend and its actual operating mode, or null before output opens. */
+    val outputPath: DesktopAudioOutputPath?
+        get() = DesktopAudioOutputPath.forRoute(isOpen, windowsOutput)
+
     /** Whether the live line already belongs to the choice currently shown in the player. */
     fun isUsingSelection(id: String): Boolean = isOpen && openedForSelection == id
 
