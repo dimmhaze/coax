@@ -127,6 +127,7 @@ class DesktopPlaybackEngine(
 
     @Volatile private var playbackSpeed = 1f
     @Volatile private var volume = 1f
+    @Volatile private var sleepTimerFadeGain = 1f
     @Volatile private var paused = true
     // Volatile, every one of them: these are set from the UI thread when a setting changes and read
     // from the audio thread on the next block.
@@ -482,8 +483,17 @@ class DesktopPlaybackEngine(
 
     fun setVolume(value: Float) {
         volume = value.coerceIn(0f, 1f)
-        sink.gain = volume
+        applyOutputGain()
         _state.update { it.copy(volume = volume) }
+    }
+
+    fun setSleepTimerFadeOutGain(value: Float) {
+        sleepTimerFadeGain = value.coerceIn(0f, 1f)
+        applyOutputGain()
+    }
+
+    private fun applyOutputGain() {
+        sink.gain = volume * sleepTimerFadeGain
     }
 
     /** Sets the source quality ceiling used the next time a track is resolved. */
@@ -1429,7 +1439,7 @@ class DesktopPlaybackEngine(
             _state.update { it.copy(isPlaying = false, error = "No audio output: ${failure.message}") }
             return
         }
-        sink.gain = volume
+        applyOutputGain()
         framesWritten = sink.framesPlayed()
         speedProcessor = DesktopAudioSpeed(sink.format.channels, sink.format.sampleRate)
         spatial = DesktopSpatialAudio(sink.format.channels, sink.format.sampleRate)
@@ -1454,7 +1464,7 @@ class DesktopPlaybackEngine(
         val positionUs = playhead.peek(framesWritten)
         sink.open(decoded.copy(bytesPerSample = precisionBytes(), isFloat = preferFloat))
             .onSuccess {
-                sink.gain = volume
+                applyOutputGain()
                 framesWritten = sink.framesPlayed()
                 buildChain()
                 // A reopened line counts frames from zero again, so the clock has to be rebased

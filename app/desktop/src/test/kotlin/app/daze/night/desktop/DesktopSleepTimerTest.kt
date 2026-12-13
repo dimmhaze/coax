@@ -72,4 +72,36 @@ class DesktopSleepTimerTest {
         assertEquals(listOf(15, 30, 45, 60), DesktopSleepTimer.presets)
         DesktopSleepTimer.presets.forEach { DesktopSleepTimer.start(it) }
     }
+
+    @Test
+    fun fadeVolumeStaysFullUntilTheLastThirtySecondsThenDropsLinearly() {
+        assertEquals(1f, DesktopSleepTimer.calculateFadeVolume(30_001L))
+        assertEquals(1f, DesktopSleepTimer.calculateFadeVolume(30_000L))
+        assertEquals(0.5f, DesktopSleepTimer.calculateFadeVolume(15_000L))
+        assertEquals(0f, DesktopSleepTimer.calculateFadeVolume(0L))
+        assertEquals(0f, DesktopSleepTimer.calculateFadeVolume(-1L))
+    }
+
+    @Test
+    fun disabledFadeAndShortTimersUseTheirExpectedVolume() {
+        assertEquals(1f, DesktopSleepTimer.calculateFadeVolume(10_000L, fadeOutEnabled = false))
+        assertEquals(0.5f, DesktopSleepTimer.calculateFadeVolume(5_000L, fadeDurationMs = 10_000L))
+        assertEquals(1f, DesktopSleepTimer.calculateFadeVolume(5_000L, fadeDurationMs = 0L))
+    }
+
+    @Test
+    fun fadeOutPreferencePersistsAndIsIncludedInDesktopBackups() {
+        val previous = DesktopPlayerSettings.sleepTimerFadeOut.value
+        try {
+            DesktopPlayerSettings.set(DesktopPlayerSettings.sleepTimerFadeOut, !previous)
+            assertEquals(!previous, DesktopPlayerSettings.sleepTimerFadeOut.value)
+            assertEquals(!previous, DesktopPersistence().boolean("sleep_timer_fade_out", true))
+            assertEquals(
+                (!previous).toString(),
+                DesktopDataTransfer.snapshot().settings["desktop.sleep_timer_fade_out"]?.value,
+            )
+        } finally {
+            DesktopPlayerSettings.set(DesktopPlayerSettings.sleepTimerFadeOut, previous)
+        }
+    }
 }

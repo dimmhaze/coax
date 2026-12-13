@@ -236,6 +236,7 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     val dolbyAtmos = stored("dolby_atmos", true)
     val loudnessNormalization = stored("loudness_normalization", true)
     val youtubePremiumAudio = stored("youtube_premium_audio", false)
+    val sleepTimerFadeOut = stored("sleep_timer_fade_out", true)
     val exportDownloads = stored("export_downloads", false)
     val syncDownloadedPlaylists = stored("sync_downloaded_playlists", true)
     val downloadLikedSongs = stored("download_liked_songs", false)

@@ -5,6 +5,8 @@ import java.util.concurrent.atomic.AtomicLong
 
 /** Desktop equivalent of Android's elapsed-realtime sleep timer. */
 object DesktopSleepTimer {
+    const val FADE_OUT_DURATION_MS = 30_000L
+
     private val deadlineNs = AtomicLong(0L)
 
     val minutes = MutableStateFlow<Int?>(null)
@@ -35,4 +37,14 @@ object DesktopSleepTimer {
         ?.let { (it - System.nanoTime()).coerceAtLeast(0L) / 1_000_000L }
 
     fun isExpired(): Boolean = deadlineNs.get() != 0L && remainingMs() == 0L
+
+    fun calculateFadeVolume(
+        remainingMs: Long,
+        fadeDurationMs: Long = FADE_OUT_DURATION_MS,
+        fadeOutEnabled: Boolean = true,
+    ): Float {
+        if (!fadeOutEnabled || remainingMs >= fadeDurationMs) return 1f
+        if (remainingMs <= 0L || fadeDurationMs <= 0L) return 0f
+        return (remainingMs.toFloat() / fadeDurationMs.toFloat()).coerceIn(0f, 1f)
+    }
 }

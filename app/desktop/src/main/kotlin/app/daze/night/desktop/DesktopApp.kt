@@ -927,6 +927,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     var homeSourceEnabled by remember { mutableStateOf(youtubeSourceEnabled) }
     val sleepTimerMinutes by DesktopSleepTimer.minutes.collectAsState()
     val sleepAfterTrack by DesktopSleepTimer.afterTrack.collectAsState()
+    val sleepTimerFadeOut by DesktopPlayerSettings.sleepTimerFadeOut.collectAsState()
     var sleepTimerTick by remember { mutableStateOf(0L) }
     LaunchedEffect(sleepTimerMinutes) {
         while (sleepTimerMinutes != null && currentCoroutineContext().isActive) {
@@ -2040,13 +2041,26 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
             loadAutoplaySongs()
         }
     }
-    LaunchedEffect(Unit) {
-        while (currentCoroutineContext().isActive) {
-            delay(1_000L)
-            if (DesktopSleepTimer.isExpired()) {
-                DesktopSleepTimer.cancel()
-                playbackEngine.pause()
+    LaunchedEffect(sleepTimerMinutes, sleepAfterTrack, sleepTimerFadeOut) {
+        try {
+            playbackEngine.setSleepTimerFadeOutGain(1f)
+            while (sleepTimerMinutes != null && currentCoroutineContext().isActive) {
+                val remaining = DesktopSleepTimer.remainingMs() ?: break
+                if (remaining <= 0L) {
+                    DesktopSleepTimer.cancel()
+                    playbackEngine.setSleepTimerFadeOutGain(1f)
+                    playbackEngine.pause()
+                    break
+                }
+
+                playbackEngine.setSleepTimerFadeOutGain(
+                    DesktopSleepTimer.calculateFadeVolume(remaining, fadeOutEnabled = sleepTimerFadeOut),
+                )
+                val untilFade = remaining - DesktopSleepTimer.FADE_OUT_DURATION_MS
+                delay(if (untilFade > 0L) untilFade.coerceAtMost(1_000L) else 100L)
             }
+        } finally {
+            playbackEngine.setSleepTimerFadeOutGain(1f)
         }
     }
     val playback by playbackEngine.state.collectAsState()
@@ -6647,6 +6661,7 @@ private fun DesktopSettingsScreen(
 ) {
     val reduceMotion by DesktopAppearanceSettings.reduceAnimation.collectAsState()
     val loudnessNormalization by DesktopPlayerSettings.loudnessNormalization.collectAsState()
+    val sleepTimerFadeOut by DesktopPlayerSettings.sleepTimerFadeOut.collectAsState()
     var editingSource by remember { mutableStateOf<DesktopSourceConfig?>(null) }
     var confirmingJioSaavn by remember { mutableStateOf<DesktopSourceConfig?>(null) }
     var confirmingDeleteAutomixModel by remember { mutableStateOf(false) }
@@ -6921,13 +6936,18 @@ private fun DesktopSettingsScreen(
                     }
                     SettingsRow(
                         app.daze.night.ui.icons.SfIcons.SleepTimer,
-                        "Sleep timer",
+                        DesktopStrings["sleep_timer", "Sleep timer"],
                         when {
                             sleepRemainingMs != null -> "${formatSleepTimer(sleepRemainingMs)} until playback pauses"
                             sleepAfterTrack -> "Pausing when this song ends"
                             else -> "Pause playback after a while"
                         },
                     ) { onSleepTimerCycle() }
+                    SettingsToggle(
+                        DesktopStrings["sleep_timer_fade_out", "Fade out before pausing"],
+                        DesktopStrings["sleep_timer_fade_out_subtitle", "Gradually lowers volume over the last 30 seconds"],
+                        sleepTimerFadeOut,
+                    ) { DesktopPlayerSettings.set(DesktopPlayerSettings.sleepTimerFadeOut, it) }
                 }
             }
             if (section == DesktopSettingsSection.LYRICS) item {
