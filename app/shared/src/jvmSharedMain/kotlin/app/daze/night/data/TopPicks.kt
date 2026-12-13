@@ -16,6 +16,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import app.daze.night.data.model.normalizedArtistName
+import app.daze.night.data.model.ranksLow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.LocalDateTime
@@ -338,35 +339,54 @@ fun moodFor(now: LocalDateTime): TopPickMood {
     private suspend fun moodQueue(pick: TopPick): Result<List<Song>> = coroutineScope {
         val mood = pick.mood ?: return@coroutineScope Result.failure(IllegalStateException("mood card without a mood"))
         // YouTube rotates category params, so look the category up by its English title each time.
-        val category = YtMusicRepository.moodAndGenres().getOrElse { return@coroutineScope Result.failure(it) }
-            .flatMap { it.items }
+        val sections = YtMusicRepository.moodAndGenres().getOrElse { return@coroutineScope Result.failure(it) }
+        val category = sections.flatMap { it.items }
             .firstOrNull { it.title.equals(mood.category, ignoreCase = true) }
             ?: return@coroutineScope Result.failure(IllegalStateException("no ${mood.category} category"))
         val shelves = YtMusicRepository.moodGenreShelves(category.browseId, category.params)
             .getOrElse { return@coroutineScope Result.failure(it) }
-        val playlists = { shelf: HomeShelf -> shelf.items.filter { it.browseId?.startsWith("VL") == true } }
-        val candidates = shelves.filter { playlists(it).isNotEmpty() }
+        val hinted = { shelf: HomeShelf -> pick.hints.count { it.isNotBlank() && it in shelf.title.lowercase(Locale.ROOT) } }
         val score = { shelf: HomeShelf ->
-            val title = shelf.title.lowercase(Locale.ROOT)
-            2 * mood.shelfWords.count { it in title } + pick.hints.count { it.isNotBlank() && it in title }
+            2 * mood.shelfWords.count { it in shelf.title.lowercase(Locale.ROOT) } + hinted(shelf)
         }
-        val best = candidates.maxOfOrNull(score)
-            ?: return@coroutineScope Result.failure(IllegalStateException("no playlists for $mood"))
-        val shelf = candidates.filter { score(it) == best }.random()
-        val chosen = playlists(shelf).take(6).shuffled().take(MOOD_PLAYLISTS)
-        val songs = chosen.map { item ->
+        // Song mixes, Take it easy and Party music shelves first; the best-matching shelf only when they give nothing.
+        val preferred = shelves.filter { shelf -> PREFERRED_SHELVES.any { it in shelf.title.lowercase(Locale.ROOT) } }
+        songsFrom(preferred, hinted).ifEmpty { songsFrom(shelves, score) }.ifEmpty {
+            // Last resort: the genres, leaning on the listener's region.
+            val genres = sections.filter { it.title.contains("genre", ignoreCase = true) }.flatMap { it.items }
+            val genre = genres.firstOrNull { g -> pick.hints.any { it.isNotBlank() && it in g.title.lowercase(Locale.ROOT) } }
+                ?: genres.randomOrNull()
+            genre?.let { YtMusicRepository.moodGenreShelves(it.browseId, it.params).getOrNull() }
+                ?.let { songsFrom(it, hinted) }.orEmpty()
+        }.takeIf { it.isNotEmpty() }?.let { Result.success(it) }
+            ?: Result.failure(IllegalStateException("no songs for $mood"))
+    }
+
+    /** Songs from the best-scoring shelves among [shelves]: their playlists, plus any songs placed on them directly. */
+    private suspend fun songsFrom(shelves: List<HomeShelf>, score: (HomeShelf) -> Int): List<Song> = coroutineScope {
+        val playlists = { shelf: HomeShelf -> shelf.items.filter { it.browseId?.startsWith("VL") == true } }
+        val loose = { shelf: HomeShelf -> shelf.items.filter { it.videoId != null && !it.isVideo } }
+        val candidates = shelves.filter { playlists(it).isNotEmpty() || loose(it).isNotEmpty() }
+        val best = candidates.maxOfOrNull(score) ?: return@coroutineScope emptyList()
+        val top = candidates.filter { score(it) == best }
+        val chosen = top.flatMap(playlists).shuffled().take(MOOD_PLAYLISTS)
+        val direct = top.flatMap(loose).map {
+            Song(videoId = it.videoId!!, title = it.title, artist = it.subtitle.substringBefore(" • "), thumbnailUrl = it.thumbnailUrl)
+        }
+        (direct + chosen.map { item ->
             async {
                 val playlistId = item.browseId!!.removePrefix("VL")
                 YtMusicRepository.playlistAsAudio(playlistId).getOrNull()?.takeIf { it.isNotEmpty() }
                     ?: YtMusicRepository.browseSongs(item.browseId).getOrNull()?.songs.orEmpty()
             }
-        }.awaitAll().flatten()
+        }.awaitAll().flatten())
             .distinctBy { it.videoId }
             .shuffled()
             .take(MOOD_QUEUE)
-        if (songs.isEmpty()) Result.failure(IllegalStateException("$mood playlists were empty"))
-        else Result.success(songs)
+            .sortedBy(Song::ranksLow)
     }
+
+    private val PREFERRED_SHELVES = listOf("song mixes", "take it easy", "party music")
 
     private const val MOOD_PLAYLISTS = 3
     private const val MOOD_QUEUE = 60
