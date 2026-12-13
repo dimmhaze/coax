@@ -203,6 +203,8 @@ interface PlayerSettingsSource {
     val preferUsbDac: StateFlow<Boolean>
     val disableSpotifyCanvas: StateFlow<Boolean>
     val prioritizeSpotifyCanvas: StateFlow<Boolean>
+    val canvasProviderOrder: StateFlow<List<String>?>
+    val disabledCanvasProviders: StateFlow<Set<String>>
     val reduceAnimation: StateFlow<Boolean>
     val reduceDynamicBlur: StateFlow<Boolean>
     val disableBlendEffects: StateFlow<Boolean>

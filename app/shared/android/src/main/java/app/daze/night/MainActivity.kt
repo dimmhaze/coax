@@ -308,6 +308,7 @@ import app.daze.night.ui.components.topBarHeight
 import app.daze.night.ui.components.AppLanguageDialog
 import app.daze.night.ui.components.TranslationLanguageDialog
 import app.daze.night.ui.components.LyricsSourcesDialog
+import app.daze.night.ui.components.CanvasSourcesDialog
 import app.daze.night.ui.components.ServerEditorHost
 import app.daze.night.ui.components.UpdateAvailableDialog
 import app.daze.night.ui.components.WebDavConflictAlert
@@ -581,6 +582,7 @@ private fun DazeApp(
     var editingSignatureApi by remember { mutableStateOf(false) }
     var librarySortMenuOpen by remember { mutableStateOf(false) }
     var showLyricsSources by remember { mutableStateOf(false) }
+    var showCanvasSources by remember { mutableStateOf(false) }
     var showAppLanguage by remember { mutableStateOf(false) }
     var showTranslationLanguage by remember { mutableStateOf(false) }
     var showAccountSelector by remember { mutableStateOf(false) }
@@ -2475,6 +2477,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 },
                                 onDriveBackup = { navigator.push(AppRoute.DriveBackup) },
                                 onLyricsSources = { showLyricsSources = true },
+                                onCanvasSources = { showCanvasSources = true },
                                 onTranslationLanguage = { showTranslationLanguage = true },
                                 onSources = { navigator.push(AppRoute.Sources) },
                                 onListenTogether = { navigator.push(AppRoute.ListenTogether) },
@@ -4651,6 +4654,14 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
             LyricsSourcesDialog(
                 hazeState = hazeState,
                 onDismiss = { showLyricsSources = false },
+            )
+        }
+
+        if (showCanvasSources) {
+            BackHandler { showCanvasSources = false }
+            CanvasSourcesDialog(
+                hazeState = hazeState,
+                onDismiss = { showCanvasSources = false },
             )
         }
 

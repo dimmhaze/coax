@@ -78,11 +78,15 @@ import app.daze.night.auth.GoogleAccountSession
 import app.daze.night.auth.WebSessionMode
 import app.daze.night.auth.YouTubeProfile
 import app.daze.night.data.lyrics.LyricsSource
+import app.daze.night.data.canvas.CanvasProviderPolicy
+import app.daze.night.data.canvas.CommunityCanvas
 import app.daze.night.data.settings.AppSettings
 import app.daze.night.data.settings.TvPinThrottle
 import app.daze.night.data.settings.TvSettings
 import kotlin.math.ceil
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import app.daze.night.ui.MainViewModel
 import app.daze.night.ui.configureTvSignInWebView
 import app.daze.night.ui.onSignedIn
@@ -105,8 +109,6 @@ import app.daze.night.ui.tv.display.TvRefreshRatePreference
 import app.daze.night.ui.tv.personalization.AppThemeOption
 import app.daze.night.ui.tv.theme.TvGlass
 import app.daze.night.ui.tv.theme.TvType
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -1290,4 +1292,92 @@ fun TvLyricsSourcesDialog(onDismiss: () -> Unit) {
         Spacer(modifier = Modifier.height(6.dp))
         TvDialogButton(text = "Done", onClick = onDismiss)
     }
+}
+
+@Composable
+fun TvCanvasSourcesDialog(onDismiss: () -> Unit) {
+    val savedOrder by AppSettings.canvasProviderOrder.collectAsState()
+    val preferSpotify by AppSettings.effectivePrioritizeSpotifyCanvas.collectAsState()
+    val disabled by AppSettings.disabledCanvasProviders.collectAsState()
+    val spotifyDisabled by AppSettings.disableSpotifyCanvas.collectAsState()
+    val communityStatus by CommunityCanvas.availability.collectAsState()
+    val scope = rememberCoroutineScope()
+    val order = CanvasProviderPolicy.displayOrder(savedOrder, preferSpotify)
+    val enabled = CanvasProviderPolicy.availableProviders.toSet() - disabled -
+        if (spotifyDisabled) setOf(CanvasProviderPolicy.SPOTIFY) else emptySet()
+
+    TvDialog(
+        title = "Canvas Sources",
+        message = "Choose enabled providers. The first enabled provider is tried first. Prefer Spotify can temporarily promote Spotify without changing your saved order.",
+        width = 620.dp,
+        onDismissRequest = onDismiss,
+    ) {
+        LazyColumn(
+            modifier = Modifier.heightIn(max = 380.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            itemsIndexed(order, key = { _, id -> id }) { index, id ->
+                val detail = when (id) {
+                    CanvasProviderPolicy.SPOTIFY -> "Spotify session required for its Canvas"
+                    CanvasProviderPolicy.APPLE -> "Apple Music motion artwork · no sign-in required"
+                    CanvasProviderPolicy.TIDAL -> "Tidal motion artwork · no sign-in required"
+                    else -> "Daze community index · $communityStatus"
+                }
+                TvListRow(
+                    title = canvasProviderLabel(id),
+                    subtitle = detail,
+                    value = if (id in enabled) "On · ${index + 1}" else "Off · ${index + 1}",
+                    leadingIcon = when (id) {
+                        CanvasProviderPolicy.COMMUNITY -> SfIcons.Extension
+                        else -> SfIcons.MusicNote
+                    },
+                    modifier = Modifier.tvInitialFocus(enabled = index == 0),
+                    onClick = { AppSettings.setCanvasProviderEnabled(id, id !in enabled) },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TvListRow(
+                        title = "Move up",
+                        value = "↑",
+                        enabled = index > 0,
+                        onClick = {
+                            if (index > 0) AppSettings.setCanvasProviderOrder(
+                                order.toMutableList().apply { add(index - 1, removeAt(index)) },
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    TvListRow(
+                        title = "Move down",
+                        value = "↓",
+                        enabled = index < order.lastIndex,
+                        onClick = {
+                            if (index < order.lastIndex) AppSettings.setCanvasProviderOrder(
+                                order.toMutableList().apply { add(index + 1, removeAt(index)) },
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        TvListRow(
+            title = "Check Community Canvas",
+            subtitle = "Current status: $communityStatus",
+            leadingIcon = SfIcons.Extension,
+            onClick = { scope.launch(Dispatchers.IO) { CommunityCanvas.checkAvailability() } },
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        TvDialogButton(text = "Reset to Defaults", onClick = AppSettings::resetCanvasProviderSettings)
+        Spacer(modifier = Modifier.height(6.dp))
+        TvDialogButton(text = "Done", onClick = onDismiss)
+    }
+}
+
+private fun canvasProviderLabel(id: String): String = when (id) {
+    CanvasProviderPolicy.SPOTIFY -> "Spotify"
+    CanvasProviderPolicy.APPLE -> "Apple Music"
+    CanvasProviderPolicy.TIDAL -> "Tidal"
+    CanvasProviderPolicy.COMMUNITY -> "Community Canvas"
+    else -> id
 }

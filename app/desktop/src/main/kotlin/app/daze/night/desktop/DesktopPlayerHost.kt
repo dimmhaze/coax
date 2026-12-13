@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.daze.night.data.canvas.CanvasArtwork
+import app.daze.night.data.canvas.CanvasProviderPolicy
 import app.daze.night.data.lyrics.LyricLine
 import app.daze.night.data.lyrics.LyricsSource
 import app.daze.night.data.lyrics.LyricsTranslation
@@ -223,6 +224,8 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
     }
     override val streamCeilingOverride = MutableStateFlow<AudioQuality?>(null)
     override val disableSpotifyCanvas = stored("disable_spotify_canvas", false)
+    override val canvasProviderOrder = MutableStateFlow(readCanvasProviderOrder())
+    override val disabledCanvasProviders = MutableStateFlow(readDisabledCanvasProviders())
     override val disableBlendEffects = stored("player_disable_blend_effects", false)
     override val showBestPart = stored("player_show_best_part", true)
     override val showListenTogetherButton = stored("player_show_listen_together_button", true)
@@ -267,9 +270,70 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
         persistence.saveInt(KEY_LYRICS_OFFSET, clamped)
     }
 
+    fun setCanvasProviderOrder(value: List<String>) {
+        val normalized = app.daze.night.data.settings.ProviderOrderPolicy.normalize(
+            savedOrder = value,
+            availableIds = CanvasProviderPolicy.availableProviders,
+            defaultOrder = CanvasProviderPolicy.spotifyPreferredDefault,
+        )
+        persistence.saveString(KEY_CANVAS_PROVIDER_ORDER, normalized.joinToString(","))
+        canvasProviderOrder.value = normalized
+        DesktopCanvasClient.clear()
+    }
+
+    fun setCanvasProviderEnabled(providerId: String, enabled: Boolean) {
+        if (providerId !in CanvasProviderPolicy.availableProviders) return
+        if (providerId == CanvasProviderPolicy.SPOTIFY) {
+            set(disableSpotifyCanvas, !enabled)
+        } else {
+            disabledCanvasProviders.value = if (enabled) {
+                disabledCanvasProviders.value - providerId
+            } else {
+                disabledCanvasProviders.value + providerId
+            }
+            persistence.saveString(
+                KEY_DISABLED_CANVAS_PROVIDERS,
+                disabledCanvasProviders.value.sorted().joinToString(","),
+            )
+        }
+        DesktopCanvasClient.clear()
+    }
+
+    fun resetCanvasProviderSettings() {
+        persistence.preferences.remove(KEY_CANVAS_PROVIDER_ORDER)
+        persistence.preferences.remove(KEY_DISABLED_CANVAS_PROVIDERS)
+        canvasProviderOrder.value = null
+        disabledCanvasProviders.value = emptySet()
+        set(disableSpotifyCanvas, false)
+        DesktopCanvasClient.clear()
+    }
+
+    private fun readCanvasProviderOrder(): List<String>? =
+        persistence.string(KEY_CANVAS_PROVIDER_ORDER, UNSET).takeUnless { it == UNSET }
+            ?.split(',')
+            ?.map(String::trim)
+            ?.filter(String::isNotBlank)
+            ?.let { saved ->
+                app.daze.night.data.settings.ProviderOrderPolicy.normalize(
+                    savedOrder = saved,
+                    availableIds = CanvasProviderPolicy.availableProviders,
+                    defaultOrder = CanvasProviderPolicy.spotifyPreferredDefault,
+                )
+            }
+
+    private fun readDisabledCanvasProviders(): Set<String> =
+        persistence.string(KEY_DISABLED_CANVAS_PROVIDERS, "")
+            .split(',')
+            .map(String::trim)
+            .filter { it in CanvasProviderPolicy.availableProviders && it != CanvasProviderPolicy.SPOTIFY }
+            .toSet()
+
     private const val KEY_LAST_SCREEN = "last_player_screen"
     private const val KEY_PLAYER_THEME = "player_theme"
     private const val KEY_LYRICS_OFFSET = "lyrics_offset_ms"
+    private const val KEY_CANVAS_PROVIDER_ORDER = "canvas_provider_order"
+    private const val KEY_DISABLED_CANVAS_PROVIDERS = "disabled_canvas_providers"
+    private const val UNSET = "\u0000unset"
 }
 
 /** Which glyph a mixer gets, from the only thing Java Sound says about it: its name. */

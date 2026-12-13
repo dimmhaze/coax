@@ -1,110 +1,67 @@
 package app.daze.night.data.canvas
 
 import app.daze.night.data.DebugLog as Log
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.flow.MutableStateFlow
 
+/** Playback lookup for the Daze Community Canvas index. No account credentials are sent here. */
 object CommunityCanvas {
 
     private const val TAG = "CommunityCanvas"
-    private const val MANIFEST = "https://vivimusicanvas.mkmdevilmi.workers.dev/canvas.json"
     private const val TTL_MS = 30L * 60 * 1000
+    private const val RETRY_MS = 2L * 60 * 1000
 
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    val availability = MutableStateFlow("Not checked")
 
-    private data class Entry(
-        val song: String,
-        val artist: String,
-        val album: String,
-        val url: String,
-    )
-
-    @Volatile private var entries: List<Entry> = emptyList()
-    @Volatile private var fetchedAtMs = 0L
+    @Volatile private var entries = emptyList<CommunityCanvasIndex.Item>()
+    @Volatile private var successfulFetchAtMs = 0L
+    @Volatile private var retryAfterMs = 0L
+    @Volatile private var hasSuccessfulFetch = false
 
     fun search(title: String, artist: String, album: String?): CanvasArtwork? {
-        val index = manifest().ifEmpty { return null }
-
         val wantTitle = title.normalizeForMatch()
         val wantArtist = artist.normalizeForMatch()
-        val wantAlbum = album?.normalizeForMatch()
-
-        val hit = index.firstOrNull { entry ->
-            val song = entry.song.normalizeForMatch()
-            val credited = entry.artist.normalizeForMatch()
-            val listed = entry.album.normalizeForMatch()
-            val titleOk = song.isNotBlank() &&
-                (wantTitle.contains(song) || song.contains(wantTitle))
-            val artistOk = credited.isNotBlank() &&
-                (wantArtist.contains(credited) || credited.contains(wantArtist))
-            val albumOk = listed.isBlank() || wantAlbum.isNullOrBlank() || listed == wantAlbum
-            titleOk && artistOk && albumOk
+        val hit = manifest().firstOrNull { item ->
+            item.title.normalizeForMatch() == wantTitle &&
+                item.artist.normalizeForMatch() == wantArtist
         } ?: return null
-
-        Log.d(TAG, "manifest hit for '${hit.song}' by '${hit.artist}'")
-        return CanvasArtwork(
-            url = hit.url,
-            title = hit.song,
-            artist = hit.artist,
-            album = hit.album.takeIf { it.isNotBlank() },
-        )
+        val url = CommunityCanvasIndex.mediaUrl(hit.videoId) ?: return null
+        // This contract is track-only; the index carries no album metadata to validate.
+        return CanvasArtwork(url = url, title = title, artist = artist, album = album)
     }
 
-    fun searchAlbum(album: String, artist: String): CanvasArtwork? {
-        val index = manifest().ifEmpty { return null }
+    /** The current Daze index has no album-key schema, so album-level matches are unsupported. */
+    fun searchAlbum(album: String, artist: String): CanvasArtwork? = null
 
-        val wantAlbum = album.normalizeForMatch()
-        val wantArtist = artist.normalizeForMatch()
-        if (wantAlbum.isBlank()) return null
-
-        val hit = index.firstOrNull { entry ->
-            val listed = entry.album.normalizeForMatch()
-            val credited = entry.artist.normalizeForMatch()
-            listed == wantAlbum && credited.isNotBlank() &&
-                (wantArtist.contains(credited) || credited.contains(wantArtist))
-        } ?: return null
-
-        Log.d(TAG, "manifest hit for album '${hit.album}' by '${hit.artist}'")
-        return CanvasArtwork(
-            url = hit.url,
-            title = hit.album,
-            artist = hit.artist,
-            album = hit.album,
-        )
+    fun checkAvailability(): String {
+        manifest(force = true)
+        return availability.value
     }
 
     @Synchronized
-    private fun manifest(): List<Entry> {
+    private fun manifest(force: Boolean = false): List<CommunityCanvasIndex.Item> {
         val now = System.currentTimeMillis()
-        if (entries.isNotEmpty() && now - fetchedAtMs < TTL_MS) return entries
+        if (!force && hasSuccessfulFetch && now - successfulFetchAtMs < TTL_MS) return entries
+        if (!force && !hasSuccessfulFetch && now < retryAfterMs) return entries
 
-        val body = canvasGet(MANIFEST, mapOf("User-Agent" to CANVAS_UA))
-        if (body == null) {
-            fetchedAtMs = now
+        val (code, body) = canvasGetWithStatus(
+            CommunityCanvasIndex.INDEX_URL,
+            mapOf("User-Agent" to CANVAS_UA),
+        )
+        val parsed = if (code in 200..299 && body != null) CommunityCanvasIndex.parse(body) else null
+        if (parsed != null) {
+            entries = parsed
+            successfulFetchAtMs = now
+            retryAfterMs = 0L
+            hasSuccessfulFetch = true
+            availability.value = "Available · ${parsed.size} tracks"
+            Log.d(TAG, "Daze index holds ${parsed.size} tracks")
             return entries
         }
 
-        val parsed = runCatching {
-            json.parseToJsonElement(body).jsonObject["items"]?.jsonArray
-                ?.mapNotNull { item ->
-                    val obj = item.jsonObject
-                    Entry(
-                        song = obj["song"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
-                        artist = obj["artist"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
-                        album = obj["album"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-                        url = obj["url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
-                    )
-                }
-        }.getOrNull().orEmpty()
-
-        if (parsed.isNotEmpty()) {
-            Log.d(TAG, "manifest holds ${parsed.size} entries")
-            entries = parsed
-        }
-        fetchedAtMs = now
+        retryAfterMs = now + RETRY_MS
+        hasSuccessfulFetch = false
+        availability.value = CommunityCanvasIndex.availabilityStatus(code, parsed)
+        Log.d(TAG, "Daze index unavailable ($code); keeping ${entries.size} stale tracks")
         return entries
     }
 }

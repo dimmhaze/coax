@@ -150,8 +150,10 @@ internal fun TvNowPlayingStage(
     val underControls by animateFloatAsState(if (controlsVisible) 1f else 0f, tween(320), label = "lyricsFade")
     val canvasEnabled by AppSettings.animatedCanvas.collectAsState()
     val disableSpotifyCanvas by AppSettings.disableSpotifyCanvas.collectAsState()
+    val canvasProviderOrder by AppSettings.canvasProviderOrder.collectAsState()
+    val disabledCanvasProviders by AppSettings.disabledCanvasProviders.collectAsState()
     var canvas by remember(song.videoId) { mutableStateOf<CanvasArtwork?>(null) }
-    LaunchedEffect(song.videoId, canvasEnabled, disableSpotifyCanvas) {
+    LaunchedEffect(song.videoId, canvasEnabled, disableSpotifyCanvas, canvasProviderOrder, disabledCanvasProviders) {
         canvas = null
         canvas = if (canvasEnabled) CanvasRepository.canvasFor(song) else null
     }

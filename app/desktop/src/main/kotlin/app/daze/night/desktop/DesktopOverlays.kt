@@ -64,6 +64,7 @@ internal enum class DesktopSettingsPage {
     AUDIO_OUTPUT,
     LISTEN_TOGETHER,
     LYRICS_SOURCES,
+    CANVAS_SOURCES,
     TRANSLATION_LANGUAGE,
     SPOTIFY_CANVAS,
     INTEGRATIONS,

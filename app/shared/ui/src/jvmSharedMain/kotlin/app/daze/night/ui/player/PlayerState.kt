@@ -41,10 +41,20 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
     val canvasOverCellular by PlayerSettings.canvasOverCellular.collectAsStateWithLifecycle()
     val disableSpotifyCanvas by PlayerSettings.disableSpotifyCanvas.collectAsStateWithLifecycle()
     val prioritizeSpotifyCanvas by PlayerSettings.prioritizeSpotifyCanvas.collectAsStateWithLifecycle()
+    val canvasProviderOrder by PlayerSettings.canvasProviderOrder.collectAsStateWithLifecycle()
+    val disabledCanvasProviders by PlayerSettings.disabledCanvasProviders.collectAsStateWithLifecycle()
     val meteredConnection by PlayerSettings.meteredConnection.collectAsStateWithLifecycle()
     val canvasAllowedNow = canvasEnabled && (meteredConnection != true || canvasOverCellular)
     var canvas by remember(song.title, song.artist) { mutableStateOf<CanvasArtwork?>(null) }
-    LaunchedEffect(song.videoId, song.albumName, canvasAllowedNow, prioritizeSpotifyCanvas, disableSpotifyCanvas) {
+    LaunchedEffect(
+        song.videoId,
+        song.albumName,
+        canvasAllowedNow,
+        prioritizeSpotifyCanvas,
+        disableSpotifyCanvas,
+        canvasProviderOrder,
+        disabledCanvasProviders,
+    ) {
         if (!canvasAllowedNow) {
             canvas = null
             return@LaunchedEffect

@@ -186,6 +186,7 @@ fun SettingsScreen(
     onOpenReplay: () -> Unit,
     onDriveBackup: () -> Unit,
     onLyricsSources: () -> Unit,
+    onCanvasSources: () -> Unit = {},
     onTranslationLanguage: () -> Unit,
     onSources: () -> Unit,
     onListenTogether: () -> Unit,
@@ -1274,6 +1275,16 @@ fun SettingsScreen(
                         Chevron()
                     }
                 }
+            }
+            val canvasSourcesTitle = "Canvas sources"
+            row(canvasSourcesTitle, "canvas", "providers", "priority") {
+                SettingsRow(
+                    icon = SfIcons.Animation,
+                    title = canvasSourcesTitle,
+                    subtitle = "Choose providers and set their priority",
+                    trailing = { Chevron() },
+                    onClick = onCanvasSources,
+                )
             }
             val artistSignaturesTitle = stringResource(R.string.artist_signatures)
             row(artistSignaturesTitle, "signature", "artist", "logo") {

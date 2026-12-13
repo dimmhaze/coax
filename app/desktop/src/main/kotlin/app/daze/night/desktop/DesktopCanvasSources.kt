@@ -1,5 +1,6 @@
 package app.daze.night.desktop
 
+import app.daze.night.data.canvas.CommunityCanvasIndex
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -87,6 +88,16 @@ internal fun canvasGet(url: String, headers: Map<String, String> = emptyMap()): 
     val response = canvasClient.send(builder.GET().build(), HttpResponse.BodyHandlers.ofString())
     if (response.statusCode() in 200..299) response.body() else null
 }.getOrNull()
+
+/** Status-aware GET used by provider settings to report Community Canvas availability. */
+internal fun canvasGetWithStatus(url: String, headers: Map<String, String> = emptyMap()): Pair<Int, String?> = runCatching {
+    val builder = HttpRequest.newBuilder(URI.create(url))
+        .timeout(Duration.ofSeconds(15))
+        .header("User-Agent", CANVAS_UA)
+    headers.forEach { (name, value) -> builder.header(name, value) }
+    val response = canvasClient.send(builder.GET().build(), HttpResponse.BodyHandlers.ofString())
+    response.statusCode() to response.body().takeIf { response.statusCode() in 200..299 }
+}.getOrDefault(-1 to null)
 
 private fun query(base: String, params: List<Pair<String, String>>): String =
     params.joinToString("&", prefix = "$base?") { (name, value) ->
