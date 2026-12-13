@@ -73,6 +73,8 @@ internal enum class DesktopSettingsPage {
 internal enum class DesktopSettingsCategory(val key: String, val fallback: String) {
     DOWNLOADS("downloads", "Downloads"),
     PLAYBACK("playback", "Playback"),
+    // The phone's AppRoute.Sources: a page of its own in Settings.
+    SOURCES("source", "Sources"),
     CONTENT_PREFERENCES("content_preferences", "Content preferences"),
     APPEARANCE("appearance", "Appearance"),
     PERFORMANCE("performance", "Performance"),
@@ -83,8 +85,6 @@ internal enum class DesktopSettingsCategory(val key: String, val fallback: Strin
     LANGUAGE("language", "Language"),
     ACCOUNT("account_integrations", "Account & integrations"),
     ABOUT("about", "About"),
-    // The phone's AppRoute.Sources: a page of its own, opened from Playback's Audio quality group.
-    SOURCES("source", "Sources"),
     ;
 
     val title: String get() = DesktopStrings[key, fallback]
