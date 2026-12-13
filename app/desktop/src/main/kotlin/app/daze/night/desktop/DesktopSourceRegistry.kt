@@ -385,9 +385,7 @@ internal object DesktopSourceRegistry {
                     "for '${song.title}' before YouTube",
             )
             val lookup = scope.async(Dispatchers.IO) {
-                withTimeoutOrNull(DesktopDirectSourcePolicy.LOOKUP_TIMEOUT_MS) {
-                    firstSubstitute(directAddons, song, quality, strictDirectMatch = true)
-                }
+                firstSubstitute(directAddons, song, quality, strictDirectMatch = true)
             }
             val direct = withTimeoutOrNull(DesktopDirectSourcePolicy.LOOKUP_TIMEOUT_MS) { lookup.await() }
             if (DesktopListenTogether.state.value.inParty) {
