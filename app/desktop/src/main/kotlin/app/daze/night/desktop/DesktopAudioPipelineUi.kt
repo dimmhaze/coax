@@ -93,19 +93,29 @@ internal fun DesktopAudioPipelineDialog(
                 )
             }
             PipelineStage(DesktopStrings["pipeline_output_device", "Output"]) {
-                PipelineRow(DesktopStrings["pipeline_output_api", "Output API"], "javax.sound")
+                PipelineRow(DesktopStrings["pipeline_output_api", "Output API"], pipeline.outputPath?.api)
+                PipelineRow(DesktopStrings["pipeline_output_mode", "Output mode"], pipeline.outputPath?.mode)
+                PipelineRow(
+                    DesktopStrings["pipeline_bit_perfect", "Bit-perfect output"],
+                    pipeline.outputPath?.let {
+                        if (it.bitPerfectSupported) "Supported" else "Not supported"
+                    },
+                )
                 PipelineRow(DesktopStrings["pipeline_device_name", "Device"], pipeline.deviceName)
                 PipelineRow(
-                    DesktopStrings["pipeline_pcm_format", "PCM format"],
+                    DesktopStrings["pipeline_pcm_format", "App PCM format"],
                     pipeline.outputBytesPerSample?.let {
                         if (pipeline.outputIsFloat == true) "32-bit float" else "${it * 8}-bit"
                     },
                 )
                 PipelineRow(
-                    DesktopStrings["pipeline_sample_rate", "Sample rate"],
+                    DesktopStrings["pipeline_app_sample_rate", "App sample rate"],
                     pipeline.outputSampleRateHz?.let { "${it / 1000.0} kHz" },
                 )
-                PipelineRow(DesktopStrings["pipeline_channels", "Channels"], channelLabel(pipeline.outputChannels))
+                PipelineRow(
+                    DesktopStrings["pipeline_app_channels", "App channels"],
+                    channelLabel(pipeline.outputChannels),
+                )
                 PipelineRow(
                     DesktopStrings["pipeline_buffers", "Buffer"],
                     pipeline.bufferBytes.takeIf { it > 0 }?.let { "${it / 1024} KB" },

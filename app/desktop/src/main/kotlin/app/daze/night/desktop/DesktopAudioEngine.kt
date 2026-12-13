@@ -1897,6 +1897,7 @@ class DesktopPlaybackEngine(
             outputChannels = out.channels.takeIf { sink.isOpen },
             outputIsFloat = out.isFloat.takeIf { sink.isOpen },
             outputBytesPerSample = out.bytesPerSample.takeIf { sink.isOpen },
+            outputPath = sink.outputPath,
             deviceName = sink.deviceName,
             bufferBytes = sink.bufferBytes,
             equalizerEnabled = equalizerEnabled,
