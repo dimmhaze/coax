@@ -24,7 +24,7 @@ object AutomixModels {
     class Model(val fileName: String, val bytes: Long, val sha256: String)
 
     private const val RELEASE_URL =
-        "https://github.com/syrrnight/daze/releases/latest/download/model_"
+        "https://github.com/stillrever/daze/releases/download/AIModels/model_"
 
     val BEAT = Model(
         BeatTracker.MODEL_ASSET,

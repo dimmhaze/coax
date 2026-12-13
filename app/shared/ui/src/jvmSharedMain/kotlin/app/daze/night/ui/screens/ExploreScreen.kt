@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -50,6 +52,9 @@ import app.daze.night.data.model.ShelfItem
 import app.daze.night.data.model.UiState
 import app.daze.night.ui.components.MessageState
 import app.daze.night.ui.components.PAGE_GUTTER
+import app.daze.night.ui.components.ShelfRow
+import app.daze.night.data.model.HEADER_ART_PX
+import app.daze.night.data.model.artworkAt
 import app.daze.night.ui.components.PullToRefresh
 import app.daze.night.ui.components.ShimmerBox
 import app.daze.night.ui.components.feedSkeleton
@@ -100,8 +105,13 @@ fun ExploreScreen(
                         )
                     }
                 }
-                items(shelves.size, key = { "shelf:$it:${shelves[it].title}" }) { index ->
-                    val shelf = shelves[index]
+                shelves.firstOrNull()?.let { hero ->
+                    item(key = "hero:${hero.title}") {
+                        EditorialRow(hero, onItemClick = { onShelfItemClick(it, hero.title) })
+                    }
+                }
+                items((shelves.size - 1).coerceAtLeast(0), key = { "shelf:$it:${shelves[it + 1].title}" }) { index ->
+                    val shelf = shelves[index + 1]
                     Shelf(shelf = shelf, onItemClick = { onShelfItemClick(it, shelf.title) })
                 }
                 if (shelves.isNotEmpty()) {
@@ -133,11 +143,27 @@ fun ExploreScreen(
                         }
                     }
                     is UiState.Success -> {
-                        val rows = state.data.flatMap(MoodGenreSection::items)
+                        val pairs = state.data.flatMap(MoodGenreSection::items)
                             .distinctBy { it.browseId to it.params }
-                            .chunked(columns)
-                        items(rows, key = { row -> row.first().let { "${it.browseId}|${it.params}" } }) { row ->
-                            MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick)
+                            .chunked(2)
+                        item(key = "moods") {
+                            ShelfRow(
+                                contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                                horizontalArrangement = Arrangement.spacedBy(MOOD_SPACING),
+                                modifier = Modifier.padding(bottom = 26.dp),
+                            ) {
+                                items(pairs, key = { pair -> pair.first().let { "${it.browseId}|${it.params}" } }) { pair ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(MOOD_SPACING)) {
+                                        pair.forEach { item ->
+                                            MoodGenreCard(
+                                                item = item,
+                                                onClick = { onCategoryClick(item) },
+                                                modifier = Modifier.width(CATEGORY_TILE_WIDTH),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -336,6 +362,64 @@ fun MoodGenrePlaylistsScreen(
             }
             is UiState.Success -> items(state.data, key = { it.title }) { shelf ->
                 Shelf(shelf = shelf, onItemClick = onItemClick)
+            }
+        }
+    }
+}
+
+private val CATEGORY_TILE_WIDTH = 180.dp
+private val EDITORIAL_MAX_WIDTH = 360.dp
+private val EDITORIAL_SHAPE = RoundedCornerShape(10.dp)
+
+@Composable
+private fun EditorialRow(shelf: HomeShelf, onItemClick: (ShelfItem) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 26.dp)) {
+        val cardWidth = (maxWidth * .88f).coerceAtMost(EDITORIAL_MAX_WIDTH)
+        val eyebrow = localizeShelfTitle(shelf.title).uppercase()
+        ShelfRow(
+            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(shelf.items, key = { it.browseId ?: it.title }) { item ->
+                Column(
+                    Modifier
+                        .width(cardWidth)
+                        .clip(EDITORIAL_SHAPE)
+                        .clickable { onItemClick(item) },
+                ) {
+                    Text(
+                        eyebrow,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                    Text(
+                        item.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        localizeCardSubtitle(item.subtitle),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    AsyncImage(
+                        model = item.thumbnailUrl.artworkAt(HEADER_ART_PX),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1.5f)
+                            .clip(EDITORIAL_SHAPE)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    )
+                }
             }
         }
     }

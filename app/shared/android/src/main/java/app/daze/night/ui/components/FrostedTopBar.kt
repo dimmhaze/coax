@@ -92,6 +92,7 @@ fun FrostedTopBar(
     refreshing: Boolean = false,
     pullFraction: () -> Float = { 0f },
     accessory: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -151,6 +152,11 @@ fun FrostedTopBar(
                 }
             }
             val edge = if (useFloatingChrome) BAR_GUTTER else 4.dp
+            if (onBack == null && leading != null) {
+                Box(Modifier.align(Alignment.CenterStart).padding(start = edge)) {
+                    if (useFloatingChrome) ArtworkPageActions(hazeState = backButtonHazeState, content = leading) else leading()
+                }
+            }
             Row(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -280,7 +286,7 @@ private fun Modifier.artworkActionEdgePadding(): Modifier = layout { measurable,
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
-private fun artworkPageSurface(
+internal fun artworkPageSurface(
     shape: CornerBasedShape,
     hazeState: HazeState?,
 ): Modifier {

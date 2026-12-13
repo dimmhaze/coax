@@ -6,6 +6,10 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import app.daze.night.data.listentogether.JamInviteLink
 import app.daze.night.playback.MusicLink
@@ -32,7 +36,10 @@ class TvActivity : ComponentActivity() {
 
         app.daze.night.data.link.LinkHub.init(applicationContext, "tv")
         app.daze.night.data.link.LinkRemote.start()
+        val playIntro = savedInstanceState == null &&
+            (intent?.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER) == true || intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true)
         setContent {
+            var showIntro by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(playIntro) }
             DazeTvTheme {
                 DazeTheme(darkTheme = true) {
                     val mediaController = rememberMediaController()
@@ -42,11 +49,19 @@ class TvActivity : ComponentActivity() {
                     }
                     val playerState = rememberPlayerState(mediaController)
 
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
                     TvApp(
                         viewModel = viewModel,
                         mediaController = mediaController,
                         playerState = playerState,
                     )
+                    if (showIntro) {
+                        app.daze.night.ui.intro.DazeIntro(
+                            logo = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_logo),
+                            onFinished = { showIntro = false },
+                        )
+                    }
+                    }
                 }
             }
         }

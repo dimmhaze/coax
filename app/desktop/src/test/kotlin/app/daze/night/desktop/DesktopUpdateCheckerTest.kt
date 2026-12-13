@@ -37,9 +37,9 @@ class DesktopUpdateCheckerTest {
 
     @Test
     fun acceptsOnlyDazeReleaseAssetUrls() {
-        assertTrue(DesktopUpdateChecker.isDazeReleaseAsset(URI("https://github.com/syrrnight/daze/releases/download/v1.0.1/daze.msi")))
-        assertFalse(DesktopUpdateChecker.isDazeReleaseAsset(URI("http://github.com/syrrnight/daze/releases/download/v1.0.1/daze.msi")))
-        assertFalse(DesktopUpdateChecker.isDazeReleaseAsset(URI("https://example.com/syrrnight/daze/releases/download/v1.0.1/daze.msi")))
-        assertFalse(DesktopUpdateChecker.isDazeReleaseAsset(URI("https://github.com@evil.example/syrrnight/daze/releases/download/v1.0.1/daze.msi")))
+        assertTrue(DesktopUpdateChecker.isDazeReleaseAsset(URI("https://github.com/stillrever/daze/releases/download/v1.0.1/daze.msi")))
+        assertFalse(DesktopUpdateChecker.isDazeReleaseAsset(URI("http://github.com/stillrever/daze/releases/download/v1.0.1/daze.msi")))
+        assertFalse(DesktopUpdateChecker.isDazeReleaseAsset(URI("https://example.com/stillrever/daze/releases/download/v1.0.1/daze.msi")))
+        assertFalse(DesktopUpdateChecker.isDazeReleaseAsset(URI("https://github.com@evil.example/stillrever/daze/releases/download/v1.0.1/daze.msi")))
     }
 }

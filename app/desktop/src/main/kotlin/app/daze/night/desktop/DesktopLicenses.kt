@@ -40,7 +40,7 @@ internal object DesktopLicenses {
                 DesktopLicense(
                     "Beat This! and Open-Unmix UMX-HQ",
                     "MIT",
-                    "https://github.com/syrrnight/daze/blob/main/third-party-licenses/NOTICE.txt",
+                    "https://github.com/stillrever/daze/blob/main/third-party-licenses/NOTICE.txt",
                     "Analysis models by JKU Linz and Inria; their license texts are bundled with Daze.",
                 ),
                 DesktopLicense(

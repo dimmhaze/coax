@@ -51,7 +51,7 @@ suspend fun manifest(): Result<AddonManifest> = manifests.get(
             }
             if (!manifest.isPlayable) {
                 val declared = manifest.resources.joinToString(", ")
-                throw AddonException("This addon declares $declared — Daze needs search")
+                throw AddonException("This addon declares $declared — daze needs search")
             }
             if (manifest.requiresDazeAuth) authRequired = true
             manifest
@@ -208,7 +208,7 @@ private fun endpoint(segments: List<String>, params: Map<String, String>): Strin
                         response.code == 404 -> throw AddonNotFound()
                         response.code >= 500 -> throw AddonUnavailable("HTTP ${response.code}")
                         response.code != 429 -> throw AddonException("HTTP ${response.code}")
-                        attempt >= MAX_RETRIES -> throw AddonUnavailable("This addon is rate limiting Daze")
+                        attempt >= MAX_RETRIES -> throw AddonUnavailable("This addon is rate limiting daze")
                         else -> retryAfterMs(response.header("Retry-After"), attempt)
                     }
                 }
@@ -232,7 +232,7 @@ private fun endpoint(segments: List<String>, params: Map<String, String>): Strin
         val parsed = url.toHttpUrlOrNull() ?: throw AddonException("Invalid addon URL")
         val loopback = parsed.host == "localhost" || parsed.host == "127.0.0.1" || parsed.host == "::1"
         if (!parsed.isHttps && !loopback) {
-            throw AddonException("This addon asks for Daze verification but isn't using HTTPS")
+            throw AddonException("This addon asks for daze verification but isn't using HTTPS")
         }
         return AddonAuth.headersFor(parsed.host, rejectedToken)
     }

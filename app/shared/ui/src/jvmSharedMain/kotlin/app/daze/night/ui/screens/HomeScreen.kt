@@ -76,7 +76,6 @@ import app.daze.night.ui.components.PullToRefresh
 import app.daze.night.ui.components.SHELF_CARD_WIDTH
 import app.daze.night.ui.components.VideoThumbnails
 import app.daze.night.ui.components.SearchPlayingBars
-import app.daze.night.ui.components.SignInBanner
 import app.daze.night.ui.components.feedMoreSkeleton
 import app.daze.night.ui.components.feedSkeleton
 import app.daze.night.ui.components.recentlyPlayedSkeleton
@@ -111,8 +110,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues,
     title: String?,
-    signedIn: Boolean = true,
-    onSignIn: (() -> Unit)? = null,
     onItemLongPress: ((ShelfItem) -> Unit)? = null,
     onLoadMore: (() -> Unit)? = null,
     loadingMore: Boolean = false,
@@ -128,6 +125,7 @@ fun HomeScreen(
     onMoodsShowAll: () -> Unit = {},
     artworkMotion: Boolean = true,
     replayYear: ReplayYearBadge? = null,
+    showLogo: Boolean = true,
 ) {
     val feedReady = state !is UiState.Loading
     CompositionLocalProvider(
@@ -155,16 +153,7 @@ fun HomeScreen(
             },
         ) {
             if (title != null) {
-                item { HomeTitle(title, replayYear) }
-            }
-            if (!signedIn && onSignIn != null) {
-                item {
-                    SignInBanner(
-                        onSignIn = onSignIn,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                        motion = LocalArtworkMotion.current && !listState.isScrollInProgress,
-                    )
-                }
+                item { HomeTitle(title, replayYear, showLogo) }
             }
             if (onTopPickClick != null) {
                 when {
@@ -403,6 +392,7 @@ fun CompactTrackRow(
 private fun HomeTitle(
     title: String,
     replayYear: ReplayYearBadge? = null,
+    showLogo: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val style = MaterialTheme.typography.displayLarge
@@ -412,16 +402,18 @@ private fun HomeTitle(
             modifier = Modifier.padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .height(logoHeight)
-                    .aspectRatio(LOGO_ASPECT),
-            )
+            if (showLogo) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_logo),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .height(logoHeight)
+                        .aspectRatio(LOGO_ASPECT),
+                )
+            }
             if (replayYear != null) {
-                Spacer(Modifier.width(14.dp))
+                if (showLogo) Spacer(Modifier.width(14.dp))
                 ReplayYearButton(replayYear, height = logoHeight * 0.68f)
             }
         }

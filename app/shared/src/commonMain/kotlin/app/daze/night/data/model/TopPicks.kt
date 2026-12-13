@@ -27,7 +27,7 @@ enum class TopPickKind {
 }
 
 @Serializable
-enum class TopPickMood(val params: String, val shelfWords: List<String> = emptyList()) {
+enum class TopPickMood(val category: String, val shelfWords: List<String> = emptyList()) {
     ENERGY(ENERGIZE),
     RELAX(CHILL_CATEGORY, listOf("unwind", "peaceful", "relaxing", "laidback")),
     FEELING_BLUE(SAD, listOf("sad", "melanchol", "lonely")),
@@ -60,23 +60,19 @@ enum class TopPickMood(val params: String, val shelfWords: List<String> = emptyL
     ;
 
     val isCoreMood: Boolean get() = ordinal <= LOVE.ordinal
-
-    companion object {
-        const val CATEGORY_BROWSE_ID = "FEmusic_moods_and_genres_category"
-    }
 }
 
-private const val CHILL_CATEGORY = "ggMPOg1uX1JOQWZFeDByc2Jm"
-private const val COMMUTE = "ggMPOg1uX044Z2o5WERLckpU"
-private const val ENERGIZE = "ggMPOg1uX2lRZUZiMnNrQnJW"
-private const val FEEL_GOOD_CATEGORY = "ggMPOg1uXzZQbDB5eThLRTQ3"
-private const val FOCUS_CATEGORY = "ggMPOg1uX0NvNGNhWThMYWRh"
-private const val GAMING_CATEGORY = "ggMPOg1uX3NmUVV4Vzl3WGQ0"
-private const val PARTY_CATEGORY = "ggMPOg1uX0pmQ0s2V0JRclZs"
-private const val ROMANCE = "ggMPOg1uX0FzQ2FhZWtUY211"
-private const val SAD = "ggMPOg1uX0JLQ0gySWZKZVY1"
-private const val SLEEP_CATEGORY = "ggMPOg1uX1MxaFQ3Z0JMZkN4"
-private const val WORKOUT = "ggMPOg1uX09LWkhnTjRGRUJh"
+private const val CHILL_CATEGORY = "Chill"
+private const val COMMUTE = "Commute"
+private const val ENERGIZE = "Energize"
+private const val FEEL_GOOD_CATEGORY = "Feel good"
+private const val FOCUS_CATEGORY = "Focus"
+private const val GAMING_CATEGORY = "Gaming"
+private const val PARTY_CATEGORY = "Party"
+private const val ROMANCE = "Romance"
+private const val SAD = "Sad"
+private const val SLEEP_CATEGORY = "Sleep"
+private const val WORKOUT = "Workout"
 
 @Serializable
 data class TopPick(

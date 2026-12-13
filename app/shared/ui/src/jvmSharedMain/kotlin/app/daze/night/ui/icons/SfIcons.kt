@@ -36,6 +36,8 @@ import com.composables.sfsymbols.monochrome.SFSliderVertical3
 import com.composables.sfsymbols.monochrome.SFAirpods
 import com.composables.sfsymbols.monochrome.SFQuoteBubble
 import com.composables.sfsymbols.monochrome.SFHouseFill
+import com.composables.sfsymbols.monochrome.SFMusicNoteSquareStackFill
+import com.composables.sfsymbols.monochrome.SFSquareGrid2x2Fill
 import com.composables.sfsymbols.monochrome.SFBooksVertical
 import com.composables.sfsymbols.monochrome.SFRepeat
 import com.composables.sfsymbols.monochrome.SFInfinity
@@ -326,8 +328,8 @@ object SfIcons {
     val ArrowDown: ImageVector by lazy { sym("SFArrowDown", SfSymbols.Monochrome.SFArrowDown) }
     val LyricsQuote: ImageVector by lazy { sym("SFQuoteBubble", SfSymbols.Monochrome.SFQuoteBubble) }
     val Home: ImageVector by lazy { sym("SFHouseFill", SfSymbols.Monochrome.SFHouseFill) }
-    val Library: ImageVector by lazy { sym("SFBooksVertical", SfSymbols.Monochrome.SFBooksVertical) }
-    val Explore: ImageVector by lazy { sym("SFSquareGrid2x2", SfSymbols.Monochrome.SFSquareGrid2x2) }
+    val Library: ImageVector by lazy { sym("SFMusicNoteSquareStackFill", SfSymbols.Monochrome.SFMusicNoteSquareStackFill) }
+    val Explore: ImageVector by lazy { sym("SFSquareGrid2x2Fill", SfSymbols.Monochrome.SFSquareGrid2x2Fill) }
     val Repeat: ImageVector by lazy { sym("SFRepeat", SfSymbols.Monochrome.SFRepeat) }
     val Infinity: ImageVector by lazy { sym("SFInfinity", SfSymbols.Monochrome.SFInfinity) }
     val Instrumental: ImageVector by lazy { sym("SFPianokeys", SfSymbols.Monochrome.SFPianokeys) }

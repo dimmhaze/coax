@@ -110,10 +110,10 @@ class DiscordRPC(
         context.getString(R.string.app_name).removeSuffix(" Dev")
 
     companion object {
-        const val PROJECT_URL = "https://github.com/syrrnight/daze"
+        const val PROJECT_URL = "https://github.com/stillrever/daze"
 
-        const val DEFAULT_BUTTON_1 = "Listen on Daze"
-        const val DEFAULT_BUTTON_2 = "Visit Daze"
+        const val DEFAULT_BUTTON_1 = "Listen on daze"
+        const val DEFAULT_BUTTON_2 = "Visit daze"
 
         private const val ART_PX = 480
 

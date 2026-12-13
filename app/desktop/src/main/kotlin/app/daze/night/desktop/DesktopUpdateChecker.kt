@@ -41,7 +41,7 @@ internal object DesktopUpdateChecker {
     )
 
     private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/syrrnight/daze/releases/latest"
+        "https://api.github.com/repos/stillrever/daze/releases/latest"
 
     val currentVersion: String = System.getProperty("daze.version") ?: "1.0.0"
     val currentVersionCode: Int = Integer.getInteger("daze.versionCode", 1)
@@ -158,7 +158,7 @@ internal object DesktopUpdateChecker {
 
     internal fun isDazeReleaseAsset(url: URI): Boolean =
         url.scheme == "https" && url.host == "github.com" && url.userInfo == null &&
-            url.path.startsWith("/syrrnight/daze/releases/download/")
+            url.path.startsWith("/stillrever/daze/releases/download/")
 
     private fun installerAsset(release: JsonObject, suffixes: List<String>): Pair<String, String>? {
         val assets = release["assets"]?.jsonArray?.mapNotNull { it as? JsonObject }.orEmpty()

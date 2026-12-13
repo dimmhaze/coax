@@ -741,7 +741,7 @@ private fun TopPickMood.style(): MoodStyle = when (this) {
     TopPickMood.WORK -> MoodStyle(Color(0xFF3E63C9), Color(0xFFC4D2FF), 2_000)
 }
 
-internal fun TopPickMood.titleRes() = when (this) {
+fun TopPickMood.titleRes() = when (this) {
     TopPickMood.ENERGY -> Res.string.mood_energy
     TopPickMood.RELAX -> Res.string.mood_relax
     TopPickMood.FEELING_BLUE -> Res.string.mood_feeling_blue

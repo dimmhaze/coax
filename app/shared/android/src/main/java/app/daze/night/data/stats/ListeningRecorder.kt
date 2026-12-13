@@ -1,6 +1,8 @@
 package app.daze.night.data.stats
 
 import app.daze.night.data.YtMusicRepository
+import app.daze.night.data.settings.AppSettings
+import app.daze.night.download.Downloads
 import app.daze.night.data.model.Song
 import app.daze.night.data.model.durationMillis
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +42,12 @@ object ListeningRecorder {
             PLAY_FLOOR_MS
         }
         val counts = !playCounted && playedThisTrack >= threshold
-        if (counts) playCounted = true
+        if (counts) {
+            playCounted = true
+            if (AppSettings.downloadHistorySongs.value && song.localUri == null && song.videoId.length == YOUTUBE_ID_LENGTH) {
+                Downloads.enqueueHeard(song)
+            }
+        }
 
         ListeningStats.record(enriched(song), step, counts)
 

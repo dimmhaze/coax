@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import app.daze.night.ui.icons.SfIcons
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -27,13 +31,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -44,7 +45,6 @@ import app.daze.night.data.model.ShelfItem
 import app.daze.night.data.model.UiState
 import app.daze.night.data.model.artworkAt
 import app.daze.night.sharedui.resources.Res
-import app.daze.night.sharedui.resources.ic_logo
 import app.daze.night.sharedui.resources.mixes_none
 import app.daze.night.sharedui.resources.mixes_yours
 import app.daze.night.sharedui.resources.radio_your_stations
@@ -53,13 +53,11 @@ import app.daze.night.ui.components.MessageState
 import app.daze.night.ui.components.PAGE_GUTTER
 import app.daze.night.ui.components.PullToRefresh
 import app.daze.night.ui.components.ShelfRow
-import app.daze.night.ui.components.SignInBanner
 import app.daze.night.ui.components.contextClick
 import app.daze.night.ui.components.feedSkeleton
 import app.daze.night.ui.components.longPressMenuClickable
 import app.daze.night.ui.components.thumbnailBorder
 import app.daze.night.ui.theme.rememberArtworkPalette
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,7 +107,6 @@ fun MixesScreen(
                 }
             }
             if (!signedIn) {
-                item(key = "sign-in") { SignInBanner(onSignIn = onSignIn) }
                 if (localStations.isNotEmpty()) {
                     item(key = "local-stations-title") {
                         Text(
@@ -119,6 +116,8 @@ fun MixesScreen(
                         )
                     }
                     item(key = "local-stations") { StationGrid(localStations, onLocalStationClick, null) }
+                } else {
+                    item(key = "empty") { MessageState(stringResource(Res.string.mixes_none)) }
                 }
                 return@LazyColumn
             }
@@ -174,7 +173,7 @@ internal fun StationGrid(
             .padding(horizontal = PAGE_GUTTER)
             .padding(bottom = 26.dp),
     ) {
-        val columns = if (maxWidth >= WIDE_GRID_WIDTH) 6 else 3
+        val columns = ((maxWidth + TILE_SPACING) / (STATION_MIN_WIDTH + TILE_SPACING)).toInt().coerceAtLeast(2)
         Column(verticalArrangement = Arrangement.spacedBy(TILE_SPACING)) {
             items.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(TILE_SPACING)) {
@@ -212,51 +211,55 @@ private fun StationTile(
             .contextClick(onLongPress),
     ) {
         AsyncImage(
-            model = item.thumbnailUrl.artworkAt(TILE_BLUR_ART_PX),
+            model = item.thumbnailUrl.artworkAt(HEADER_ART_PX),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = TILE_BLUR_OVERSCAN
-                    scaleY = TILE_BLUR_OVERSCAN
-                }
-                .blur(TILE_BLUR_RADIUS),
+            modifier = Modifier.fillMaxSize(),
         )
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = TILE_VEIL_ALPHA)),
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = .08f),
+                        .45f to Color.Black.copy(alpha = .28f),
+                        1f to Color.Black.copy(alpha = .82f),
+                    ),
+                ),
         )
-        Column(Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_logo),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier
-                        .fillMaxWidth(TILE_LOGO_FRACTION)
-                        .aspectRatio(LOGO_ASPECT),
-                )
-            }
+        Box(
+            Modifier
+                .align(Alignment.TopStart)
+                .padding(10.dp)
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = .18f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(SfIcons.Radio, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
+        }
+        Column(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(12.dp),
+        ) {
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp)
-                    .padding(bottom = 9.dp),
             )
+            if (item.subtitle.isNotBlank()) {
+                Text(
+                    text = localizeCardSubtitle(item.subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = .75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -407,18 +410,8 @@ private val MOOD_SUPERMIX = Regex("""^(.+?)\s+supermix$""", RegexOption.IGNORE_C
 private val NUMBERED_MIX = Regex("""^(.+?)\s+mix\s*(\d+)$""", RegexOption.IGNORE_CASE)
 
 private val TILE_SPACING = 12.dp
-private val TILE_CORNER = 12.dp
-private val WIDE_GRID_WIDTH = 600.dp
-
-private const val TILE_BLUR_ART_PX = 48
-private val TILE_BLUR_RADIUS = 24.dp
-
-private const val TILE_BLUR_OVERSCAN = 1.5f
-private const val TILE_VEIL_ALPHA = 0.18f
-
-private const val TILE_LOGO_FRACTION = 0.42f
-
-private const val LOGO_ASPECT = 730f / 484f
+private val TILE_CORNER = 16.dp
+private val STATION_MIN_WIDTH = 168.dp
 
 private val FEATURE_CARD_WIDTH = 240.dp
 private val FEATURE_CORNER = 14.dp

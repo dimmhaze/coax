@@ -265,6 +265,7 @@ fun SettingsScreen(
     val exportDownloads by AppSettings.exportDownloads.collectAsStateWithLifecycle()
     val syncDownloadedPlaylists by AppSettings.syncDownloadedPlaylists.collectAsStateWithLifecycle()
     val downloadLikedSongs by AppSettings.downloadLikedSongs.collectAsStateWithLifecycle()
+    val downloadHistorySongs by AppSettings.downloadHistorySongs.collectAsStateWithLifecycle()
     val stopOnTaskRemoved by AppSettings.stopOnTaskRemoved.collectAsStateWithLifecycle()
     val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val hideStatusBarInPlayer by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
@@ -568,6 +569,15 @@ fun SettingsScreen(
                     checked = downloadLikedSongs,
                     onCheckedChange = AppSettings::setDownloadLikedSongs,
                     subtitle = stringResource(R.string.download_liked_songs_subtitle),
+                )
+            }
+            val downloadHistoryTitle = stringResource(R.string.download_history_songs)
+            row(downloadHistoryTitle, "history", "played", "listened", "offline", "automatic") {
+                SettingsSubRow(
+                    title = downloadHistoryTitle,
+                    checked = downloadHistorySongs,
+                    onCheckedChange = AppSettings::setDownloadHistorySongs,
+                    subtitle = stringResource(R.string.download_history_songs_subtitle),
                 )
             }
         }
@@ -1826,9 +1836,9 @@ if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = 
             text = buildAnnotatedString {
                 append("daze $version\nmaintained by ")
                 val linkStyles = TextLinkStyles(style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline))
-                withLink(LinkAnnotation.Url("https://github.com/syrrnight", linkStyles)) { append("night") }
+                withLink(LinkAnnotation.Url("https://github.com/stillrever", linkStyles)) { append("rever") }
                 append("\n")
-                withLink(LinkAnnotation.Url("https://github.com/syrrnight/daze", linkStyles)) { append("GitHub") }
+                withLink(LinkAnnotation.Url("https://github.com/stillrever/daze", linkStyles)) { append("GitHub") }
                 append("  ")
                 withLink(LinkAnnotation.Url("https://daze.icu/", linkStyles)) { append("Website") }
             },
@@ -2538,12 +2548,14 @@ internal fun SettingsRow(
                 modifier = Modifier.size(ICON_SIZE),
             )
         } else if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(ICON_SIZE),
-            )
+            CompositionLocalProvider(app.daze.night.ui.icons.LocalIconBounceOnAppear provides true) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(ICON_SIZE),
+                )
+            }
         }
         Spacer(Modifier.width(ICON_GAP))
         Column(Modifier.weight(1f)) {

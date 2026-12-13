@@ -1,6 +1,21 @@
 package app.daze.night.ui.onboarding
 
 import app.daze.night.ui.icons.SfIcons
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.res.stringArrayResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.daze.night.data.settings.AppSettings
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.platform.LocalConfiguration
+import app.daze.night.ui.screens.SettingsCategory
+import app.daze.night.ui.screens.SettingsChoiceKind
+import app.daze.night.ui.screens.SettingsChoicePage
+import app.daze.night.ui.screens.SettingsScreen
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -95,7 +110,7 @@ fun OnboardingScreen(
     var name by rememberSaveable { mutableStateOf(initialName) }
     val focusManager = LocalFocusManager.current
 
-    BackHandler(enabled = page == PAGE_CONNECT) { page = PAGE_NAME }
+    BackHandler(enabled = page != PAGE_NAME) { page -= 1 }
     LaunchedEffect(signedIn, page) {
         if (signedIn && page == PAGE_CONNECT) onFinish()
     }
@@ -153,11 +168,17 @@ fun OnboardingScreen(
                             if (chosen.isEmpty()) return@next
                             focusManager.clearFocus()
                             onNameChosen(chosen)
-                            if (signedIn) onFinish() else page = PAGE_CONNECT
+                            page = PAGE_SETUP
                         },
                     )
+                    in PAGE_SETUP until PAGE_CONNECT -> SetupPage(
+                        category = SETUP_CATEGORIES[shown - PAGE_SETUP],
+                        first = shown == PAGE_SETUP,
+                        onBack = { page = shown - 1 },
+                        onNext = { if (shown + 1 == PAGE_CONNECT && signedIn) onFinish() else page = shown + 1 },
+                    )
                     else -> ConnectPage(
-                        onBack = { page = PAGE_NAME },
+                        onBack = { page = PAGE_CONNECT - 1 },
                         onSignIn = onSignIn,
                         onSkip = onFinish,
                     )
@@ -204,7 +225,7 @@ private fun ColumnScope.NamePage(
         }
     }
     Spacer(Modifier.height(24.dp))
-    Title(stringResource(R.string.onboarding_title))
+    RotatingTitle()
 
     Spacer(Modifier.weight(1f))
 
@@ -277,7 +298,7 @@ private fun ColumnScope.ConnectPage(
 }
 
 @Composable
-private fun Title(text: String) {
+private fun Title(text: String, minLines: Int = 1) {
     Text(
         text = text,
         style = MaterialTheme.typography.displayLarge.copy(
@@ -286,6 +307,7 @@ private fun Title(text: String) {
             letterSpacing = (-1.2).sp,
         ),
         color = Color.White,
+        minLines = minLines,
     )
 }
 
@@ -401,7 +423,8 @@ private fun BackButton(onClick: () -> Unit) {
 }
 
 private const val PAGE_NAME = 0
-private const val PAGE_CONNECT = 1
+private const val PAGE_SETUP = 1
+private val PAGE_CONNECT get() = PAGE_SETUP + SETUP_CATEGORIES.size
 
 private const val NAME_LIMIT = 40
 
@@ -411,3 +434,98 @@ private val ConnectPalettes = listOf(
     MeshPalette(listOf(Color(0xFFFF3D00), Color(0xFFD81B60), Color(0xFF8E24AA), Color(0xFFB71C1C))),
     MeshPalette(listOf(Color(0xFFF50057), Color(0xFFFF9100), Color(0xFFC51162), Color(0xFF4527A0))),
 )
+
+private const val TAGLINE_MILLIS = 2_800L
+
+@Composable
+private fun RotatingTitle() {
+    val lines = stringArrayResource(R.array.onboarding_taglines)
+    var index by remember { mutableIntStateOf(0) }
+    LaunchedEffect(lines.size) {
+        while (true) {
+            delay(TAGLINE_MILLIS)
+            index = (index + 1) % lines.size
+        }
+    }
+    AnimatedContent(
+        targetState = index,
+        transitionSpec = {
+            (slideInVertically(tween(420)) { it / 3 } + fadeIn(tween(420)))
+                .togetherWith(slideOutVertically(tween(320)) { -it / 3 } + fadeOut(tween(260)))
+        },
+        label = "tagline",
+    ) { shown -> Title(lines[shown], minLines = 2) }
+}
+
+private val SETUP_CATEGORIES = listOf(
+    SettingsCategory.DOWNLOADS,
+    SettingsCategory.PLAYBACK,
+    SettingsCategory.CONTENT_PREFERENCES,
+    SettingsCategory.APPEARANCE,
+)
+
+/** One settings category per page, using the real Settings rows so nothing drifts out of sync. */
+@Composable
+private fun ColumnScope.SetupPage(category: SettingsCategory, first: Boolean, onBack: () -> Unit, onNext: () -> Unit) {
+    var choice by remember(category) { mutableStateOf<SettingsChoiceKind?>(null) }
+    BackHandler(enabled = choice != null) { choice = null }
+
+    Spacer(Modifier.height(16.dp))
+    BackButton { if (choice != null) choice = null else onBack() }
+    Spacer(Modifier.height(20.dp))
+    if (first) {
+        Title(stringResource(R.string.onboarding_setup_title))
+        Spacer(Modifier.height(14.dp))
+        Text(
+            text = stringResource(R.string.onboarding_setup_body),
+            style = MaterialTheme.typography.bodyLarge,
+            fontSize = 17.sp,
+            lineHeight = 23.sp,
+            color = Color.White.copy(alpha = 0.72f),
+        )
+    }
+    Spacer(Modifier.height(20.dp))
+    Box(
+        Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp)),
+    ) {
+        val pad = PaddingValues(vertical = 12.dp)
+        val shown = choice
+        // Settings rows over the moving mesh: no page fill, frosted groups.
+        val scheme = MaterialTheme.colorScheme.copy(background = Color.Transparent, surfaceVariant = Color.White.copy(alpha = 0.12f))
+        MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        if (shown != null) {
+            SettingsChoicePage(choice = shown, onChosen = { choice = null }, onConfirmBitPerfect = {}, contentPadding = pad)
+        } else {
+            SettingsScreen(
+                windowWidth = LocalConfiguration.current.screenWidthDp.dp,
+                signedIn = false,
+                account = null,
+                onSignIn = {},
+                onSignOut = {},
+                onAccountScrobbling = {},
+                onEqualizer = {},
+                onOpenReplay = {},
+                onDriveBackup = {},
+                onLyricsSources = {},
+                onTranslationLanguage = {},
+                onSources = {},
+                onListenTogether = {},
+                onSpotifyCanvasAuth = {},
+                onAppLanguage = {},
+                onEditSignatureApi = {},
+                onConfirmBitPerfect = {},
+                onConfirmFixedVolume = {},
+                contentPadding = pad,
+                section = category,
+                onOpenChoice = { choice = it },
+            )
+        }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    PillButton(label = stringResource(R.string.onboarding_next), onClick = onNext, primary = true)
+    Spacer(Modifier.height(16.dp))
+}

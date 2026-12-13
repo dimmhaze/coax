@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Daze</string>
+    <string name="app_name">daze</string>
     <string name="playback_channel_name">지금 재생 중</string>
     <string name="download_channel_name">다운로드</string>
     <string name="download_channel_description">음악 폴더에 저장하는 중인 곡</string>
@@ -37,7 +37,7 @@
     <string name="on_device">기기 내</string>
     <string name="playlists">재생목록</string>
     <string name="new_playlist">새 재생목록</string>
-    <string name="saved_to_youtube_music">Daze에 저장했습니다</string>
+    <string name="saved_to_youtube_music">daze에 저장했습니다</string>
     <string name="sign_in">로그인</string>
     <string name="sign_out">로그아웃</string>
     <string name="signed_in">로그인함</string>
@@ -50,7 +50,7 @@
     <string name="auto_recents">최근</string>
     <string name="auto_liked">좋아요 표시한 음악</string>
     <string name="auto_login_title">폰에서 YouTube에 로그인하세요</string>
-    <string name="auto_login_subtitle">로그인하려면 폰에서 Daze를 여세요</string>
+    <string name="auto_login_subtitle">로그인하려면 폰에서 daze를 여세요</string>
     <string name="auto_empty_recents_title">최근 곡 없음</string>
     <string name="auto_empty_recents_subtitle">재생한 곡이 여기에 나타납니다</string>
     <string name="auto_empty_quick_picks_title">추천 없음</string>
@@ -92,7 +92,7 @@
     <string name="artists">아티스트</string>
     <string name="albums">앨범</string>
     <string name="no_album_metadata">출처 앨범을 명시한 음악이 없습니다.</string>
-    <string name="search_empty">Daze의 수많은 곡들을 검색하세요.</string>
+    <string name="search_empty">daze의 수많은 곡들을 검색하세요.</string>
     <string name="recent_searches">최근 검색</string>
     <string name="clear">지우기</string>
     <string name="search_hint">아티스트, 음악, 가사 등</string>
@@ -122,13 +122,13 @@
     <string name="youtube_premium_audio">YouTube Premium 오디오</string>
     <string name="youtube_premium_audio_subtitle">Premium 사용 중: 기본 160kbps 대신 더 높은 음질의 약 256kbps Opus로 스트리밍</string>
     <string name="spotify">Spotify</string>
-    <string name="spotify_connect_subtitle">로그인하여 재생목록을 불러오세요. 재생에는 Daze을 사용합니다.</string>
+    <string name="spotify_connect_subtitle">로그인하여 재생목록을 불러오세요. 재생에는 daze을 사용합니다.</string>
     <string name="spotify_sign_in">Spotify에 로그인</string>
     <string name="spotify_use_spdc_token">sp_dc 토큰 사용</string>
     <string name="spotify_disconnect">연결 해제</string>
     <string name="spotify_empty_playlists">이 계정에 재생목록이 없습니다</string>
     <string name="spotify_empty_tracks">이 재생목록에 곡이 없습니다</string>
-    <string name="spotify_track_unavailable">Daze에서 해당 곡을 찾을 수 없습니다</string>
+    <string name="spotify_track_unavailable">daze에서 해당 곡을 찾을 수 없습니다</string>
     <string name="account_scrobbling">계정 및 스크로블</string>
     <string name="rich_presence">활동 공유</string>
     <string name="scrobbling">스크로블</string>
@@ -157,16 +157,16 @@
     <string name="open_releases_page">릴리스 페이지 열기</string>
     <string name="whats_new">새로운 기능</string>
     <string name="log_copied">로그 복사함 · %1$d줄</string>
-    <string name="sign_in_youtube_music">Daze에 로그인</string>
+    <string name="sign_in_youtube_music">daze에 로그인</string>
     <string name="choose_a_channel">채널 선택</string>
-    <string name="channel_session_unavailable">아직 이 페이지에 세션 없음 — 먼저 Daze을 여세요</string>
+    <string name="channel_session_unavailable">아직 이 페이지에 세션 없음 — 먼저 daze을 여세요</string>
     <string name="channel_switch_instructions">아바타를 골라 전환하고, 이 채널 사용 버튼을 누르세요</string>
     <string name="use_this_channel">이 채널 사용</string>
     <string name="sign_in_discord">Discord에 로그인</string>
     <string name="personalized_recommendations">개인화된 추천 제공</string>
     <string name="play_next">다음에 재생</string>
     <string name="queue">대기열</string>
-    <string name="source_unrecognised">Daze가 이 링크를 확인할 수 없습니다</string>
+    <string name="source_unrecognised">daze가 이 링크를 확인할 수 없습니다</string>
     <string name="source_already_added">%1$s 소스로 이미 추가되었습니다</string>
     <string name="source_setup_required">눌러서 설정을 마치세요</string>
     <string name="source_skipped_by_quality">%1$s 이용 안 함 · %2$s 품질 설정됨</string>
@@ -183,7 +183,7 @@
     <string name="widget_previous">이전</string>
     <string name="widget_artwork">앨범 아트</string>
     <string name="widget_nothing_played">아직 재생 안 함</string>
-    <string name="widget_open_daze">Daze 열기</string>
+    <string name="widget_open_daze">daze 열기</string>
     <string name="widget_preview_title">곡 제목</string>
     <string name="widget_preview_artist">아티스트</string>
     <string name="widget_pill_label">지금 재생 4×1</string>
@@ -218,7 +218,7 @@
     <string name="cancel_all">모두 취소</string>
     <string name="language">언어</string>
     <string name="app_language">앱 언어</string>
-    <string name="app_language_description">Daze에서 사용할 언어를 선택하세요.</string>
+    <string name="app_language_description">daze에서 사용할 언어를 선택하세요.</string>
     <string name="english">영어</string>
     <string name="spanish">스페인어</string>
     <string name="french">프랑스어</string>
@@ -283,7 +283,7 @@
     <string name="smart_version_alignment_subtitle">오디오 파형을 분석해 정확히 일치하는 재생 시점을 맞춥니다</string>
     <string name="equalizer">이퀄라이저</string>
     <string name="equalizer_subtitle">음색, 음역대 7개, 좌우 균형</string>
-    <string name="equalizer_footer">음원이 시스템에 도달하기 전에 Daze에서 다듬습니다.</string>
+    <string name="equalizer_footer">음원이 시스템에 도달하기 전에 daze에서 다듬습니다.</string>
     <string name="equalizer_dynamic">동적</string>
     <string name="equalizer_manual">수동</string>
     <string name="equalizer_tone">음색</string>
@@ -306,7 +306,7 @@
     <string name="equalizer_bitstream_footer">이퀄라이저는 디코딩된 음원에만 적용됩니다. 이 곡은 비트스트림 형태로 기기에 곧바로 전달된 뒤에 디코딩되므로, 필터링할 수 있는 샘플이 없습니다.</string>
     <string name="system_equalizer">시스템 이퀄라이저</string>
     <string name="system_equalizer_subtitle">기기 자체 설정</string>
-    <string name="system_equalizer_footer">Daze 설정 이후, 전체 오디오 세션에 적용됩니다. 두 설정 모두 쓰면 동시에 적용됩니다.</string>
+    <string name="system_equalizer_footer">daze 설정 이후, 전체 오디오 세션에 적용됩니다. 두 설정 모두 쓰면 동시에 적용됩니다.</string>
     <string name="eq_preset_flat">플랫</string>
     <string name="eq_preset_acoustic">어쿠스틱</string>
     <string name="eq_preset_bass_boost">베이스 강화</string>
@@ -353,11 +353,11 @@
     <string name="full_screen_cover_art">전체화면 커버 아트</string>
     <string name="player_theme">플레이어 테마</string>
     <string name="player_theme_default">기본</string>
-    <string name="player_theme_legacy">이전</string>
+    <string name="player_theme_legacy">흐르는 메시</string>
     <string name="player_theme_simple">심플</string>
     <string name="player_theme_default_subtitle">커버의 색상이 아래로 이어집니다</string>
     <string name="player_theme_simple_subtitle">플레이어 전체 뒤에 흐린 커버를 표시합니다</string>
-    <string name="player_theme_legacy_subtitle">v1.5 버전의 플레이어 뒤에서 떠다니던 색상 거품을 다시 표시합니다</string>
+    <string name="player_theme_legacy_subtitle">플레이어 뒤로 부드러운 색 덩어리가 천천히 흘러갑니다</string>
     <string name="animated_cover_art">움직이는 커버 아트</string>
     <string name="artist_signatures">아티스트 서명</string>
     <string name="artist_signatures_subtitle">Apple Music에 타이틀 로고가 없으면 자필 서명을 표시합니다</string>
@@ -409,10 +409,10 @@
     <string name="beta">베타</string>
     <string name="refresh_rate">주사율</string>
     <string name="high_performance_before_enabling">켜기 전에</string>
-    <string name="high_performance_battery_warning">먼저 Daze의 배터리 사용을 제한 없음으로 설정하세요. 주사율이 높을수록 배터리, CPU, GPU를 더 사용하며, 기기가 뜨거워질 수 있습니다.</string>
+    <string name="high_performance_battery_warning">먼저 daze의 배터리 사용을 제한 없음으로 설정하세요. 주사율이 높을수록 배터리, CPU, GPU를 더 사용하며, 기기가 뜨거워질 수 있습니다.</string>
     <string name="open_battery_settings">배터리 설정 열기</string>
     <string name="enable_high_performance_title">고성능 모드를 켜시겠습니까?</string>
-    <string name="enable_high_performance_confirmation">Daze의 배터리 사용을 제한 없음으로 설정한 경우에만 켜세요. 기기가 뜨겁거나 배터리 잔량이 적다면 Android에서 여전히 주사율을 제한할 수 있습니다.</string>
+    <string name="enable_high_performance_confirmation">daze의 배터리 사용을 제한 없음으로 설정한 경우에만 켜세요. 기기가 뜨겁거나 배터리 잔량이 적다면 Android에서 여전히 주사율을 제한할 수 있습니다.</string>
     <string name="enable">켜기</string>
     <string name="not_yet">나중에</string>
     <string name="activity">활동</string>
@@ -423,7 +423,7 @@
     <string name="activity_playing">재생 중</string>
     <string name="activity_watching">감상 중</string>
     <string name="add_addon">애드온 추가</string>
-    <string name="add_addon_detail">직접 호스팅하는 애드온 서버나 링크를 받은 서버를 Daze에 지정하세요</string>
+    <string name="add_addon_detail">직접 호스팅하는 애드온 서버나 링크를 받은 서버를 daze에 지정하세요</string>
     <string name="add_to_queue">대기열에 추가</string>
     <string name="after_this_song">이 곡 다음에</string>
     <string name="always_on">항상 켬</string>
@@ -451,11 +451,11 @@
     <string name="discord">Discord</string>
     <string name="discord_account">Discord 계정</string>
     <string name="discord_button_variables">{song_name}, {artist_name}, {album_name}은 현재 곡의 정보로 교체됩니다.</string>
-    <string name="discord_buttons_footer">{song_name}, {artist_name}, {album_name}은 현재 곡의 정보로 교체됩니다. 첫 번째 버튼은 Daze에서 곡을 열고, 두 번째 버튼은 이 프로젝트를 엽니다.</string>
+    <string name="discord_buttons_footer">{song_name}, {artist_name}, {album_name}은 현재 곡의 정보로 교체됩니다. 첫 번째 버튼은 daze에서 곡을 열고, 두 번째 버튼은 이 프로젝트를 엽니다.</string>
     <string name="discord_presence_footer">카드는 음악, 위치, 재생 상태가 바뀔 때 업데이트됩니다. 재생이 중지되면 카드를 지웁니다.</string>
     <string name="discord_show_audio_quality">오디오 품질 표시</string>
     <string name="discord_show_audio_quality_subtitle">활동 카드에 고품질, 무손실, Dolby 사양 표시</string>
-    <string name="discord_sign_in_footer">로그인 시 Discord의 로그인 페이지를 엽니다. 입력 정보가 Daze로 넘어가지 않습니다.</string>
+    <string name="discord_sign_in_footer">로그인 시 Discord의 로그인 페이지를 엽니다. 입력 정보가 daze로 넘어가지 않습니다.</string>
     <string name="discord_token">Discord 토큰</string>
     <string name="discord_token_description">Discord 계정의 토큰을 붙여넣으세요. 기기 내에서 암호화된 채로 유지되며 Discord로만 전송됩니다.</string>
     <string name="discord_token_rejected">Discord에서 이 토큰을 거부했습니다.</string>
@@ -519,7 +519,7 @@
     <string name="wifi_only_download_refusal">Wi-Fi에서만 다운로드하도록 제한되었습니다. 모바일 데이터를 사용하려면 제한 설정을 끄세요.</string>
     <string name="pinned_playlist_limit">재생목록은 %1$d개만 고정할 수 있습니다</string>
     <string name="downloaded_playlist">다운로드한 재생목록</string>
-    <string name="library_sign_in_description">Google 계정에 로그인하여 좋아요 표시한 음악, 재생목록, Daze 기록을 확인하세요.</string>
+    <string name="library_sign_in_description">Google 계정에 로그인하여 좋아요 표시한 음악, 재생목록, daze 기록을 확인하세요.</string>
     <string name="downloads_progress">다운로드 · %1$d%%</string>
     <string name="downloads_finished">다운로드 · 완료</string>
     <string name="downloading_progress">다운로드 · %1$d%%</string>
@@ -530,7 +530,7 @@
     <string name="saved_to_daze_folder">Music/Daze에 저장 완료</string>
     <string name="nothing_downloading">다운로드 중인 항목 없음</string>
     <string name="nothing_to_explore">지금은 탐색할 항목 없음</string>
-    <string name="no_youtube_music_results">Daze 내 결과 없음</string>
+    <string name="no_youtube_music_results">daze 내 결과 없음</string>
     <string name="library_empty">아직 라이브러리에 아무것도 없음</string>
     <string name="history_sign_in_required">로그인하여 무엇을 들었는지 확인하세요</string>
     <string name="history_empty">아직 재생한 항목 없음</string>
@@ -538,7 +538,7 @@
     <string name="downloaded_playlist_empty">이 재생목록의 음악 중 기기에 남은 것이 없음</string>
     <string name="no_local_audio_found">이 기기에서 오디오 파일을 찾을 수 없음</string>
     <string name="no_internet_connection">인터넷 연결 없음</string>
-    <string name="youtube_request_rejected">Daze에서 요청을 거부했습니다. 로그인을 다시 시도해 보세요.</string>
+    <string name="youtube_request_rejected">daze에서 요청을 거부했습니다. 로그인을 다시 시도해 보세요.</string>
     <string name="something_went_wrong">문제가 발생했습니다</string>
     <string name="unknown_artist">알 수 없는 아티스트</string>
     <plurals name="downloads_failed_count">
@@ -620,7 +620,7 @@
     <string name="max_delay_subtitle">초 단위로 최대 스크로블 지연을 설정합니다</string>
     <string name="min_song_duration">최소 곡 길이</string>
     <string name="min_song_duration_subtitle">이보다 짧은 곡은 스크로블하지 않습니다</string>
-    <string name="addon_url_description">애드온의 루트 경로나 manifest.json으로 가는 URL을 붙여넣으세요. Daze에서 애드온이 검색하고 스트리밍할 수 있는 항목을 읽은 뒤, 평문으로 음악을 요청합니다.</string>
+    <string name="addon_url_description">애드온의 루트 경로나 manifest.json으로 가는 URL을 붙여넣으세요. daze에서 애드온이 검색하고 스트리밍할 수 있는 항목을 읽은 뒤, 평문으로 음악을 요청합니다.</string>
     <string name="monthly_listeners">월간 청취자 %1$s</string>
     <string name="name">이름</string>
     <string name="no_playlists_yet">아직 재생목록이 없습니다. 상단의 행을 이용해 새로 만드세요.</string>
@@ -653,7 +653,7 @@
     <string name="save_name">이름 저장</string>
     <string name="save_order">저장</string>
     <string name="saved_to_downloads">다운로드에 저장함</string>
-    <string name="saved_to_youtube_music_account">Daze 계정에 저장함</string>
+    <string name="saved_to_youtube_music_account">daze 계정에 저장함</string>
     <string name="scrobble_delay">스크로블 지연</string>
     <string name="scrobble_delay_subtitle">스크로블을 시작할 곡 재생 시간입니다</string>
     <string name="scrobble_timing">스크로블 타이밍</string>
@@ -672,7 +672,7 @@
     <string name="signing_in">로그인하는 중…</string>
     <string name="sleep_timer">수면 타이머</string>
     <string name="sources_no_lossless">켜진 소스 중 무손실 오디오를 지원하는 소스가 없습니다. 트랜스코딩 없이 무손실 파일을 재생하려면 애드온을 추가하세요.</string>
-    <string name="sources_order_footer">해당 소스에 음악이 없거나 연결할 수 없으면, Daze에서 다음 소스 연결을 시도합니다. YouTube보다 상위에 있는 소스에서 더 나은 버전을 제공하는 경우 기존 음원을 교체할 수 있습니다.</string>
+    <string name="sources_order_footer">해당 소스에 음악이 없거나 연결할 수 없으면, daze에서 다음 소스 연결을 시도합니다. YouTube보다 상위에 있는 소스에서 더 나은 버전을 제공하는 경우 기존 음원을 교체할 수 있습니다.</string>
     <string name="sources_order_header">소스, 이 순서로 연결 시도</string>
     <string name="sources_quality_capped">이 연결 환경에서는 고품질 이하로 설정되었기 때문에, 스트림을 제한에 맞추어 트랜스코딩합니다. 다운로드에는 영향을 주지 않습니다.</string>
     <string name="jiosaavn_mismatch_warning">틀린 버전의 음악을 찾을 수도 있습니다. 위험을 감수할 수 있는 경우에만 켜세요.</string>
@@ -718,7 +718,7 @@
     <string name="biggest_day_note">%1$s에 %2$s 동안 가장 오래 들었습니다.</string>
     <string name="close_replay">리플레이 닫기</string>
     <string name="couldnt_draw_picture">사진을 생성할 수 없음</string>
-    <string name="default_replay_holder">Daze 감상자</string>
+    <string name="default_replay_holder">daze 감상자</string>
     <string name="different_albums">다른 앨범</string>
     <string name="genres_pending">재생 기록이 쌓이면 장르가 나타납니다</string>
     <string name="hour_am">오전 %1$d시</string>
@@ -734,7 +734,7 @@
     <string name="lyrics_share_image">이미지</string>
     <string name="lyrics_share_saving">저장 중…</string>
     <string name="lyrics_share_gradient">그라데이션</string>
-    <string name="lyrics_share_show_logo">Daze 로고 표시</string>
+    <string name="lyrics_share_show_logo">daze 로고 표시</string>
     <string name="listening_shape">내 감상 패턴</string>
     <string name="member_since">가입일</string>
     <string name="member_since_value">가입일 %1$s</string>
@@ -756,7 +756,7 @@
     <string name="replay_artist_focus">아티스트 1명</string>
     <string name="replay_artist_start">한 달 동안, </string>
     <string name="replay_artist_start_week">이번 주에, </string>
-    <string name="replay_empty_description">조금 더 감상하시면 Daze에서 기록을 리플레이로 만들어 드립니다.</string>
+    <string name="replay_empty_description">조금 더 감상하시면 daze에서 기록을 리플레이로 만들어 드립니다.</string>
     <string name="replay_genre_end">가 한데 모여, 취향을 다듬었어요.</string>
     <string name="replay_genre_focus">장르</string>
     <string name="replay_genre_start">내 </string>
@@ -829,7 +829,7 @@
     <string name="webdav_subtitle">내 서버의 음악</string>
     <string name="webdav_not_configured">소스에서 서버에 연결하세요</string>
     <string name="webdav_empty">WebDAV 서버에서 오디오 파일을 찾을 수 없습니다. 설정에서 URL을 확인하세요.</string>
-    <string name="webdav_description">WebDAV 음악 폴더를 Daze에 지정하세요 — Nextcloud 음악 경로나 WebDAV를 응답하는 아무 서버나 연결할 수 있습니다.</string>
+    <string name="webdav_description">WebDAV 음악 폴더를 daze에 지정하세요 — Nextcloud 음악 경로나 WebDAV를 응답하는 아무 서버나 연결할 수 있습니다.</string>
     <string name="webdav_server_url">서버 URL</string>
     <string name="webdav_server_url_hint">https://cloud.example.com/remote.php/dav/files/user/Music</string>
     <string name="webdav_disconnect">연결 해제</string>
@@ -846,7 +846,7 @@
     <string name="smb_subtitle">파일 공유로 음악 듣기</string>
     <string name="smb_not_configured">소스에서 공유 서버를 연결하세요</string>
     <string name="smb_empty">SMB 공유 서버에서 오디오 파일을 찾을 수 없습니다. 소스에서 서버를 확인하세요.</string>
-    <string name="smb_description">공유 음악 폴더를 Daze에 지정하세요 — NAS 또는 SMB를 응답하는 Windows 공유 폴더나 연결할 수 있습니다.</string>
+    <string name="smb_description">공유 음악 폴더를 daze에 지정하세요 — NAS 또는 SMB를 응답하는 Windows 공유 폴더나 연결할 수 있습니다.</string>
     <string name="smb_server_hint">nas.local 또는 192.168.1.10:4445</string>
     <string name="smb_share_hint">공유 서버 이름, 예: Music</string>
     <string name="smb_folder_hint">공유 서버 내 폴더, 예: media/music (선택)</string>
@@ -890,7 +890,7 @@
     <string name="swipe_plays_next">곡을 밀어서 다음에 재생합니다</string>
     <string name="swipe_adds_to_queue">끈 경우 곡을 밀면 대기열의 맨 끝에 추가합니다</string>
     <string name="import_backup_warning">이 기기의 설정과 감상 기록을 파일의 내용으로 교체하게 됩니다. 유지하고 싶다면 먼저 현재 데이터를 내보내세요.</string>
-    <string name="youtube_music_account">Daze 계정</string>
+    <string name="youtube_music_account">daze 계정</string>
     <string name="tap_to_sign_in_google">눌러서 Google로 로그인</string>
     <string name="export_succeeded">설정 및 %1$s 내보냄</string>
     <string name="export_failed">내보내기 실패: %1$s</string>
@@ -904,7 +904,7 @@
     </plurals>
     <string name="no_local_albums">여기에 앨범이나 재생목록으로 표시할 항목이 없습니다. 앨범이나 재생목록 전체를 다운로드하면 여기에 나타납니다.</string>
     <string name="play_your_replay">내 리플레이 재생</string>
-    <string name="counted_on_device_with_daze">Daze가 이 기기에서 집계</string>
+    <string name="counted_on_device_with_daze">daze가 이 기기에서 집계</string>
     <string name="this_month">이번 달</string>
     <string name="replay_this_week">이번 주</string>
     <string name="this_year">올해</string>
@@ -920,7 +920,7 @@
     <string name="current_profile">현재 프로필</string>
     <string name="selected_account">선택한 계정</string>
     <string name="listen_as">감상할 계정</string>
-    <string name="default_youtube_profile">Daze 기본 프로필</string>
+    <string name="default_youtube_profile">daze 기본 프로필</string>
     <string name="account_profiles_help">Google 계정에는 개인 프로필과 브랜드 프로필이 있습니다. 각각에 다른 라이브러리, 좋아요, 기록을 저장할 수 있습니다.</string>
     <string name="choose_profile">프로필 선택</string>
     <string name="use_this_profile">이 프로필 사용</string>
@@ -972,7 +972,7 @@
     <string name="listen_together_code">파티 코드</string>
     <string name="listen_together_code_footer">읽거나 보내세요. O와 I는 쓰이지 않았으므로, 영문 "오"로 보이는 건 항상 숫자 영입니다.</string>
     <string name="copy_code">코드 복사</string>
-    <string name="listen_together_share_text">Daze에서 함께 들어요 — 파티 코드 %1$s</string>
+    <string name="listen_together_share_text">daze에서 함께 들어요 — 파티 코드 %1$s</string>
     <string name="listen_together_now_playing">지금 재생 중</string>
     <string name="listen_together_nothing_playing">아직 재생하지 않음</string>
     <string name="listen_together_listening">감상 중 · %1$d / %2$d</string>
@@ -1009,7 +1009,7 @@
     <string name="listen_together_custom_server_dialog_message">이 파티는 외부 서버에서 호스팅합니다.\n\n%1$s\n\n파티 서버를 전환하고 %2$s 파티에 참여하시겠습니까?</string>
     <string name="listen_together_custom_server_switch_and_join">전환 및 참여</string>
     <string name="listen_together_official_server_dialog_title">공식 서버로 전환하시겠습니까?</string>
-    <string name="listen_together_official_server_dialog_message">이 파티는 공식 Daze 서버에서 호스팅합니다.\n\n공식 서버로 되돌아가고 %1$s 파티에 참여하시겠습니까?</string>
+    <string name="listen_together_official_server_dialog_message">이 파티는 공식 daze 서버에서 호스팅합니다.\n\n공식 서버로 되돌아가고 %1$s 파티에 참여하시겠습니까?</string>
     <string name="listen_together_switch_failed_stayed_in_party">파티 참여 불가: %1$s. 파티 %2$s에 남습니다.</string>
     <string name="listen_together_switch_failed">파티 참여 불가: %1$s.</string>
     <string name="listen_together_ping">%1$d ms</string>
@@ -1037,6 +1037,8 @@
     <string name="sync_downloaded_playlists_subtitle">하루 두 번 확인하여 다운로드한 재생목록에 새로 추가된 노래를 다운로드합니다</string>
     <string name="download_liked_songs">좋아요 표시한 곡 다운로드</string>
     <string name="download_liked_songs_subtitle">좋아요 표시한 음악과 앞으로 좋아요 표시하는 모든 곡을 다운로드합니다</string>
+    <string name="download_history_songs">재생한 곡 다운로드</string>
+    <string name="download_history_songs_subtitle">앞으로 재생 기록에 남는 모든 곡을 저장합니다</string>
     <string name="playlist_sync_ask_title">%1$s의 새 노래: %2$d</string>
     <string name="playlist_sync_ask_text">탭하여 다운로드</string>
     <string name="playlist_sync_done_title">%1$s에 추가됨: %2$d</string>
@@ -1185,22 +1187,36 @@
     <string name="import_spotify">Spotify 가져오기</string>
     <string name="import_spotify_subtitle">플레이리스트 링크에서 가져오기</string>
     <string name="spotify_import_title">Spotify 플레이리스트 가져오기</string>
-    <string name="spotify_import_description">공개 플레이리스트 링크를 붙여넣으세요. 곡은 Daze에 매칭합니다.</string>
-    <string name="spotify_import_description_local">공개 플레이리스트 링크를 붙여넣으세요. 곡은 Daze 또는 이 기기에 저장된 곡에 매칭합니다.</string>
+    <string name="spotify_import_description">공개 플레이리스트 링크를 붙여넣으세요. 곡은 daze에 매칭합니다.</string>
+    <string name="spotify_import_description_local">공개 플레이리스트 링크를 붙여넣으세요. 곡은 daze 또는 이 기기에 저장된 곡에 매칭합니다.</string>
     <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
     <string name="spotify_import_invalid">Spotify 플레이리스트 링크가 아닙니다.</string>
     <string name="spotify_import_fetching">Spotify 플레이리스트 읽는 중…</string>
     <string name="spotify_import_matching">곡 %1$d / %2$d 매칭 중</string>
-    <string name="spotify_import_none">이 곡들은 Daze에서 찾을 수 없습니다.</string>
+    <string name="spotify_import_none">이 곡들은 daze에서 찾을 수 없습니다.</string>
     <string name="spotify_import_failed">플레이리스트 가져오기 실패: %1$s</string>
     <string name="spotify_import_button">가져오기</string>
-    <string name="spotify_import_local_fallback">\'%1$s\' 항목을 Daze에 생성할 수 없어, 대신 이 기기에 저장했습니다.</string>
+    <string name="spotify_import_local_fallback">\'%1$s\' 항목을 daze에 생성할 수 없어, 대신 이 기기에 저장했습니다.</string>
     <string name="spotify_import_done">\'%1$s\' 항목을 가져왔습니다</string>
-    <string name="spotify_import_unmatched">%1$d곡은 Daze에서 찾을 수 없었습니다</string>
+    <string name="spotify_import_unmatched">%1$d곡은 daze에서 찾을 수 없었습니다</string>
     <string name="local_playlist_subtitle">%1$d곡 · 이 기기</string>
     <string name="spotify_import_empty_playlist">이 플레이리스트에는 곡이 없습니다</string>
     <string name="spotify_library_subtitle">내 Spotify 플레이리스트</string>
-    <string name="onboarding_title">수많은 곡들을, Daze에서 스트리밍</string>
+    <string name="onboarding_title">수많은 곡들을, daze에서 스트리밍</string>
+    <string name="onboarding_setup_title">나만의 daze로</string>
+    <string name="onboarding_setup_body">daze의 동작을 선택하세요. 나중에 설정에서 언제든 바꿀 수 있어요.</string>
+    <string-array name="onboarding_taglines">
+        <item>수백만 곡을 daze에서 스트리밍</item>
+        <item>모든 기분에 맞는 스테이션</item>
+        <item>음악과 함께 움직이는 가사</item>
+        <item>무엇이든 다운로드하고 어디서나 재생</item>
+        <item>어디에 있든 함께 듣기</item>
+        <item>나의 음악 한 해, Replay에서</item>
+        <item>취향을 배우는 믹스</item>
+        <item>끊김 없는 크로스페이드</item>
+        <item>내 파일도 스트리밍과 나란히</item>
+        <item>무료. 광고 없음. 계정 불필요</item>
+    </string-array>
     <string name="onboarding_name_prompt">어떻게 불러드릴까요?</string>
     <string name="onboarding_name_hint">내 이름</string>
     <string name="onboarding_name_footer">함께 듣기 시 친구들이 보게 될 이름입니다. 나중에 설정에서 바꿀 수 있습니다.</string>
@@ -1210,7 +1226,7 @@
     <string name="onboarding_sign_in_google">Google로 로그인</string>
     <string name="onboarding_skip_sign_in">로그인 건너뛰기</string>
     <string name="onboarding_back">뒤로</string>
-    <string name="wear_os_section">Wear OS용 Daze</string>
+    <string name="wear_os_section">Wear OS용 daze</string>
     <string name="wear_os_page_title">Wear OS</string>
     <string name="wear_os_your_watches">내 워치</string>
     <string name="wear_os_value_none">워치 없음</string>
@@ -1220,7 +1236,7 @@
     <string name="wear_os_no_watch">연결된 워치 없음</string>
     <string name="wear_os_no_watch_subtitle">먼저 컴패니언 앱에서 이 폰과 Wear OS 워치를 페어링하세요.</string>
     <string name="wear_os_checking">확인 중…</string>
-    <string name="wear_os_not_installed">Daze가 이 시계에 없습니다</string>
+    <string name="wear_os_not_installed">daze가 이 시계에 없습니다</string>
     <string name="wear_os_up_to_date">최신 버전 · %1$s</string>
     <string name="wear_os_update_available">업데이트 가능</string>
     <string name="wear_os_unknown">설치됨 · 버전 확인 불가</string>
@@ -1237,7 +1253,7 @@
     <string name="wear_os_searching">Wi-Fi에서 워치 찾는 중…</string>
     <string name="wear_os_found">워치 찾음</string>
     <string name="wear_os_pairing">페어링…</string>
-    <string name="wear_os_installing">워치에서 Daze 설치 중…</string>
+    <string name="wear_os_installing">워치에서 daze 설치 중…</string>
     <string name="wear_os_installed">설치됨. 무선 디버깅을 다시 끄셔도 됩니다.</string>
     <string name="wear_os_failed">실패 (%1$s). 코드를 확인하고 다시 시도하세요.</string>
     <string name="wear_os_unsupported">워치에 설치하려면 폰의 Android 버전이 11 이상이어야 합니다.</string>
@@ -1290,14 +1306,14 @@
     <string name="show_listen_together_button_subtitle">끄면 플레이어의 가사와 대기열 사이에 오디오 출력 버튼만 표시됩니다</string>
     <string name="font">글꼴</string>
     <string name="font_default">기본</string>
-    <string name="font_legacy">이전</string>
+    <string name="font_legacy">굵게</string>
     <string name="font_default_subtitle">SF Pro Display · Apple Music 굵기</string>
-    <string name="font_legacy_subtitle">SF Pro Display · 기존의 굵은 굵기</string>
-    <string name="font_footer">이전 글꼴은 앱이 Apple Music에 맞춰지기 전에 쓰던 더 굵고 촘촘한 글꼴을 되돌립니다.</string>
+    <string name="font_legacy_subtitle">SF Pro Display · 두꺼운 굵기</string>
+    <string name="font_footer">굵게는 앱 전체에 더 굵고 촘촘한 글꼴을 사용합니다.</string>
     <string name="bit_perfect_output">비트 퍼펙트 출력</string>
     <string name="bit_perfect_bypassed_footer">비트 퍼펙트 출력이 준비되어 흐리게 표시된 설정은 우회되고 Dolby Atmos 버전은 요청되지 않습니다. DAC를 분리하거나 모드를 끄면 다시 작동합니다.</string>
-    <string name="bit_perfect_sheet_warning">트랙을 변경 없이 DAC로 보냅니다. 이퀄라이저, 체감 음량 평준화, 크로스페이드, 자동 믹스, 재생 속도, Daze 음량은 우회됩니다.</string>
-    <string name="bit_perfect_mode_off_subtitle">오디오가 Android 믹서와 Daze 효과를 거칩니다.</string>
+    <string name="bit_perfect_sheet_warning">트랙을 변경 없이 DAC로 보냅니다. 이퀄라이저, 체감 음량 평준화, 크로스페이드, 자동 믹스, 재생 속도, daze 음량은 우회됩니다.</string>
+    <string name="bit_perfect_mode_off_subtitle">오디오가 Android 믹서와 daze 효과를 거칩니다.</string>
     <string name="bit_perfect_mode_usb_android">USB DAC</string>
     <string name="bit_perfect_mode_usb_android_subtitle">Android 14가 믹싱이나 리샘플링 없이 각 트랙의 샘플레이트와 비트 심도로 DAC를 엽니다.</string>
     <string name="bit_perfect_requires_android_14">Android 14 이상 필요</string>
@@ -1305,13 +1321,13 @@
     <string name="bit_perfect_mode_dap_exclusive_subtitle">자체 DAC가 있는 음악 플레이어용입니다. 헤드폰 또는 라인 출력을 각 트랙의 샘플레이트로 독점해서 엽니다. 모든 기기가 독점 모드를 허용하는 것은 아닙니다.</string>
     <string name="bit_perfect_requires_android_8_1">Android 8.1 이상 필요</string>
     <string name="bit_perfect_mode_usb_direct">USB DAC(직접 드라이버)</string>
-    <string name="bit_perfect_mode_usb_direct_subtitle">어떤 Android 버전에서든 Daze가 DAC를 직접 구동하고 음량을 DAC에서 설정합니다. USB 권한을 요청합니다. 일반 출력보다 훨씬 크게 들릴 수 있습니다.</string>
+    <string name="bit_perfect_mode_usb_direct_subtitle">어떤 Android 버전에서든 daze가 DAC를 직접 구동하고 음량을 DAC에서 설정합니다. USB 권한을 요청합니다. 일반 출력보다 훨씬 크게 들릴 수 있습니다.</string>
     <string name="dac_volume">DAC 음량</string>
     <string name="dac_volume_subtitle">DAC 자체에서 설정되며 음악 데이터는 조정되지 않습니다</string>
     <string name="usb_allow_fixed_volume">음량 조절이 없는 DAC 허용</string>
     <string name="usb_allow_fixed_volume_subtitle">허용하지 않으면 이런 DAC는 일반 출력으로 재생됩니다</string>
     <string name="usb_allow_fixed_volume_confirm_title">최대 레벨로 재생할까요?</string>
-    <string name="usb_allow_fixed_volume_confirm_message">Daze에서 이 유형의 DAC 음량을 설정할 수 없어 최대 레벨로 재생되며, DAC 자체의 노브가 있는 경우에만 음량을 조절할 수 있습니다. 민감한 헤드폰에서는 위험할 정도로 크게 들릴 수 있습니다.</string>
+    <string name="usb_allow_fixed_volume_confirm_message">daze에서 이 유형의 DAC 음량을 설정할 수 없어 최대 레벨로 재생되며, DAC 자체의 노브가 있는 경우에만 음량을 조절할 수 있습니다. 민감한 헤드폰에서는 위험할 정도로 크게 들릴 수 있습니다.</string>
     <string name="convert_for_limited_dac">저사양 DAC에 맞게 변환</string>
     <string name="convert_for_limited_dac_subtitle">DAC 한도를 넘는 트랙을 DAC의 최고 포맷으로 변환합니다. 트랙 시작이 더 오래 걸릴 수 있으며 원본 대비 비트 퍼펙트가 아닙니다.</string>
     <string name="bit_perfect_confirm_title">비트 퍼펙트 출력을 켤까요?</string>
@@ -1410,7 +1426,7 @@
     <string name="show_best_part_subtitle">곡에서 가장 많이 다시 듣는 부분으로 이동하는 아트워크 위의 버튼</string>
     <string name="replay_year_open">%1$s Replay 열기</string>
     <string name="replay_year_building">올해를 정리하는 중…</string>
-    <string name="replay_year_opener_start">Daze에서의</string>
+    <string name="replay_year_opener_start">daze에서의</string>
     <string name="replay_year_opener_end">년</string>
     <string name="replay_year_opener_detail">들었던 음악을 돌아볼까요.</string>
     <string name="replay_year_minutes_start">올해 음악을 들은 시간은</string>

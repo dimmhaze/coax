@@ -110,6 +110,7 @@ object AppSettings {
     val syncDownloadedPlaylists = MutableStateFlow(true)
 
     val downloadLikedSongs = MutableStateFlow(false)
+    val downloadHistorySongs = MutableStateFlow(false)
 
     val meteredConnection = MutableStateFlow<Boolean?>(null)
 
@@ -179,7 +180,7 @@ val crossfadeSeconds = MutableStateFlow(0)
 
     val showBestPart = MutableStateFlow(true)
 
-    val showListenTogetherButton = MutableStateFlow(false)
+    val showListenTogetherButton = MutableStateFlow(true)
 
     val reduceAnimation = MutableStateFlow(false)
 
@@ -221,7 +222,7 @@ val crossfadeSeconds = MutableStateFlow(0)
 
     val smartVersionAlignment = MutableStateFlow(true)
 
-    val reduceDynamicBlur = MutableStateFlow(false)
+    val reduceDynamicBlur = MutableStateFlow(true)
 
     val disableBlendEffects = MutableStateFlow(false)
 
@@ -239,15 +240,15 @@ val crossfadeSeconds = MutableStateFlow(0)
 
     val animatedCanvas = MutableStateFlow(true)
 
-    val canvasOverCellular = MutableStateFlow(false)
+    val canvasOverCellular = MutableStateFlow(true)
 
     val disableSpotifyCanvas = MutableStateFlow(false)
 
     val spotifyCanvasAutoHide = MutableStateFlow(true)
 
-    val prioritizeSpotifyCanvas = MutableStateFlow(false)
+    val prioritizeSpotifyCanvas = MutableStateFlow(true)
     val effectiveSpotifyCanvasAutoHide = MutableStateFlow(true)
-    val effectivePrioritizeSpotifyCanvas = MutableStateFlow(false)
+    val effectivePrioritizeSpotifyCanvas = MutableStateFlow(true)
 
     private fun updateEffectiveSpotifyCanvasSettings() {
         effectiveSpotifyCanvasAutoHide.value = spotifyCanvasAutoHide.value && !disableSpotifyCanvas.value
@@ -447,6 +448,7 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, true)
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
+        downloadHistorySongs.value = prefs.getBoolean(KEY_DOWNLOAD_HISTORY_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
         _autoMixArtwork.value = AutoMixArtworkPreferences(
@@ -504,7 +506,7 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, true)
-        showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
+        showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, true)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
@@ -528,7 +530,7 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
         VideoThumbnails.square = squareVideoThumbnails.value
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
-        reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
+        reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, true)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, true)
@@ -542,10 +544,10 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
             reduceDynamicBlur.value = false
         }
         animatedCanvas.value = prefs.getBoolean(KEY_ANIMATED_CANVAS, true)
-        canvasOverCellular.value = prefs.getBoolean(KEY_CANVAS_OVER_CELLULAR, false)
+        canvasOverCellular.value = prefs.getBoolean(KEY_CANVAS_OVER_CELLULAR, true)
         disableSpotifyCanvas.value = prefs.getBoolean(KEY_DISABLE_SPOTIFY_CANVAS, false)
         spotifyCanvasAutoHide.value = prefs.getBoolean(KEY_SPOTIFY_CANVAS_AUTO_HIDE, true)
-        prioritizeSpotifyCanvas.value = prefs.getBoolean(KEY_PRIORITIZE_SPOTIFY_CANVAS, false)
+        prioritizeSpotifyCanvas.value = prefs.getBoolean(KEY_PRIORITIZE_SPOTIFY_CANVAS, true)
         updateEffectiveSpotifyCanvasSettings()
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, true)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "https://signature.daze.icu").orEmpty())
@@ -1306,6 +1308,11 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
         prefs.edit().putBoolean(KEY_DOWNLOAD_LIKED_SONGS, value).apply()
     }
 
+    fun setDownloadHistorySongs(value: Boolean) {
+        downloadHistorySongs.value = value
+        prefs.edit().putBoolean(KEY_DOWNLOAD_HISTORY_SONGS, value).apply()
+    }
+
     fun setLastfmPrimaryArtistOnly(value: Boolean) {
         lastfmPrimaryArtistOnly.value = value
         prefs.edit().putBoolean(KEY_LASTFM_PRIMARY_ARTIST_ONLY, value).apply()
@@ -1644,6 +1651,7 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
     private const val KEY_EXPORT_DOWNLOADS = "export_downloads"
     private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
+    private const val KEY_DOWNLOAD_HISTORY_SONGS = "download_history_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
