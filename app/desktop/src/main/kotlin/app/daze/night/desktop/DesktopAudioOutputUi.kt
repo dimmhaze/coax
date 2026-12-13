@@ -35,8 +35,12 @@ import app.daze.night.ui.icons.DazeIcons
 @Composable
 internal fun DesktopAudioOutputDialog(onDismiss: () -> Unit) {
     val selected by DesktopAudioDevices.selected.collectAsState()
+    val preferUsbDac by DesktopPlayerSettings.preferUsbDac.collectAsState()
     val changes by DesktopAudioDevices.changes.collectAsState()
     val devices = remember(changes) { DesktopAudioDevices.available() }
+    val activeSelection = remember(selected, preferUsbDac, devices) {
+        DesktopAudioDevices.playbackSelection(devices)
+    }
     DesktopDialogPanel(onDismiss = onDismiss, maxWidth = 440) {
         Column(Modifier.padding(horizontal = panelInset(22.dp), vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -53,13 +57,13 @@ internal fun DesktopAudioOutputDialog(onDismiss: () -> Unit) {
             OutputRow(
                 name = DesktopStrings["d_system_default", "System default"],
                 description = "",
-                chosen = selected == DesktopAudioDevices.SYSTEM_DEFAULT,
+                chosen = activeSelection == DesktopAudioDevices.SYSTEM_DEFAULT,
             ) {
                 DesktopAudioDevices.select(DesktopAudioDevices.SYSTEM_DEFAULT)
                 onDismiss()
             }
             devices.forEach { device ->
-                OutputRow(device.name, device.description, chosen = selected == device.id) {
+                OutputRow(device.name, device.description, chosen = activeSelection == device.id) {
                     DesktopAudioDevices.select(device.id)
                     onDismiss()
                 }

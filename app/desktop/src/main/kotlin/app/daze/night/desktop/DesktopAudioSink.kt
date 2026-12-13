@@ -43,7 +43,7 @@ internal class DesktopAudioSink {
 
     /** Opens the best line the mixer will give for [requested]. */
     fun open(requested: DesktopPcmFormat): Result<DesktopPcmFormat> = runCatching {
-        val selectedDevice = DesktopAudioDevices.selected.value
+        val selectedDevice = DesktopAudioDevices.playbackSelection()
         if (DesktopPlatform.isWindows) {
             val native = DesktopWindowsAudio.open(selectedDevice, requested)
             if (native.isSuccess) {

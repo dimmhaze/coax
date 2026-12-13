@@ -7,6 +7,7 @@ import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.DataLine
 import javax.sound.sampled.Mixer
 import javax.sound.sampled.SourceDataLine
+import java.util.Locale
 
 /** One place the samples can be sent. */
 internal data class DesktopAudioDevice(val id: String, val name: String, val description: String)
@@ -30,6 +31,18 @@ internal object DesktopAudioDevices {
     fun select(id: String) {
         DesktopPersistence().saveString(KEY_DEVICE, id)
         _selected.value = id
+    }
+
+    /** An explicit device selection wins; the preference only changes the System default route. */
+    fun playbackSelection(devices: List<DesktopAudioDevice>? = null): String {
+        val selected = _selected.value
+        val preferUsbDac = DesktopPlayerSettings.preferUsbDac.value
+        if (selected != SYSTEM_DEFAULT || !preferUsbDac) return selected
+        return DesktopAudioDevicePolicy.playbackSelection(
+            selected = selected,
+            preferUsbDac = true,
+            devices = devices ?: available(),
+        )
     }
 
     private val _changes = MutableStateFlow(0)
@@ -89,13 +102,30 @@ internal object DesktopAudioDevices {
 
     /** What Settings shows for the stored choice. */
     fun label(): String {
-        val stored = _selected.value
+        val devices = available()
+        val stored = playbackSelection(devices)
         val default = DesktopStrings["d_system_default", "System default"]
         if (stored == SYSTEM_DEFAULT) return default
         // An unplugged choice plays on the default until it returns, so say so rather than
         // showing a raw endpoint id.
-        return available().firstOrNull { it.id == stored }?.name ?: default
+        return devices.firstOrNull { it.id == stored }?.name ?: default
     }
 
     private const val KEY_DEVICE = "audio_output_device"
+}
+
+internal object DesktopAudioDevicePolicy {
+    fun playbackSelection(
+        selected: String,
+        preferUsbDac: Boolean,
+        devices: List<DesktopAudioDevice>,
+    ): String {
+        if (selected != DesktopAudioDevices.SYSTEM_DEFAULT || !preferUsbDac) return selected
+        return devices.firstOrNull(::isUsbAudioDevice)?.id ?: DesktopAudioDevices.SYSTEM_DEFAULT
+    }
+
+    fun isUsbAudioDevice(device: DesktopAudioDevice): Boolean {
+        val description = "${device.id} ${device.name} ${device.description}".lowercase(Locale.ROOT)
+        return "usb" in description || Regex("\\bdac\\b").containsMatchIn(description)
+    }
 }
