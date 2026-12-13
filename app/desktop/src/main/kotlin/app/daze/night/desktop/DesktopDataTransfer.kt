@@ -3,12 +3,16 @@ package app.daze.night.desktop
 import app.daze.night.data.model.Song
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 import java.util.prefs.Preferences
 import kotlin.system.exitProcess
 
@@ -20,7 +24,10 @@ import kotlin.system.exitProcess
  */
 internal object DesktopDataTransfer {
     private const val APP_TAG = "daze"
+    private const val CONVX_APP_TAG = "convx"
+    private const val METROLIST_APP_TAG = "metrolist"
     private const val SCHEMA_VERSION = 1
+    private val compatibleAppTags = setOf(APP_TAG, "aveu", "bitchord", "nuvx", CONVX_APP_TAG, METROLIST_APP_TAG)
 
     /** Desktop settings ride in the shared file under this prefix, apart from the phone's own. */
     private const val DESKTOP_PREFIX = "desktop."
@@ -28,6 +35,8 @@ internal object DesktopDataTransfer {
     private val SECRET_KEY = Regex("token|cookie|secret|session|sp_dc|auth|password|credential", RegexOption.IGNORE_CASE)
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
     private val node get() = Preferences.userRoot().node("app.daze.night.desktop")
+    private val _importError = MutableStateFlow<String?>(null)
+    val importError: StateFlow<String?> = _importError.asStateFlow()
 
     fun export() {
         val file = choose(FileDialog.SAVE, "daze-backup-${LocalDate.now()}.daze") ?: return
@@ -36,10 +45,19 @@ internal object DesktopDataTransfer {
     }
 
     fun import() {
+        _importError.value = null
         val file = choose(FileDialog.LOAD, null) ?: return
-        runCatching { restore(json.decodeFromString(BackupFile.serializer(), file.readText())) }
+        runCatching { restore(readBackup(file)) }
             .onSuccess { relaunch() }
-            .onFailure { DesktopTrackLog.log("import failed: ${it.message}") }
+            .onFailure {
+                val message = it.message ?: "Couldn't import that backup"
+                DesktopTrackLog.log("import failed: $message")
+                _importError.value = message
+            }
+    }
+
+    fun dismissImportError() {
+        _importError.value = null
     }
 
     internal fun snapshot(): BackupFile = BackupFile(
@@ -55,11 +73,23 @@ internal object DesktopDataTransfer {
     )
 
     internal fun restore(file: BackupFile) {
-        require(file.app == APP_TAG) { "That backup is from another app" }
+        require(supportsBackupApp(file.app)) { "That backup is from another app" }
         require(file.version <= SCHEMA_VERSION) { "That backup was written by a newer version of daze" }
         DesktopListeningStats.importBuckets(file.listening.mapNotNull(::fromStored))
         restoreSettings(file.settings)
     }
+
+    internal fun readBackup(file: File): BackupFile =
+        if (DesktopArchiveBackupImporter.isSupportedArchive(file)) {
+            BackupFile(
+                app = DesktopArchiveBackupImporter.appTag(file),
+                listening = DesktopArchiveBackupImporter.read(file).map(::toStored),
+            )
+        } else {
+            json.decodeFromString(BackupFile.serializer(), file.readText())
+        }
+
+    internal fun supportsBackupApp(app: String): Boolean = app.lowercase(Locale.ROOT) in compatibleAppTags
 
     /** Desktop settings from a backup; anything else in it, and any sign-in, is left alone. */
     internal fun restoreSettings(settings: Map<String, PrefValue>) {
@@ -105,8 +135,9 @@ internal object DesktopDataTransfer {
     }
 
     internal fun fromStored(stored: StoredBucket): DesktopListeningStats.Bucket? {
-        val month = runCatching { YearMonth.parse(stored.month) }.getOrNull() ?: return null
-        val bucket = DesktopListeningStats.Bucket(month.toString())
+        val legacy = stored.month == DesktopListeningStats.LEGACY_MONTH
+        val month = if (legacy) null else runCatching { YearMonth.parse(stored.month) }.getOrNull() ?: return null
+        val bucket = DesktopListeningStats.Bucket(month?.toString() ?: DesktopListeningStats.LEGACY_MONTH)
         stored.tracks.filter { it.id.isNotBlank() }.forEach { track ->
             bucket.tracks[track.id] = DesktopReplayEntry(
                 song = Song(
@@ -123,7 +154,7 @@ internal object DesktopDataTransfer {
             )
         }
         stored.hours.take(24).forEachIndexed { hour, ms -> bucket.hours[hour] = ms }
-        stored.days.forEach { (day, ms) ->
+        if (month != null) stored.days.forEach { (day, ms) ->
             if (day in 1..month.lengthOfMonth()) bucket.days[month.atDay(day).toString()] = ms
         }
         return bucket

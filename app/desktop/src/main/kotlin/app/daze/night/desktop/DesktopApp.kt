@@ -6217,7 +6217,6 @@ private enum class DesktopSettingsSection {
     LOCAL_MUSIC,
     STORAGE,
     MISCELLANEOUS,
-    DRIVE_BACKUP,
     LANGUAGE,
     ADVANCED,
 }
@@ -6238,7 +6237,7 @@ private fun DesktopSettingsCategory.includes(section: DesktopSettingsSection): B
     DesktopSettingsCategory.STORAGE -> setOf(DesktopSettingsSection.STORAGE)
     DesktopSettingsCategory.YOUR_DATA -> setOf(DesktopSettingsSection.YOUR_DATA)
     DesktopSettingsCategory.MISCELLANEOUS -> setOf(DesktopSettingsSection.MISCELLANEOUS)
-    DesktopSettingsCategory.DRIVE_BACKUP -> setOf(DesktopSettingsSection.DRIVE_BACKUP)
+    DesktopSettingsCategory.DRIVE_BACKUP -> setOf(DesktopSettingsSection.YOUR_DATA)
     DesktopSettingsCategory.LANGUAGE -> setOf(DesktopSettingsSection.LANGUAGE)
     DesktopSettingsCategory.ACCOUNT -> setOf(DesktopSettingsSection.ACCOUNT, DesktopSettingsSection.LISTEN_TOGETHER)
     DesktopSettingsCategory.ABOUT -> emptySet()
@@ -6354,7 +6353,7 @@ private fun DesktopSettingsScreen(
             ) {
                 if (category != null) {
                     IconButton(onClick = {
-                        onCategoryChange(if (category == DesktopSettingsCategory.DRIVE_BACKUP) DesktopSettingsCategory.MISCELLANEOUS else null)
+                        onCategoryChange(if (category == DesktopSettingsCategory.DRIVE_BACKUP) DesktopSettingsCategory.YOUR_DATA else null)
                     }) {
                         Icon(app.daze.night.ui.icons.SfIcons.ArrowBack, DesktopStrings["back", "Back"], tint = DesktopSecondary, modifier = Modifier.size(22.dp))
                     }
@@ -6405,10 +6404,11 @@ private fun DesktopSettingsScreen(
                         ) {
                             // The phone's SettingsCategoryList: one card, sections by name alone, then
                             // the accounts and About in a card of their own.
-                            val (phone, desktop) = DesktopSettingsCategory.entries.partition {
-                                it != DesktopSettingsCategory.ACCOUNT &&
-                                    it != DesktopSettingsCategory.ABOUT &&
-                                    it != DesktopSettingsCategory.DRIVE_BACKUP
+                            val visibleCategories = DesktopSettingsCategory.entries.filter {
+                                it != DesktopSettingsCategory.DRIVE_BACKUP
+                            }
+                            val (phone, desktop) = visibleCategories.partition {
+                                it != DesktopSettingsCategory.ACCOUNT && it != DesktopSettingsCategory.ABOUT
                             }
                             listOf(desktop.take(1), phone, desktop.drop(1)).forEachIndexed { index, rows ->
                                 item(key = "categories$index") {
@@ -7005,6 +7005,7 @@ private fun DesktopSettingsScreen(
             }
             if (section == DesktopSettingsSection.YOUR_DATA) item {
                 SettingsGroup(DesktopStrings["your_data", "Your data"]) {
+                    DesktopDriveBackupSettingsRow { onCategoryChange(DesktopSettingsCategory.DRIVE_BACKUP) }
                     SettingsRow(
                         app.daze.night.ui.icons.SfIcons.Upload,
                         DesktopStrings["export_data", "Export data"],
@@ -7021,7 +7022,6 @@ private fun DesktopSettingsScreen(
             }
             if (section == DesktopSettingsSection.MISCELLANEOUS) item {
                 SettingsGroup(DesktopStrings["miscellaneous", "Miscellaneous"]) {
-                    DesktopDriveBackupSettingsRow { onCategoryChange(DesktopSettingsCategory.DRIVE_BACKUP) }
                     SettingsToggle(
                         DesktopStrings["d_dont_repeat_songs_in_current_session", "Don\u2019t repeat songs in current session"],
                         DesktopStrings["d_autoplay_wont_suggest_a_song_already_played_or_suggested", "AutoPlay won\u2019t suggest a song already played or suggested this session"],
@@ -7238,6 +7238,7 @@ private fun DesktopSettingsScreen(
             onTest = onTestSource,
         )
     }
+    DesktopDataTransferImportDialog()
 }
 
 @Composable
