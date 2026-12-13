@@ -371,6 +371,44 @@ internal object DesktopSourceRegistry {
                 it.config.kind != DesktopSourceKind.YOUTUBE && it.config.id != excludedSourceId
             }
         }
+        val directAddons = higher.filter { it.config.kind == DesktopSourceKind.ADDON }
+        val directSourceEnabled = DesktopPlayerSettings.directSourceStream.value
+        if (youtube != null && DesktopDirectSourcePolicy.shouldTryDirectSource(
+                enabled = directSourceEnabled,
+                inListenTogether = DesktopListenTogether.state.value.inParty,
+                isVideo = song.isVideo,
+                enabledAddonCount = directAddons.size,
+            )
+        ) {
+            DesktopTrackLog.log(
+                "direct source: trying ${directAddons.joinToString { it.descriptor.name }} " +
+                    "for '${song.title}' before YouTube",
+            )
+            val lookup = scope.async(Dispatchers.IO) {
+                firstSubstitute(directAddons, song, quality, strictDirectMatch = true)
+            }
+            val direct = withTimeoutOrNull(DesktopDirectSourcePolicy.LOOKUP_TIMEOUT_MS) { lookup.await() }
+            if (DesktopListenTogether.state.value.inParty) {
+                lookup.cancel()
+                DesktopTrackLog.log("direct source: skipped because Listen Together started")
+                return@runCatching DesktopLiveResolution(youtube.resolve(song, quality).getOrNull()
+                    ?: error("YouTube did not return an audio stream"))
+            }
+            if (direct != null) {
+                DesktopTrackLog.log(
+                    "direct source: '${song.title}' started from ${sourceNameFor(direct)} " +
+                        "at ${direct.format.summary.ifBlank { "an unstated format" }}",
+                )
+                return@runCatching DesktopLiveResolution(direct)
+            }
+            val youtubeStream = youtube.resolve(song, quality).getOrNull()
+                ?: lookup.await()
+                ?: error("No enabled music source could play this track")
+            DesktopTrackLog.log("direct source: no add-on had a strict match; starting '${song.title}' on YouTube")
+            val pending = lookup.takeIf { it.isActive && !DesktopListenTogether.state.value.inParty }
+            if (pending == null) lookup.cancel()
+            return@runCatching DesktopLiveResolution(youtubeStream, pending)
+        }
         // Nothing outranks YouTube, so there is no race to run — this is the plain resolve.
         if (higher.isEmpty() || youtube == null) {
             return@runCatching DesktopLiveResolution(resolve(song, quality, excludedSourceId).getOrThrow())
@@ -450,10 +488,11 @@ internal object DesktopSourceRegistry {
         sources: List<SourceAdapter>,
         song: Song,
         quality: String?,
+        strictDirectMatch: Boolean = false,
     ): DesktopStream? = coroutineScope {
         val running = sources
             .map { source ->
-                async { openBest(source, song, quality) }
+                async { openBest(source, song, quality, strictDirectMatch) }
             }
             .toMutableList()
         try {
@@ -516,8 +555,12 @@ internal object DesktopSourceRegistry {
         source: SourceAdapter,
         song: Song,
         quality: String?,
+        strictDirectMatch: Boolean = false,
     ): DesktopStream? {
-        val matches = source.matches(song)
+        val matches = source.matches(song).let { candidates ->
+            if (strictDirectMatch) candidates.filter { DesktopDirectSourcePolicy.isSameRecording(it, song) }
+            else candidates
+        }
         if (matches.isEmpty()) {
             // A leg cancelled by a sibling winning the race has not missed anything.
             if (currentCoroutineContext().isActive) {

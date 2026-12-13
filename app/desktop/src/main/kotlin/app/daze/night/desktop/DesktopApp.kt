@@ -7448,6 +7448,27 @@ private fun DesktopSettingsScreen(
                             color = DesktopSecondary,
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        val directSourceStream by DesktopPlayerSettings.directSourceStream.collectAsState()
+                        val listenTogether by DesktopListenTogether.state.collectAsState()
+                        SettingsToggle(
+                            DesktopStrings["direct_source_stream", "Direct Source Stream"],
+                            if (listenTogether.inParty) {
+                                DesktopStrings[
+                                    "direct_source_stream_in_party",
+                                    "Unavailable during a Listen Together session",
+                                ]
+                            } else {
+                                DesktopStrings[
+                                    "d_try_enabled_add_on_sources_before_youtube_when_they_match",
+                                    "Try enabled add-on sources first when they have a matching recording. YouTube stays the fallback.",
+                                ]
+                            },
+                            checked = directSourceStream && !listenTogether.inParty,
+                            enabled = !listenTogether.inParty,
+                            onCheckedChange = {
+                                DesktopPlayerSettings.set(DesktopPlayerSettings.directSourceStream, it)
+                            },
+                        )
                     }
                     }
                 }
@@ -8970,21 +8991,44 @@ internal fun DesktopBareSlider(
 }
 
 @Composable
-internal fun SettingsToggle(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+internal fun SettingsToggle(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) = SettingsToggle(title, subtitle, checked, enabled = true, onCheckedChange = onCheckedChange)
+
+@Composable
+internal fun SettingsToggle(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
     if (!settingsRowVisible(title, subtitle)) return
     Row(
         Modifier
             .fillMaxWidth()
-            .desktopRowClickable { onCheckedChange(!checked) }
+            .then(if (enabled) Modifier.desktopRowClickable { onCheckedChange(!checked) } else Modifier)
             .padding(vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (enabled) Color.White else DesktopSecondary,
+            )
             Text(subtitle, color = DesktopSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 3)
         }
         Spacer(Modifier.width(18.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange, colors = desktopSwitchColors())
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            colors = desktopSwitchColors(),
+        )
     }
 }
 
