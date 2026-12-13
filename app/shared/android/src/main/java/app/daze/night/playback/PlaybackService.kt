@@ -5574,7 +5574,7 @@ private val speakers by lazy { Speakers(listOf(castPlayback)) }
         ) return null
         val id = mediaId?.takeIf { it.isNotBlank() } ?: return null
         val loudnessDb = StreamResolver.loudnessDbFor(id) ?: return null
-        return (-loudnessDb * 100.0).roundToInt().coerceIn(MIN_LOUDNESS_GAIN_MB, MAX_LOUDNESS_GAIN_MB)
+        return LoudnessGainPolicy.gainMillibels(loudnessDb)
     }
 
     private fun setupLoudness(mediaId: String?) {
@@ -7526,9 +7526,6 @@ override fun onDestroy() {
         const val SEEK_SETTLE_MS = 2_000L
 
         const val MIN_WINDOW_SPEED = 0.25f
-
-        const val MIN_LOUDNESS_GAIN_MB = -1500
-        const val MAX_LOUDNESS_GAIN_MB = 300
 
         const val LOUDNESS_RETRY_MS = 6_000L
 
