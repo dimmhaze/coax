@@ -371,7 +371,9 @@ internal fun DesktopSongMenu(
             DesktopMenuDivider()
         }
 
-        if (signedIn && !isOffline) {
+        // Likes are kept on this computer too, so a guest can like a song; the account gets it
+        // as well once signed in.
+        if (!isOffline) {
             DesktopMenuRow(
                 icon = if (liked) DazeIcons.HeartFilled else DazeIcons.Heart,
                 label = if (liked) "Remove from liked" else "Like",
@@ -388,7 +390,7 @@ internal fun DesktopSongMenu(
         if (!isOffline) {
             DesktopMenuRow(Icons.AutoMirrored.Rounded.PlaylistAdd, DesktopStrings["add_to_playlist", "Add to playlist"], onClick = onAddToPlaylist)
         }
-        if (signedIn || !isOffline) DesktopMenuDivider()
+        if (!isOffline) DesktopMenuDivider()
 
         // A saved copy is offered its own way out whatever the track is playing from — a download
         // being played *is* a local file, and hiding the row there left no way to remove it.

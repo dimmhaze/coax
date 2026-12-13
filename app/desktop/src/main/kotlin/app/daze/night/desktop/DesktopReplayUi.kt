@@ -34,6 +34,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +84,7 @@ internal fun DesktopReplayPage(
     onOpenArtist: (String) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    var storyOpen by remember(summary) { mutableStateOf(false) }
     // The mesh behind this page is painted by the frame, so the chrome is tinted by it too.
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
@@ -123,10 +128,33 @@ internal fun DesktopReplayPage(
                             artworkUrl = card.artworkUrl,
                             holder = holder,
                             memberSince = summary.memberSince(),
-                            onClick = {},
+                            onClick = { storyOpen = true },
                             modifier = Modifier.width(300.dp),
                         )
                     }
+                }
+            }
+            // The phone's "Play your Replay" row under the cards.
+            item("open") {
+                Row(
+                    Modifier
+                        .padding(horizontal = GUTTER + 4.dp, vertical = 18.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = 0.12f))
+                        .clickable { storyOpen = true }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(app.daze.night.ui.icons.SfIcons.PlayFill, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        DesktopStrings["play_your_replay", "Play your Replay"],
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(app.daze.night.ui.icons.SfIcons.ChevronRight, null, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(16.dp))
                 }
             }
 
@@ -152,6 +180,9 @@ internal fun DesktopReplayPage(
 
             item("habits") { Habits(summary) }
             item("tail") { Spacer(Modifier.height(32.dp)) }
+        }
+        if (storyOpen && !summary.isEmpty) {
+            DesktopReplayStory(summary, onClose = { storyOpen = false })
         }
     }
 }
@@ -525,14 +556,14 @@ internal fun formatListening(ms: Long): String {
     return if (rest == 0L) "${grouped(hours)} hr" else "${grouped(hours)} hr $rest min"
 }
 
-private fun formatHour(hour: Int): String = when (hour) {
+internal fun formatHour(hour: Int): String = when (hour) {
     0 -> "midnight"
     12 -> "midday"
     in 1..11 -> "$hour am"
     else -> "${hour - 12} pm"
 }
 
-private fun formatDay(iso: String): String = runCatching {
+internal fun formatDay(iso: String): String = runCatching {
     LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
 }.getOrDefault(iso)
 

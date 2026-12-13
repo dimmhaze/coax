@@ -36,6 +36,7 @@ import app.daze.night.ui.screens.LibraryLink
 import app.daze.night.ui.screens.LibraryScreen
 import app.daze.night.ui.screens.MixesScreen
 import app.daze.night.ui.screens.MoodGridPage
+import app.daze.night.ui.screens.titleRes
 import app.daze.night.data.TopPicks
 import app.daze.night.data.canvas.ArtistSignature
 import app.daze.night.data.canvas.ArtistSignatureRepository
@@ -460,26 +461,35 @@ internal fun desktopColorScheme(accent: Color = DesktopAccent) = darkColorScheme
     surfaceTint = accent,
 )
 
+/** The phone's SF Pro Display, weighted and sized as its default typography (Theme.kt). */
+private val SFProDisplay = FontFamily(
+    androidx.compose.ui.text.platform.Font("fonts/sf_pro_display_regular.otf", FontWeight.W400),
+    androidx.compose.ui.text.platform.Font("fonts/sf_pro_display_regular.otf", FontWeight.W500),
+    androidx.compose.ui.text.platform.Font("fonts/sf_pro_display_medium.otf", FontWeight.W600),
+    androidx.compose.ui.text.platform.Font("fonts/sf_pro_display_semibold.otf", FontWeight.W700),
+    androidx.compose.ui.text.platform.Font("fonts/sf_pro_display_bold.otf", FontWeight.W800),
+)
+
 @Composable
 internal fun desktopTypography(): Typography {
-    val fontFamily = FontFamily.SansSerif
+    val fontFamily = SFProDisplay
     val defaults = Typography()
     return defaults.copy(
-        displayLarge = defaults.displayLarge.copy(fontFamily = fontFamily, fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.8).sp),
+        displayLarge = defaults.displayLarge.copy(fontFamily = fontFamily, fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.5).sp),
         displayMedium = defaults.displayMedium.copy(fontFamily = fontFamily),
         displaySmall = defaults.displaySmall.copy(fontFamily = fontFamily),
-        headlineLarge = defaults.headlineLarge.copy(fontFamily = fontFamily, fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.7).sp),
-        headlineMedium = defaults.headlineMedium.copy(fontFamily = fontFamily, fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.4).sp),
+        headlineLarge = defaults.headlineLarge.copy(fontFamily = fontFamily, fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.4).sp),
+        headlineMedium = defaults.headlineMedium.copy(fontFamily = fontFamily, fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.25).sp),
         headlineSmall = defaults.headlineSmall.copy(fontFamily = fontFamily),
-        titleLarge = defaults.titleLarge.copy(fontFamily = fontFamily, fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.3).sp),
-        titleMedium = defaults.titleMedium.copy(fontFamily = fontFamily, fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.2).sp),
+        titleLarge = defaults.titleLarge.copy(fontFamily = fontFamily, fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.2).sp),
+        titleMedium = defaults.titleMedium.copy(fontFamily = fontFamily, fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = 0.05.sp),
         titleSmall = defaults.titleSmall.copy(fontFamily = fontFamily),
-        bodyLarge = defaults.bodyLarge.copy(fontFamily = fontFamily, fontWeight = FontWeight.W400, fontSize = 16.sp),
-        bodyMedium = defaults.bodyMedium.copy(fontFamily = fontFamily, fontWeight = FontWeight.W400, fontSize = 14.sp),
+        bodyLarge = defaults.bodyLarge.copy(fontFamily = fontFamily, fontWeight = FontWeight.W400, fontSize = 16.sp, letterSpacing = 0.2.sp),
+        bodyMedium = defaults.bodyMedium.copy(fontFamily = fontFamily, fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
         bodySmall = defaults.bodySmall.copy(fontFamily = fontFamily),
         labelLarge = defaults.labelLarge.copy(fontFamily = fontFamily),
-        labelMedium = defaults.labelMedium.copy(fontFamily = fontFamily, fontWeight = FontWeight.W600, fontSize = 12.sp),
-        labelSmall = defaults.labelSmall.copy(fontFamily = fontFamily, fontWeight = FontWeight.W600, fontSize = 11.sp),
+        labelMedium = defaults.labelMedium.copy(fontFamily = fontFamily, fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
+        labelSmall = defaults.labelSmall.copy(fontFamily = fontFamily, fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.3.sp),
     )
 }
 
@@ -636,6 +646,39 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     var homeGeneration by remember { mutableStateOf(0) }
     var homeIdentity by remember { mutableStateOf<String?>(null) }
     var exploreState by remember { mutableStateOf<UiState<List<MoodGenreSection>>>(UiState.Loading) }
+    // The phone's Explore leads with new releases above the moods and genres.
+    var exploreShelves by remember { mutableStateOf<List<HomeShelf>>(emptyList()) }
+    // The phone's stations, playable without an account: an artist radio per most-played
+    // artist, then a fixed set of moods.
+    val localStationSongs by produceState<Map<String, List<Song>>>(emptyMap(), destination) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                DesktopListeningStats.summary().songs
+                    .groupBy { it.song.artist }
+                    .entries.sortedByDescending { (_, ranked) -> ranked.sumOf { it.plays } }
+                    .take(6)
+                    .associate { (artist, ranked) -> "$artist Radio" to ranked.map { it.song } }
+            }.getOrDefault(emptyMap())
+        }
+    }
+    val localStationItems = remember(localStationSongs) {
+        localStationSongs.map { (title, songs) ->
+            ShelfItem(title = title, subtitle = "", thumbnailUrl = songs.firstOrNull()?.thumbnailUrl, videoId = null, browseId = null)
+        }
+    }
+    val moodStationTitles = RADIO_MOODS.map { org.jetbrains.compose.resources.stringResource(it.titleRes()) }
+    val moodStations = remember(moodStationTitles, exploreState) {
+        val art = (exploreState as? UiState.Success)?.data?.flatMap { it.items }.orEmpty()
+        RADIO_MOODS.zip(moodStationTitles) { mood, title ->
+            mood to ShelfItem(
+                title = title,
+                subtitle = "",
+                thumbnailUrl = art.firstOrNull { it.title.equals(mood.category, ignoreCase = true) }?.thumbnailUrl,
+                videoId = null,
+                browseId = null,
+            )
+        }
+    }
     // The phone's Radio tab: YouTube Music's mixes made for this account.
     var mixesState by remember { mutableStateOf<UiState<List<KeyedMix>>>(UiState.Loading) }
     var mixesReloads by remember { mutableStateOf(0) }
@@ -2378,6 +2421,11 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         }
     }
 
+    fun playLocalStation(item: ShelfItem) {
+        val songs = localStationSongs[item.title] ?: return
+        playSongs(songs.shuffled(), 0, DesktopQueueSource(item.title, PlaybackSourceType.HISTORY))
+    }
+
     fun playMood(mood: TopPickMood, title: String) {
         val hints = topPicks?.firstOrNull { it.kind == TopPickKind.MOOD }?.hints
         openTopPick(if (hints != null) TopPicks.moodStation(mood, hints) else TopPicks.moodStation(mood), title)
@@ -2727,6 +2775,11 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
             return
         }
         exploreState = UiState.Loading
+        scope.launch {
+            exploreShelves = YtMusicRepository.newReleaseShelves().getOrNull().orEmpty()
+                .map { shelf -> shelf.copy(items = shelf.items.filterNot { it.isVideo }) }
+                .filter { it.items.isNotEmpty() }
+        }
         DesktopSearchClient.moodAndGenres().fold(
             onSuccess = { sections ->
                 exploreState = if (sections.isEmpty()) {
@@ -2753,15 +2806,14 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
 
     LaunchedEffect(destination, mixesReloads, youtubeSignedIn) {
         if (destination != DesktopDestination.RADIO) return@LaunchedEffect
-        if (!youtubeSignedIn) {
-            mixesState = UiState.Error("Sign in to YouTube Music to see your mixes")
-            return@LaunchedEffect
-        }
         if (mixesState is UiState.Success && mixesReloads == 0) return@LaunchedEffect
         mixesState = UiState.Loading
+        // Without an account the stations above still play; the mixes are simply left out.
         mixesState = YtMusicRepository.mixedForYouKeyed().fold(
             onSuccess = { UiState.Success(it) },
-            onFailure = { UiState.Error(it.message ?: "Could not load your mixes") },
+            onFailure = {
+                if (youtubeSignedIn) UiState.Error(it.message ?: "Could not load your mixes") else UiState.Success(emptyList())
+            },
         )
     }
 
@@ -3363,10 +3415,6 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                         onOpenLyrics = { overlays.toggleSidePanel(DesktopSidePanel.LYRICS) },
                         onOpenQueue = { overlays.toggleSidePanel(DesktopSidePanel.QUEUE) },
                         sidePanel = overlays.sidePanel,
-                        accountAvatar = activeAccount?.profiles?.firstOrNull { it.profileId == activeProfileId }?.avatar?.takeIf { it.isNotBlank() }
-                            ?: activeAccount?.avatar?.takeIf { it.isNotBlank() }
-                            ?: activeAccount?.profiles?.firstOrNull()?.avatar?.takeIf { it.isNotBlank() },
-                        onOpenAccounts = { DesktopTrackLog.log("accounts: opening the switcher"); overlays.accounts = true },
                         onOpenSettings = ::openSettings,
                         canGoBack = navHistory.isNotEmpty(),
                         onBack = ::goBack,
@@ -3393,6 +3441,12 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                         onOpenSettings = ::openSettings,
                         focusSearch = searchFocusRequested,
                         onSearchFocused = { searchFocusRequested = false },
+                        accountAvatar = activeAccount?.profiles?.firstOrNull { it.profileId == activeProfileId }?.avatar?.takeIf { it.isNotBlank() }
+                            ?: activeAccount?.avatar?.takeIf { it.isNotBlank() }
+                            ?: activeAccount?.profiles?.firstOrNull()?.avatar?.takeIf { it.isNotBlank() },
+                        onOpenAccounts = { DesktopTrackLog.log("accounts: opening the switcher"); overlays.accounts = true },
+                        accountName = activeAccount?.profiles?.firstOrNull { it.profileId == activeProfileId }?.name?.takeIf { it.isNotBlank() }
+                            ?: activeAccount?.name?.takeIf { it.isNotBlank() },
                     )
                 },
                 bottomBar = { compact ->
@@ -3427,16 +3481,45 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                                 onSeek = ::seekPlayer,
                                 modifier = Modifier.fillMaxSize(),
                             )
-                            DesktopSidePanel.QUEUE -> QueueSidePanel(
-                                queue = liveQueue.songs,
-                                queueIndex = liveQueue.index,
-                                autoplayEnabled = DesktopAutoplay.enabled(partyState, autoplay),
-                                onJumpTo = ::playQueueIndex,
-                                onRemove = ::removeFromQueue,
-                                onMove = ::moveInQueue,
-                                onClear = ::clearQueue,
-                                modifier = Modifier.fillMaxSize(),
-                            )
+                            // As Apple Music: the queue column switches between what plays next and
+                            // what already played.
+                            DesktopSidePanel.QUEUE -> Column(Modifier.fillMaxSize()) {
+                                var showingHistory by remember { mutableStateOf(false) }
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    FilterChip(colors = desktopChipColors(), selected = !showingHistory, onClick = { showingHistory = false }, label = { Text(DesktopStrings["queue", "Queue"]) })
+                                    FilterChip(colors = desktopChipColors(), selected = showingHistory, onClick = { showingHistory = true }, label = { Text(DesktopStrings["history", "History"]) })
+                                }
+                                if (showingHistory) {
+                                    val played = remoteHistory.ifEmpty { history }
+                                    LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                                        itemsIndexed(played, key = { index, song -> "$index:${song.videoId}" }) { _, song ->
+                                            CompactTrackRow(
+                                                title = song.title,
+                                                subtitle = song.artist,
+                                                thumbnailUrl = song.thumbnailUrl,
+                                                onClick = { playSong(song, source = DesktopQueueSource(DesktopStrings["history", "History"], PlaybackSourceType.HISTORY)) },
+                                                onLongPress = { openMenu(song) },
+                                                isCurrent = song.videoId == playback.song?.videoId,
+                                                isPlaying = playback.isPlaying,
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    QueueSidePanel(
+                                        queue = liveQueue.songs,
+                                        queueIndex = liveQueue.index,
+                                        autoplayEnabled = DesktopAutoplay.enabled(partyState, autoplay),
+                                        onJumpTo = ::playQueueIndex,
+                                        onRemove = ::removeFromQueue,
+                                        onMove = ::moveInQueue,
+                                        onClear = ::clearQueue,
+                                        modifier = Modifier.fillMaxWidth().weight(1f),
+                                    )
+                                }
+                            }
                         }
                     }
                 },
@@ -3482,7 +3565,8 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             },
                             shuffleEnabled = shuffle,
                             autoplayEnabled = DesktopAutoplay.enabled(partyState, autoplay),
-                            signedIn = youtubeSignedIn,
+                            // Likes are kept on this computer, so the star is offered to guests too.
+                            signedIn = true,
                             accountName = activeAccount?.profiles?.firstOrNull { it.profileId == activeProfileId }?.name?.takeIf(String::isNotBlank)
                                 ?: activeAccount?.name?.takeIf(String::isNotBlank),
                             likeStatus = when (current.videoId) {
@@ -4254,10 +4338,21 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             onRefresh = { exploreReloads++ },
                             pullState = rememberPullToRefreshState(),
                             contentPadding = sharedPagePadding,
-                            showTitle = false,
+                            shelves = exploreShelves,
+                            onShelfItemClick = { item, shelfTitle -> openShelfItem(item, shelfTitle) },
+                            offlineStations = localStationItems,
+                            onOfflineStationClick = ::playLocalStation,
                         )
                         destination == DesktopDestination.RADIO -> MixesScreen(
-                            title = null,
+                            title = DesktopStrings["radio", "Radio"],
+                            localStations = localStationItems + moodStations.map { it.second },
+                            onLocalStationClick = { item ->
+                                if (item.title in localStationSongs) {
+                                    playLocalStation(item)
+                                } else {
+                                    moodStations.firstOrNull { it.second === item }?.let { playMood(it.first, item.title) }
+                                }
+                            },
                             state = mixesState,
                             // No sign-in card on the desktop; the error row says what is missing.
                             signedIn = true,
@@ -4388,7 +4483,8 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             )
                         }
                         destination == DesktopDestination.LIBRARY -> LibraryScreen(
-                            signedIn = youtubeSignedIn,
+                            // No sign-in wall: a guest's Library is what this computer keeps.
+                            signedIn = true,
                             state = libraryState,
                             listState = libraryListState,
                             onShelfItemClick = ::openLibraryItem,
@@ -4503,8 +4599,6 @@ private fun DesktopTopBar(
     onOpenQueue: () -> Unit,
     /** Which of the two the column beside the page is showing, lit on its button. */
     sidePanel: DesktopSidePanel?,
-    accountAvatar: String?,
-    onOpenAccounts: () -> Unit,
     onOpenSettings: () -> Unit,
     /** The app's one way back — every page's own arrow was folded into this. */
     canGoBack: Boolean,
@@ -4740,7 +4834,6 @@ private fun DesktopTopBar(
                             modifier = Modifier.size(19.dp),
                         )
                     }
-                    DesktopAccountButton(avatar = accountAvatar, onClick = onOpenAccounts)
                     DesktopToolbarButton(onClick = onOpenSettings) { Icon(app.daze.night.ui.icons.SfIcons.Settings, "Settings", tint = DesktopAccent, modifier = Modifier.size(20.dp)) }
                 }
             }
@@ -4793,6 +4886,9 @@ private fun DesktopSidebar(
     /** Search was picked: the sidebar's box is the page's field, so it takes the focus. */
     focusSearch: Boolean,
     onSearchFocused: () -> Unit,
+    accountAvatar: String?,
+    accountName: String?,
+    onOpenAccounts: () -> Unit,
 ) {
     val searchFocusRequester = remember { FocusRequester() }
     LaunchedEffect(focusSearch) {
@@ -4923,6 +5019,25 @@ private fun DesktopSidebar(
             Spacer(Modifier.height(8.dp))
             if (hiddenSidebar.isNotEmpty()) {
                 DesktopSidebarRestoreRow(hiddenSidebar)
+            }
+            // The account sits at the foot of the sidebar, always in view below the playlists.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onOpenAccounts)
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DesktopAccountButton(avatar = accountAvatar, onClick = onOpenAccounts)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    accountName ?: DesktopStrings["account", "Account"],
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
         }
@@ -8336,3 +8451,9 @@ private fun formatCollectionDuration(totalSeconds: Long): String {
 }
 
 private fun formatSleepTimer(ms: Long): String = formatTime(ms)
+
+// The phone's Radio moods (MainActivity.RADIO_MOODS).
+private val RADIO_MOODS = listOf(
+    TopPickMood.FEEL_GOOD, TopPickMood.ENERGY, TopPickMood.CHILL, TopPickMood.FOCUS,
+    TopPickMood.LOVE, TopPickMood.FITNESS, TopPickMood.COMMUTING, TopPickMood.GAMING,
+)
