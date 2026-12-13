@@ -672,4 +672,12 @@
     <string name="miscellaneous_footer">啟用後，從最近任務介面關閉應用也會停止音樂播放。</string>
     <string name="lyrics_original_title">用原標題搜歌詞</string>
     <string name="lyrics_original_title_desc">先還原 YouTube 原標題再搜歌詞，翻譯過的標題也能找到</string>
+    <string name="automix_models_downloading">正在下載 Automix（%1$d MB）… %2$d%%。完成前歌曲會使用一般淡入淡出。</string>
+    <string name="automix_model">Automix 模型</string>
+    <string name="automix_model_missing">尚未下載。開啟 Automix 時會自動下載，也可以現在下載。</string>
+    <string name="automix_model_download">下載 (%1$d MB)</string>
+    <string name="automix_model_ready">已下載，在此裝置上佔用 %1$d MB。</string>
+    <string name="automix_models_failed">無法下載模型。請檢查網路連線後重試。</string>
+    <string name="automix_model_delete_title">刪除 Automix 模型？</string>
+    <string name="automix_model_delete_warning">這將釋放 %1$d MB 並關閉 Automix。再次開啟 Automix 時會重新下載模型。</string>
 </resources>

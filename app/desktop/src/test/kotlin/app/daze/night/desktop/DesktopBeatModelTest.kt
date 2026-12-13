@@ -17,8 +17,8 @@ class DesktopBeatModelTest {
             println("analysis library unavailable — skipping")
             return
         }
-        val model = File(DesktopAnalysisRuntime.modelPath(BeatTracker.MODEL_ASSET))
-        assertTrue(model.isFile && model.length() > 0, "the model was not unpacked")
+        val model = File(desktopBeatModelSourcePath())
+        assertTrue(model.isFile && model.length() > 0, "the model source asset is missing")
 
         val outcome = runCatching {
             val options = OrtSession.SessionOptions().apply {

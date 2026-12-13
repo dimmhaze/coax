@@ -69,8 +69,8 @@ internal object DesktopAnalysisRuntime {
         System.load(unpack("/native/$fileName", fileName).toString())
     }
 
-    /** The absolute path of a model, unpacked on first use. */
-    fun modelPath(asset: String): String = unpack("/models/$asset", asset).toString()
+    /** The absolute path of a model downloaded and verified in the user's data directory. */
+    fun modelPath(asset: String): String = DesktopAutomixModels.path(asset)
 
     /**
      * Copies a classpath resource to [name] under [home], skipping the copy when the file already

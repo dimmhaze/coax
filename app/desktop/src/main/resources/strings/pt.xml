@@ -690,4 +690,12 @@
     <string name="listen_together_open">Ouvir junto</string>
     <string name="listen_together_open_count">Ouvindo junto · %1$d</string>
     <string name="miscellaneous_footer">Quando ativado, fechar o app pela tela de apps recentes também interrompe a reprodução de música.</string>
+    <string name="automix_models_downloading">Baixando o Automix (%1$d MB)… %2$d%%. As músicas fazem crossfade normal até terminar.</string>
+    <string name="automix_model">Modelo do Automix</string>
+    <string name="automix_model_missing">Não baixado. O Automix baixa ao ser ativado, ou baixe agora.</string>
+    <string name="automix_model_download">Baixar (%1$d MB)</string>
+    <string name="automix_model_ready">Baixado, ocupando %1$d MB neste dispositivo.</string>
+    <string name="automix_models_failed">Não foi possível baixar o modelo. Verifique sua conexão e tente novamente.</string>
+    <string name="automix_model_delete_title">Excluir o modelo do Automix?</string>
+    <string name="automix_model_delete_warning">Isso libera %1$d MB e desativa o Automix. Ativar o Automix de novo baixará o modelo novamente.</string>
 </resources>

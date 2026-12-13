@@ -715,4 +715,12 @@
     <string name="listen_together_open">Escuchar juntos</string>
     <string name="listen_together_open_count">Escuchando juntos · %1$d</string>
     <string name="miscellaneous_footer">Al activarlo, cerrar la app desde recientes también detiene la música.</string>
+    <string name="automix_models_downloading">Descargando Automix (%1$d MB)… %2$d%%. Las canciones hacen un fundido normal hasta que termine.</string>
+    <string name="automix_model">Modelo de Automix</string>
+    <string name="automix_model_missing">No descargado. Automix lo descarga al activarlo, o descárgalo ahora.</string>
+    <string name="automix_model_download">Descargar (%1$d MB)</string>
+    <string name="automix_model_ready">Descargado, ocupa %1$d MB en este dispositivo.</string>
+    <string name="automix_models_failed">No se pudo descargar el modelo. Revisa tu conexión y vuelve a intentarlo.</string>
+    <string name="automix_model_delete_title">¿Eliminar el modelo de Automix?</string>
+    <string name="automix_model_delete_warning">Esto libera %1$d MB y desactiva Automix. Al volver a activarlo, el modelo se descargará de nuevo.</string>
 </resources>
