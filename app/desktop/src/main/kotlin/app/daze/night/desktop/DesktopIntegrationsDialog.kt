@@ -74,9 +74,26 @@ internal fun DesktopIntegrationsDialog(
                 color = Color.White,
                 modifier = Modifier.padding(start = panelInset(20.dp), end = panelInset(20.dp), top = 18.dp, bottom = 12.dp),
             )
-            SpotifySection(spotify)
-            DiscordSection(song, onOpenDiscordToken, onChoose = { choosing = it }, onEdit = { editing = it })
-            ScrobblingSection(onOpenLastfm, onOpenListenBrainz)
+            // One tab per service, so each one's options stand on their own.
+            var tab by remember { mutableStateOf(0) }
+            Row(
+                Modifier.padding(start = panelInset(20.dp), end = panelInset(20.dp), bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf("Spotify", "Discord", "Scrobbling").forEachIndexed { index, label ->
+                    androidx.compose.material3.FilterChip(
+                        selected = tab == index,
+                        onClick = { tab = index },
+                        label = { Text(label) },
+                        colors = desktopChipColors(),
+                    )
+                }
+            }
+            when (tab) {
+                0 -> SpotifySection(spotify)
+                1 -> DiscordSection(song, onOpenDiscordToken, onChoose = { choosing = it }, onEdit = { editing = it })
+                else -> ScrobblingSection(onOpenLastfm, onOpenListenBrainz)
+            }
         }
         DesktopCardRule()
         Row(

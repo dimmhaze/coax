@@ -25,6 +25,8 @@ internal object DesktopAppearanceSettings {
     private val _hideHomeVideos = flag(KEY_HIDE_HOME_VIDEOS, false)
     private val _hideRecents = flag(KEY_HIDE_RECENTS, false)
     private val _hideTopPicks = flag("hide_top_picks", false)
+    // The phone's preferMusicOnly: off, a music video plays as the video's own audio.
+    private val _preferMusicOnly = flag("prefer_music_only", false)
     private val _signatureEnabled = flag("signature_api_enabled", true)
     private val _signatureUrl = MutableStateFlow(DesktopPersistence().string("signature_api_url", DEFAULT_SIGNATURE_URL))
 
@@ -45,9 +47,11 @@ internal object DesktopAppearanceSettings {
     private val _hideHomeMoods = flag("hide_home_moods", false)
 
     val hideTopPicks: StateFlow<Boolean> = _hideTopPicks
+    val preferMusicOnly: StateFlow<Boolean> = _preferMusicOnly
     val hideHomeMoods: StateFlow<Boolean> = _hideHomeMoods
 
     fun setHideTopPicks(value: Boolean) = write("hide_top_picks", value, _hideTopPicks)
+    fun setPreferMusicOnly(value: Boolean) = write("prefer_music_only", value, _preferMusicOnly)
 
     fun setHideHomeMoods(value: Boolean) = write("hide_home_moods", value, _hideHomeMoods)
 

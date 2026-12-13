@@ -40,6 +40,7 @@ import app.daze.night.ui.screens.titleRes
 import app.daze.night.data.TopPicks
 import app.daze.night.data.model.ArtistRef
 import app.daze.night.data.model.withoutReported
+import app.daze.night.data.model.reportsArtistIn
 import app.daze.night.data.canvas.ArtistSignature
 import app.daze.night.data.canvas.ArtistSignatureRepository
 import app.daze.night.data.model.TopPick
@@ -212,6 +213,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -2145,6 +2148,15 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         val previous = playbackEngine.state.value.positionMs / 1_000
         onDispose { DesktopPlaybackTracker.onTrackChanged(previous) }
     }
+    // Reported AI music never plays on its own, as on the phone: past it to the next track.
+    LaunchedEffect(playback.song?.videoId) {
+        val song = playback.song ?: return@LaunchedEffect
+        val reported = DesktopAiReports.ids.value
+        if (song.videoId in reported || song.artistId in reported || reported.reportsArtistIn(song.artist)) {
+            DesktopTrackLog.log("skipping reported AI music: '${song.title}'")
+            playNext()
+        }
+    }
     LaunchedEffect(playback.song?.videoId, playback.isPlaying) {
         val songId = playback.song?.videoId ?: return@LaunchedEffect
         if (!playback.isPlaying) return@LaunchedEffect
@@ -2805,8 +2817,8 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
         }
         exploreState = UiState.Loading
         scope.launch {
+            // New music videos included: they play, as the music release when preferred.
             exploreShelves = YtMusicRepository.newReleaseShelves().getOrNull().orEmpty()
-                .map { shelf -> shelf.copy(items = shelf.items.filterNot { it.isVideo }) }
                 .filter { it.items.isNotEmpty() }
         }
         DesktopSearchClient.moodAndGenres().fold(
@@ -4882,7 +4894,6 @@ private fun DesktopTopBar(
                             modifier = Modifier.size(19.dp),
                         )
                     }
-                    DesktopToolbarButton(onClick = onOpenSettings) { Icon(app.daze.night.ui.icons.SfIcons.Settings, "Settings", tint = DesktopAccent, modifier = Modifier.size(20.dp)) }
                 }
             }
             }
@@ -5014,18 +5025,6 @@ private fun DesktopSidebar(
             Spacer(Modifier.height(6.dp))
             HorizontalDivider(color = desktopChromeDivider())
             Spacer(Modifier.height(12.dp))
-            if (HISTORY_KEY !in hiddenSidebar) {
-                DesktopSidebarItem(
-                    DazeIcons.Clock,
-                    "History",
-                    destination == DesktopDestination.HISTORY,
-                    onClick = { onDestinationSelected(DesktopDestination.HISTORY) },
-                    onHide = { DesktopSidebarVisibility.hide(HISTORY_KEY, "History") },
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            HorizontalDivider(color = desktopChromeDivider())
-            Spacer(Modifier.height(12.dp))
             val visibleAccount = accountPlaylists.filterNot { "account:${it.browseId}" in hiddenSidebar }
             val visibleLocal = localPlaylists.filterNot { "local:${it.id}" in hiddenSidebar }
             LazyColumn(
@@ -5110,6 +5109,7 @@ private fun DesktopSidebarItem(
     onClick: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    var taps by remember { mutableIntStateOf(0) }
     Box {
         Row(
             Modifier
@@ -5117,7 +5117,7 @@ private fun DesktopSidebarItem(
                 .desktopHoverFill()
                 .clip(RoundedCornerShape(7.dp))
                 .background(if (selected) Color.White.copy(alpha = 0.12f) else Color.Transparent)
-                .clickable(onClick = onClick)
+                .clickable { taps++; onClick() }
                 .then(
                     if (onHide == null) Modifier
                     else Modifier.pointerInput(onHide) {
@@ -5135,7 +5135,7 @@ private fun DesktopSidebarItem(
                 .padding(horizontal = 9.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, label, tint = if (selected) DesktopAccent else DesktopSecondary, modifier = Modifier.size(18.dp))
+            DesktopBounceIcon(taps, icon, label, tint = if (selected) DesktopAccent else DesktopSecondary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(10.dp))
             Text(
                 label,
@@ -5159,8 +5159,22 @@ private fun DesktopSidebarItem(
     }
 }
 
-/** The secondary destinations that can be tucked away, by the key they hide under. */
-private const val HISTORY_KEY = "dest:HISTORY"
+/**
+ * An icon that bounces whenever [taps] moves, so a click anywhere on its row animates it the way
+ * the phone's tabs do, not only a click on the glyph itself.
+ */
+@Composable
+internal fun DesktopBounceIcon(
+    taps: Int,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = androidx.compose.material3.LocalContentColor.current,
+) {
+    CompositionLocalProvider(app.daze.night.ui.icons.LocalIconBounceOnAppear provides (taps > 0)) {
+        key(taps) { Icon(icon, contentDescription, modifier, tint) }
+    }
+}
 
 /**
  * The "N hidden" row that brings tucked-away rows back: a menu of everything
@@ -6169,6 +6183,8 @@ private fun DesktopLibraryGroupingContent(
 /** Mobile's section order, with desktop-only groups placed beside their closest mobile counterpart. */
 private enum class DesktopSettingsSection {
     ACCOUNT,
+    CONTENT,
+    YOUR_DATA,
     LISTEN_TOGETHER,
     SOURCES,
     AUDIO_QUALITY,
@@ -6186,18 +6202,24 @@ private enum class DesktopSettingsSection {
     ADVANCED,
 }
 
-private fun DesktopSettingsCategory.includes(section: DesktopSettingsSection): Boolean = when (this) {
-    DesktopSettingsCategory.PLAYBACK -> section == DesktopSettingsSection.PLAYBACK ||
-        section == DesktopSettingsSection.DESKTOP_PLAYBACK || section == DesktopSettingsSection.AUDIO_QUALITY ||
-        section == DesktopSettingsSection.OUTPUT_PRECISION || section == DesktopSettingsSection.AUDIO_OUTPUT
-    DesktopSettingsCategory.LIBRARY -> section == DesktopSettingsSection.DOWNLOADS ||
-        section == DesktopSettingsSection.LOCAL_MUSIC || section == DesktopSettingsSection.STORAGE ||
-        section == DesktopSettingsSection.SOURCES
-    DesktopSettingsCategory.LYRICS -> section == DesktopSettingsSection.LYRICS || section == DesktopSettingsSection.LANGUAGE
-    DesktopSettingsCategory.APPEARANCE -> section == DesktopSettingsSection.APPEARANCE
-    DesktopSettingsCategory.ACCOUNT -> section == DesktopSettingsSection.ACCOUNT || section == DesktopSettingsSection.LISTEN_TOGETHER
-    DesktopSettingsCategory.PERFORMANCE -> section == DesktopSettingsSection.MISCELLANEOUS || section == DesktopSettingsSection.ADVANCED
-    DesktopSettingsCategory.ABOUT -> false
+private fun DesktopSettingsCategory.includes(section: DesktopSettingsSection): Boolean = section in when (this) {
+    DesktopSettingsCategory.DOWNLOADS -> setOf(DesktopSettingsSection.DOWNLOADS)
+    DesktopSettingsCategory.PLAYBACK -> setOf(
+        DesktopSettingsSection.AUDIO_QUALITY, DesktopSettingsSection.PLAYBACK, DesktopSettingsSection.DESKTOP_PLAYBACK,
+        DesktopSettingsSection.OUTPUT_PRECISION, DesktopSettingsSection.AUDIO_OUTPUT,
+    )
+    DesktopSettingsCategory.CONTENT_PREFERENCES -> setOf(
+        DesktopSettingsSection.CONTENT, DesktopSettingsSection.SOURCES, DesktopSettingsSection.LYRICS,
+    )
+    DesktopSettingsCategory.APPEARANCE -> setOf(DesktopSettingsSection.APPEARANCE)
+    DesktopSettingsCategory.PERFORMANCE -> setOf(DesktopSettingsSection.ADVANCED)
+    DesktopSettingsCategory.LOCAL_MUSIC -> setOf(DesktopSettingsSection.LOCAL_MUSIC)
+    DesktopSettingsCategory.STORAGE -> setOf(DesktopSettingsSection.STORAGE)
+    DesktopSettingsCategory.YOUR_DATA -> setOf(DesktopSettingsSection.YOUR_DATA)
+    DesktopSettingsCategory.MISCELLANEOUS -> setOf(DesktopSettingsSection.MISCELLANEOUS)
+    DesktopSettingsCategory.LANGUAGE -> setOf(DesktopSettingsSection.LANGUAGE)
+    DesktopSettingsCategory.ACCOUNT -> setOf(DesktopSettingsSection.ACCOUNT, DesktopSettingsSection.LISTEN_TOGETHER)
+    DesktopSettingsCategory.ABOUT -> emptySet()
 }
 
 /**
@@ -6314,16 +6336,7 @@ private fun DesktopSettingsScreen(
                     }
                 }
                 Text(
-                    when (category) {
-                        DesktopSettingsCategory.PLAYBACK -> DesktopStrings["playback", "Playback"]
-                        DesktopSettingsCategory.LIBRARY -> DesktopStrings["library", "Library"]
-                        DesktopSettingsCategory.LYRICS -> "Lyrics & language"
-                        DesktopSettingsCategory.APPEARANCE -> DesktopStrings["appearance", "Appearance"]
-                        DesktopSettingsCategory.ACCOUNT -> DesktopStrings["account", "Account"]
-                        DesktopSettingsCategory.PERFORMANCE -> DesktopStrings["performance", "Performance"]
-                        DesktopSettingsCategory.ABOUT -> DesktopStrings["about", "About"]
-                        null -> DesktopStrings["settings", "Settings"]
-                    },
+                    category?.title ?: DesktopStrings["settings", "Settings"],
                     // SettingsPageTitle's large title.
                     style = MaterialTheme.typography.displayLarge,
                     modifier = Modifier.weight(1f),
@@ -6365,23 +6378,21 @@ private fun DesktopSettingsScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
                         ) {
-                            item(key = "categories") { Column(Modifier.settingsGroupCard()) {
-                            DesktopSettingsCategory.entries.forEach { destination ->
-                                run {
-                                    val (icon, title, _) = when (destination) {
-                                        DesktopSettingsCategory.PLAYBACK -> Triple(app.daze.night.ui.icons.SfIcons.PlayCircle, DesktopStrings["playback", "Playback"], "Audio quality, sound and queue behavior")
-                                        DesktopSettingsCategory.LIBRARY -> Triple(app.daze.night.ui.icons.SfIcons.Library, DesktopStrings["library", "Library"], "Downloads, local music and sources")
-                                        DesktopSettingsCategory.LYRICS -> Triple(app.daze.night.ui.icons.SfIcons.Language, "Lyrics & language", "Lyrics sources and translation")
-                                        DesktopSettingsCategory.APPEARANCE -> Triple(app.daze.night.ui.icons.SfIcons.Appearance, DesktopStrings["appearance", "Appearance"], "Themes, artwork and app icon")
-                                        DesktopSettingsCategory.ACCOUNT -> Triple(app.daze.night.ui.icons.SfIcons.Groups, DesktopStrings["account", "Account"], "Connected services and Listen Together")
-                                        DesktopSettingsCategory.PERFORMANCE -> Triple(app.daze.night.ui.icons.SfIcons.Tune, DesktopStrings["performance", "Performance"], "Motion, quality and advanced options")
-                                        DesktopSettingsCategory.ABOUT -> Triple(app.daze.night.ui.icons.SfIcons.Info, DesktopStrings["about", "About"], "Version, credits and app links")
+                            // The phone's SettingsCategoryList: one card, sections by name alone, then
+                            // the accounts and About in a card of their own.
+                            val (phone, desktop) = DesktopSettingsCategory.entries.partition {
+                                it != DesktopSettingsCategory.ACCOUNT && it != DesktopSettingsCategory.ABOUT
+                            }
+                            listOf(desktop.take(1), phone, desktop.drop(1)).forEachIndexed { index, rows ->
+                                item(key = "categories$index") {
+                                    if (index > 0) Spacer(Modifier.height(26.dp))
+                                    DividedColumn(Modifier.settingsGroupCard()) {
+                                        rows.forEach { destination ->
+                                            SettingsRow(destination.icon, destination.title, null) { onCategoryChange(destination) }
+                                        }
                                     }
-                                    // The phone lists its sections by name alone.
-                                    SettingsRow(icon, title, null) { onCategoryChange(destination) }
                                 }
                             }
-                            } }
                         }
                     }
                     else -> CompositionLocalProvider(LocalSettingsQuery provides settingsQuery.trim()) {
@@ -6824,7 +6835,7 @@ private fun DesktopSettingsScreen(
                     ) { DesktopPlayerSettings.set(DesktopPlayerSettings.showBestPart, it) }
                     val showListenTogetherButtonValue by DesktopPlayerSettings.showListenTogetherButton.collectAsState()
                     SettingsToggle(
-                        DesktopStrings["show_listen_together_button", "Show Listen Together button"],
+                        DesktopStrings["show_listen_together_button", "Show Listen together button"],
                         DesktopStrings["show_listen_together_button_subtitle", "Off, the player shows only the audio output button between lyrics and the queue"],
                         showListenTogetherButtonValue,
                     ) { DesktopPlayerSettings.set(DesktopPlayerSettings.showListenTogetherButton, it) }
@@ -6932,8 +6943,18 @@ private fun DesktopSettingsScreen(
                     }
                 }
             }
-            if (section == DesktopSettingsSection.MISCELLANEOUS) item {
-                SettingsGroup(DesktopStrings["miscellaneous", "Miscellaneous"]) {
+            if (section == DesktopSettingsSection.CONTENT) item {
+                SettingsGroup(DesktopStrings["content_preferences", "Content preferences"]) {
+                    val preferMusicOnly by DesktopAppearanceSettings.preferMusicOnly.collectAsState()
+                    SettingsToggle(
+                        DesktopStrings["prefer_music_only", "Prefer music-only version"],
+                        DesktopStrings[
+                            "prefer_music_only_subtitle",
+                            "Music videos play as the song’s audio-only release when one is found",
+                        ],
+                        preferMusicOnly,
+                        DesktopAppearanceSettings::setPreferMusicOnly,
+                    )
                     val reported by DesktopAiReports.ids.collectAsState()
                     SettingsRow(
                         app.daze.night.ui.icons.SfIcons.AutoAwesome,
@@ -6941,6 +6962,26 @@ private fun DesktopSettingsScreen(
                         DesktopStrings["reported_ai_music_subtitle", "Songs and artists you reported stay hidden. Click to show them again"],
                         onClick = if (reported.isEmpty()) null else DesktopAiReports::clear,
                     )
+                }
+            }
+            if (section == DesktopSettingsSection.YOUR_DATA) item {
+                SettingsGroup(DesktopStrings["your_data", "Your data"]) {
+                    SettingsRow(
+                        app.daze.night.ui.icons.SfIcons.Upload,
+                        DesktopStrings["export_data", "Export data"],
+                        DesktopStrings["d_export_data_subtitle", "Save settings and listening history to a .daze file, the same file the phone makes"],
+                        onClick = { DesktopDataTransfer.export() },
+                    )
+                    SettingsRow(
+                        app.daze.night.ui.icons.SfIcons.Download,
+                        DesktopStrings["import_data", "Import data"],
+                        DesktopStrings["d_import_data_subtitle", "Restore from a .daze file from this computer or the phone. daze restarts to apply it"],
+                        onClick = { DesktopDataTransfer.import() },
+                    )
+                }
+            }
+            if (section == DesktopSettingsSection.MISCELLANEOUS) item {
+                SettingsGroup(DesktopStrings["miscellaneous", "Miscellaneous"]) {
                     SettingsToggle(
                         DesktopStrings["d_dont_repeat_songs_in_current_session", "Don\u2019t repeat songs in current session"],
                         DesktopStrings["d_autoplay_wont_suggest_a_song_already_played_or_suggested", "AutoPlay won\u2019t suggest a song already played or suggested this session"],
@@ -8312,13 +8353,40 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
             )
         }
         // The phone's inset group: rows on one rounded card (SettingsSheet's GroupShape).
-        Column(if (visible) Modifier.settingsGroupCard() else Modifier) {
+        DividedColumn(if (visible) Modifier.settingsGroupCard() else Modifier) {
             CompositionLocalProvider(
                 LocalSettingsQuery provides if (wholeGroup) "" else query,
                 LocalSettingsMatches provides matched,
             ) {
                 content()
             }
+        }
+    }
+}
+
+/**
+ * A column that rules a line between its rows, as the phone's RowDivider does, without every row
+ * having to know whether it is first. Rows a search filtered out take no space and get no line.
+ */
+@Composable
+private fun DividedColumn(modifier: Modifier, content: @Composable () -> Unit) {
+    val lines = remember { mutableListOf<Int>() }
+    val color = Color.White.copy(alpha = 0.16f)
+    androidx.compose.ui.layout.Layout(
+        content = content,
+        modifier = modifier.drawBehind {
+            val stroke = 1.dp.toPx()
+            lines.forEach { y -> drawLine(color, Offset(0f, y.toFloat()), Offset(size.width, y.toFloat()), stroke) }
+        },
+    ) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }.filter { it.height > 0 }
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else placeables.maxOfOrNull { it.width } ?: 0
+        var y = 0
+        val tops = placeables.map { val top = y; y += it.height; top }
+        lines.clear()
+        lines.addAll(tops.drop(1))
+        layout(width, y.coerceAtLeast(constraints.minHeight)) {
+            placeables.forEachIndexed { i, p -> p.place(0, tops[i]) }
         }
     }
 }
@@ -8443,14 +8511,15 @@ private fun SettingsRow(
     onClick: (() -> Unit)? = null,
 ) {
     if (!settingsRowVisible(title, subtitle.orEmpty())) return
+    var taps by remember { mutableIntStateOf(0) }
     Row(
         Modifier
             .fillMaxWidth()
-            .desktopRowClickable(enabled = onClick != null) { onClick?.invoke() }
+            .desktopRowClickable(enabled = onClick != null) { taps++; onClick?.invoke() }
             .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+        DesktopBounceIcon(taps, icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)

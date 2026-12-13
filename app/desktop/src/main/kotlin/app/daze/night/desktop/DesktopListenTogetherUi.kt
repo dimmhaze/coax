@@ -70,7 +70,7 @@ import java.util.Locale
 @Composable
 internal fun DesktopListenTogetherDialog(autoplayEnabled: Boolean, onDismiss: () -> Unit) {
     if (!DesktopListenTogether.hasServer) {
-        AlertDialog(onDismissRequest = onDismiss, confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }, text = { Text("Listen Together needs a party server. Set one in Listen Together settings.") })
+        AlertDialog(onDismissRequest = onDismiss, confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }, text = { Text("Listen together needs a party server. Set one in Listen together settings.") })
         return
     }
     val state by DesktopListenTogether.state.collectAsState()

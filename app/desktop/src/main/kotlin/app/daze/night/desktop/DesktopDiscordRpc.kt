@@ -278,7 +278,8 @@ internal object DesktopDiscordRpc {
         quality: String?,
     ): JsonObject = buildJsonObject {
         put("type", DesktopDiscordSettings.activityNumber(DesktopDiscordSettings.activityType.value))
-        DesktopDiscordSettings.activityName.value.takeIf(String::isNotBlank)?.let { put("name", it) }
+        // Always named: left out, Discord shows the application's registered name instead of daze.
+        put("name", DesktopDiscordSettings.activityName.value.ifBlank { DesktopDiscordSettings.APP_NAME })
         put("details", title)
         put("state", song.artist)
         // Which line Discord bolds, and repeats beside the name in a member
