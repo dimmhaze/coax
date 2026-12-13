@@ -44,12 +44,17 @@ object TopPicks {
         homeShelves: List<HomeShelf>,
         local: LocalTaste,
         now: LocalDateTime = LocalDateTime.now(),
+        songAllowed: (Song) -> Boolean = { true },
     ): List<TopPick> = coroutineScope {
-        val historyAsync = async { YtMusicRepository.recentHistory().getOrNull().orEmpty() }
+        val historyAsync = async { YtMusicRepository.recentHistory().getOrNull().orEmpty().filter(songAllowed) }
         val mixesAsync = async { findMixes(homeShelves) }
 
         val history = historyAsync.await()
-        val ranked = weightedSample(rankArtists(history, local.artists).take(ARTIST_POOL), ARTISTS)
+        val localArtists = local.artists.filter { artist ->
+            songAllowed(Song(videoId = "", title = "", artist = artist.name, thumbnailUrl = null, artistId = artist.browseId))
+        }
+        val localSongs = local.songs.filter(songAllowed)
+        val ranked = weightedSample(rankArtists(history, localArtists).take(ARTIST_POOL), ARTISTS)
         val pages = ranked.map { artist ->
             async { YtMusicRepository.artistLanding(artist.browseId!!).getOrNull() }
         }.awaitAll()
@@ -63,7 +68,7 @@ object TopPicks {
 
         val lead = latestRelease(artists)
         val rest = buildList {
-            personalStation(mixes, history, local)?.let(::add)
+            personalStation(mixes, history, local.copy(artists = localArtists, songs = localSongs))?.let(::add)
             val lead = moodFor(now)
             (listOf(lead) + moodsFor(now).filter { it != lead }.shuffled().take(3))
                 .forEach { add(moodPick(it, local)) }

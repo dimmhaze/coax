@@ -5,6 +5,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.FileVisitResult
+import java.nio.file.SimpleFileVisitor
 import java.time.Instant
 import java.util.Locale
 import kotlin.io.path.extension
@@ -15,7 +17,7 @@ object DesktopLocalMusic {
     private val supportedExtensions = setOf("aac", "flac", "m4a", "mp3", "ogg", "wav", "webm")
 
     fun scan(): List<Song> {
-        val filterNonMusic = DesktopPersistence().boolean(KEY_FILTER_NON_MUSIC_AUDIO, false)
+        val filterNonMusic = DesktopPersistence().boolean(KEY_FILTER_NON_MUSIC_AUDIO, true)
         return roots()
             .filter(Files::isDirectory)
             .flatMap { scanDirectory(it, filterNonMusic) }
@@ -24,17 +26,25 @@ object DesktopLocalMusic {
     }
 
     /**
-     * Where to look: the chosen folder, or the usual two when none has been chosen.
+     * Where to look: the chosen folder, or every mounted filesystem when none has been chosen.
      *
-     * Android's equivalent is a document tree the listener grants, with "all audio folders" as the
-     * unset state. There is no such permission on a desktop, so an unset folder means the two
-     * places music actually lands.
+     * Android's equivalent is a document tree the listener grants. On desktop, the unset state
+     * means the whole computer, while common system and build trees are skipped for speed.
      */
     internal fun roots(): List<Path> {
         val chosen = folder()
         if (chosen != null) return listOf(chosen)
+        return if (DesktopPlatform.isWindows) {
+            java.io.File.listRoots().mapNotNull { runCatching { it.toPath() }.getOrNull() }
+        } else {
+            listOf(Paths.get("/"))
+        }
+    }
+
+    /** A bounded set of common user folders for the background change watcher. */
+    internal fun watchRoots(): List<Path> = folder()?.let(::listOf) ?: run {
         val home = Paths.get(System.getProperty("user.home"))
-        return listOf(home.resolve("Music"), home.resolve("Downloads"))
+        listOf(home.resolve("Music"), home.resolve("Downloads"), home.resolve("Desktop"), home.resolve("Documents"))
     }
 
     /** The folder the listener picked, or null for all of them. */
@@ -68,12 +78,36 @@ object DesktopLocalMusic {
 
     private fun scanDirectory(root: Path, filterNonMusic: Boolean): List<Song> = buildList {
         runCatching {
-            Files.walk(root, 4).use { files ->
-                files.filter(Files::isRegularFile)
-                    .filter { it.extension.lowercase() in supportedExtensions }
-                    .filter { !filterNonMusic || isMusic(it) }
-                    .forEach { path -> add(path.toSong()) }
+            Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
+                override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult =
+                    if (dir != root && excludedDirectory(dir)) FileVisitResult.SKIP_SUBTREE else FileVisitResult.CONTINUE
+
+                override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                    if (attrs.isRegularFile && file.extension.lowercase(Locale.ROOT) in supportedExtensions &&
+                        (!filterNonMusic || isMusic(file))
+                    ) add(file.toSong())
+                    return FileVisitResult.CONTINUE
+                }
+
+                override fun visitFileFailed(file: Path, exc: java.io.IOException): FileVisitResult =
+                    FileVisitResult.SKIP_SUBTREE
+            })
+        }
+    }
+
+    private fun excludedDirectory(path: Path): Boolean {
+        val normalized = path.toAbsolutePath().normalize().toString().replace('\\', '/').lowercase(Locale.ROOT)
+        val segments = normalized.split('/').filter(String::isNotBlank)
+        val generic = setOf(".git", ".gradle", ".cache", ".npm", "node_modules", "target", "build", "bin", "obj")
+        if (segments.any { it in generic }) return true
+        return when {
+            DesktopPlatform.isWindows -> segments.any {
+                it in setOf("windows", "program files", "program files (x86)", "programdata", "\$recycle.bin", "system volume information", "appdata")
             }
+            DesktopPlatform.isMac -> normalized.startsWith("/system/") || normalized.startsWith("/library/") ||
+                normalized.startsWith("/private/var/") || normalized.startsWith("/dev/")
+            else -> normalized in setOf("/proc", "/sys", "/dev", "/run", "/var", "/tmp", "/boot", "/etc") ||
+                listOf("/proc/", "/sys/", "/dev/", "/run/", "/var/", "/tmp/", "/boot/", "/etc/").any(normalized::startsWith)
         }
     }
 

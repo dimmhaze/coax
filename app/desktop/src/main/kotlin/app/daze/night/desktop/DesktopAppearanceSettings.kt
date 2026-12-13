@@ -24,9 +24,12 @@ internal object DesktopAppearanceSettings {
     // Windows-style caption buttons at the top right, instead of the traffic lights at the top left.
     private val _windowsCaption = flag("windows_window_controls", false)
     private val _ambientBackdrop = flag(KEY_AMBIENT_BACKDROP, false)
+    private val _matchPopupBackdrop = flag(KEY_MATCH_POPUP_BACKDROP, true)
+    private val _playerBarAtBottom = flag(KEY_PLAYER_BAR_AT_BOTTOM, false)
     private val _hideHomeVideos = flag(KEY_HIDE_HOME_VIDEOS, false)
     private val _hideRecents = flag(KEY_HIDE_RECENTS, false)
     private val _hideTopPicks = flag("hide_top_picks", false)
+    private val _hideReportedAiMusic = flag(KEY_HIDE_REPORTED_AI_MUSIC, true)
     // The phone's preferMusicOnly: off, a music video plays as the video's own audio.
     private val _preferMusicOnly = flag("prefer_music_only", false)
     private val _signatureEnabled = flag("signature_api_enabled", true)
@@ -49,10 +52,12 @@ internal object DesktopAppearanceSettings {
     private val _hideHomeMoods = flag("hide_home_moods", false)
 
     val hideTopPicks: StateFlow<Boolean> = _hideTopPicks
+    val hideReportedAiMusic: StateFlow<Boolean> = _hideReportedAiMusic
     val preferMusicOnly: StateFlow<Boolean> = _preferMusicOnly
     val hideHomeMoods: StateFlow<Boolean> = _hideHomeMoods
 
     fun setHideTopPicks(value: Boolean) = write("hide_top_picks", value, _hideTopPicks)
+    fun setHideReportedAiMusic(value: Boolean) = write(KEY_HIDE_REPORTED_AI_MUSIC, value, _hideReportedAiMusic)
     fun setPreferMusicOnly(value: Boolean) = write("prefer_music_only", value, _preferMusicOnly)
 
     fun setHideHomeMoods(value: Boolean) = write("hide_home_moods", value, _hideHomeMoods)
@@ -80,6 +85,12 @@ internal object DesktopAppearanceSettings {
     /** Diffuses current artwork colors under the window glass chrome like Apple Music. */
     val ambientBackdrop: StateFlow<Boolean> = _ambientBackdrop
 
+    /** Gives the sidebar, lyrics/queue, Settings and other app panels the popup's frosted surface. */
+    val matchPopupBackdrop: StateFlow<Boolean> = _matchPopupBackdrop
+
+    /** Moves the main player and window-controls strip below the page. */
+    val playerBarAtBottom: StateFlow<Boolean> = _playerBarAtBottom
+
     fun setReduceAnimation(value: Boolean) = write(KEY_REDUCE_ANIMATION, value, _reduceAnimation)
 
     fun setReduceDynamicBlur(value: Boolean) = write(KEY_REDUCE_DYNAMIC_BLUR, value, _reduceDynamicBlur)
@@ -88,6 +99,10 @@ internal object DesktopAppearanceSettings {
     fun setWindowsCaption(value: Boolean) = write("windows_window_controls", value, _windowsCaption)
 
     fun setAmbientBackdrop(value: Boolean) = write(KEY_AMBIENT_BACKDROP, value, _ambientBackdrop)
+
+    fun setMatchPopupBackdrop(value: Boolean) = write(KEY_MATCH_POPUP_BACKDROP, value, _matchPopupBackdrop)
+
+    fun setPlayerBarAtBottom(value: Boolean) = write(KEY_PLAYER_BAR_AT_BOTTOM, value, _playerBarAtBottom)
 
     private fun write(key: String, value: Boolean, into: MutableStateFlow<Boolean>) {
         DesktopPersistence().saveBoolean(key, value)
@@ -98,6 +113,9 @@ internal object DesktopAppearanceSettings {
     internal const val KEY_REDUCE_DYNAMIC_BLUR = "reduce_dynamic_blur"
     internal const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
     internal const val KEY_AMBIENT_BACKDROP = "ambient_backdrop"
+    internal const val KEY_MATCH_POPUP_BACKDROP = "match_popup_backdrop"
+    internal const val KEY_PLAYER_BAR_AT_BOTTOM = "player_bar_at_bottom"
     internal const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     internal const val KEY_HIDE_RECENTS = "hide_recents"
+    internal const val KEY_HIDE_REPORTED_AI_MUSIC = "hide_reported_ai_music"
 }

@@ -65,7 +65,7 @@ internal object DesktopLocalMusicWatcher {
     private suspend fun watch() {
         val service = runCatching { FileSystems.getDefault().newWatchService() }.getOrNull() ?: return
         try {
-            val registered = DesktopLocalMusic.roots()
+            val registered = DesktopLocalMusic.watchRoots()
                 .filter(Files::isDirectory)
                 .sumOf { register(it, service) }
             if (registered == 0) return

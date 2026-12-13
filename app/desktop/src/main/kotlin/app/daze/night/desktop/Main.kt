@@ -184,6 +184,8 @@ private fun desktopMain() = application {
                 DesktopWindowBackdrop.apply()
             } else if (DesktopPlatform.isMac && DesktopMacFrame.install(composeWindow)) {
                 DesktopWindowBackdrop.apply()
+            } else if (DesktopPlatform.isLinux) {
+                DesktopWindowBackdrop.apply()
             }
         }
         val actions = remember {

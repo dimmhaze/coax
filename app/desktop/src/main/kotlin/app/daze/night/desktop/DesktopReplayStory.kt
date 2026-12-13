@@ -4,6 +4,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import app.daze.night.ui.icons.Icon
@@ -30,13 +32,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -46,8 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.daze.night.data.model.HEADER_ART_PX
 import app.daze.night.ui.icons.SfIcons
-import app.daze.night.ui.player.MeshGradientBackground
-import app.daze.night.ui.player.rememberArtworkColors
+import kotlinx.coroutines.launch
 
 /** The phone's "Play your Replay": the story, page by page, over the artwork's colours. */
 private enum class StoryPage { INTRO, MINUTES, ARTISTS, SONGS, ALBUMS, HABITS, SUMMARY }
@@ -59,6 +65,9 @@ internal fun DesktopReplayStory(summary: DesktopReplaySummary, onClose: () -> Un
     }
     var current by remember(summary) { mutableIntStateOf(0) }
     val progress = remember { Animatable(0f) }
+    val storyLayer = rememberGraphicsLayer()
+    val shareScope = rememberCoroutineScope()
+    var shareImage by remember(summary) { mutableStateOf<ImageBitmap?>(null) }
 
     fun step(forward: Boolean) {
         val next = current + if (forward) 1 else -1
@@ -66,52 +75,76 @@ internal fun DesktopReplayStory(summary: DesktopReplaySummary, onClose: () -> Un
     }
 
     // Each page runs its time, then the next comes, as on the phone; the last one closes.
-    LaunchedEffect(current) {
+    LaunchedEffect(current, shareImage) {
+        if (shareImage != null) return@LaunchedEffect
         progress.snapTo(0f)
         progress.animateTo(1f, tween(PAGE_MILLIS, easing = LinearEasing))
         step(forward = true)
     }
 
     val page = pages[current]
-    val artwork = summary.storyArtwork(page)
-    val palette = rememberArtworkColors(artwork)
-
     // The whole window, not a phone-shaped card: the story's colour fills it edge to edge and
     // the words sit in a readable column down the middle.
     Box(Modifier.fillMaxSize().background(Color(0xFF17171A))) {
-        run {
-            Box(Modifier.fillMaxSize()) {
-                MeshGradientBackground(palette = palette, trackKey = page.name, animated = false)
+        Box(
+            Modifier.fillMaxSize().background(Color(0xFF17171A)).drawWithContent {
+                storyLayer.record { this@drawWithContent.drawContent() }
+                drawLayer(storyLayer)
+            },
+        ) {
+            // A click on the left third goes back, anywhere else forward.
+            Row(Modifier.fillMaxSize()) {
                 Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            0.0f to Color.Black.copy(alpha = 0.45f),
-                            0.35f to Color.Black.copy(alpha = 0.10f),
-                            1.0f to Color.Black.copy(alpha = 0.34f),
-                        ),
-                    ),
+                    Modifier.weight(0.32f).fillMaxHeight().clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { step(forward = false) },
                 )
-                // A click on the left third goes back, anywhere else forward.
-                Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(0.32f).fillMaxHeight().clickable { step(forward = false) })
-                    Box(Modifier.weight(0.68f).fillMaxHeight().clickable { step(forward = true) })
-                }
-                Crossfade(page, Modifier.fillMaxSize()) { shown ->
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        Column(
-                            Modifier.widthIn(max = 640.dp).fillMaxSize()
-                                .padding(horizontal = 32.dp).padding(top = 120.dp, bottom = 48.dp),
-                        ) {
-                            StoryBody(shown, summary)
-                        }
-                    }
-                }
-                Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = 960.dp)) {
-                        Chrome(summary.label, pages.size, current, progress.value, onClose)
+                Box(
+                    Modifier.weight(0.68f).fillMaxHeight().clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { step(forward = true) },
+                )
+            }
+            Crossfade(page, Modifier.fillMaxSize()) { shown ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    Column(
+                        Modifier.widthIn(max = 640.dp).fillMaxSize()
+                            .padding(horizontal = 32.dp).padding(top = 120.dp, bottom = 48.dp),
+                    ) {
+                        StoryBody(shown, summary)
                     }
                 }
             }
+        }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.widthIn(max = 960.dp)) {
+                Chrome(summary.label, pages.size, current, progress.value, onClose)
+            }
+        }
+        Box(
+            Modifier.align(Alignment.BottomEnd)
+                .padding(end = 24.dp, bottom = 20.dp)
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.18f))
+                .clickable {
+                    shareScope.launch {
+                        shareImage = runCatching { storyLayer.toImageBitmap() }.getOrNull()
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                SfIcons.Share,
+                DesktopStrings["share_my_replay", "Share my Replay"],
+                tint = Color.White,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        shareImage?.let { image ->
+            DesktopReplayShareDialog(image, summary.label) { shareImage = null }
         }
     }
 }

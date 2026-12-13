@@ -127,7 +127,7 @@ internal fun DesktopPlaylistDialog(
             }
             account.isEmpty() && localPlaylists.isEmpty() -> Text(
                 when {
-                    !signedIn -> "No playlists on this computer yet. Sign in to see the ones on your account."
+                    !signedIn -> "No playlists on this computer yet. Make a playlist here to save it locally."
                     // Signed in, but this track cannot go on the account — so offering to sign in
                     // would be answering a question nobody asked.
                     !canUseAccount -> "No playlists on this computer yet. Make one and this track goes straight into it."
