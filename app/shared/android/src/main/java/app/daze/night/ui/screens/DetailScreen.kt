@@ -128,6 +128,7 @@ import app.daze.night.ui.components.CoverPlaceholder
 import app.daze.night.data.canvas.AppleArtistArt
 import app.daze.night.data.DebugLog as Log
 import app.daze.night.data.canvas.AppleArtistArtRepository
+import app.daze.night.data.artist.ArtistArtworkProviderPolicy
 import app.daze.night.data.canvas.appleCatalogue
 import app.daze.night.data.canvas.ArtistSignature
 import app.daze.night.data.canvas.ArtistSignatureRepository
@@ -284,9 +285,16 @@ fun DetailScreen(
         mutableStateOf(if (isArtist) AppleArtistArtRepository.cached(page.browseId) else null)
     }
     val songsLoading = page.songs is UiState.Loading
-    LaunchedEffect(page.browseId, page.title, songsLoading) {
-        if (isArtist && !songsLoading) {
+    val artistArtworkOrderSaved by AppSettings.artistArtworkProviderOrder.collectAsStateWithLifecycle()
+    val disabledArtistArtworkProviders by AppSettings.disabledArtistArtworkProviders.collectAsStateWithLifecycle()
+    val artistArtworkOrder = ArtistArtworkProviderPolicy.enabledOrder(artistArtworkOrderSaved, disabledArtistArtworkProviders)
+    val shouldTryAppleArtistArt = ArtistArtworkProviderPolicy.APPLE in artistArtworkOrder &&
+        (artistArtworkOrder.firstOrNull() == ArtistArtworkProviderPolicy.APPLE || page.thumbnailUrl.isNullOrBlank())
+    LaunchedEffect(page.browseId, page.title, songsLoading, shouldTryAppleArtistArt) {
+        if (isArtist && !songsLoading && shouldTryAppleArtistArt) {
             appleArt = AppleArtistArtRepository.artFor(page.browseId, page.title) { page.appleCatalogue() } ?: appleArt
+        } else if (isArtist && !shouldTryAppleArtistArt) {
+            appleArt = null
         }
     }
     val signatureEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
@@ -310,9 +318,18 @@ fun DetailScreen(
             if (signature != null) return@LaunchedEffect
         }
     }
+    val selectedArtistImageUrl = if (isArtist) {
+        when {
+            artistArtworkOrder.firstOrNull() == ArtistArtworkProviderPolicy.APPLE && appleArt != null -> appleArt?.heroUrl
+            ArtistArtworkProviderPolicy.YOUTUBE in artistArtworkOrder && !page.thumbnailUrl.isNullOrBlank() -> page.thumbnailUrl
+            ArtistArtworkProviderPolicy.APPLE in artistArtworkOrder -> appleArt?.heroUrl
+            else -> null
+        }
+    } else null
+    val selectedAppleArt = appleArt?.takeIf { selectedArtistImageUrl == it.heroUrl }
     val palette = rememberArtworkPalette(
-        imageUrl = appleArt?.heroUrl ?: page.thumbnailUrl,
-        keyColors = appleArt?.keyColors(),
+        imageUrl = selectedArtistImageUrl ?: if (isArtist) null else page.thumbnailUrl,
+        keyColors = selectedAppleArt?.keyColors(),
     )
 
     var query by rememberSaveable(page.browseId) { mutableStateOf("") }
@@ -362,7 +379,7 @@ fun DetailScreen(
         if (disableSpotifyCanvas && canvas?.source == CanvasSource.SPOTIFY) canvas = null
         canvas = CanvasRepository.canvasForAlbum(page.title, credit) ?: canvas
     }
-    val artistVideo = appleArt?.videoUrl
+    val artistVideo = selectedAppleArt?.videoUrl
     LaunchedEffect(artistVideo, canvasEnabled) {
         if (isArtist) canvas = artistVideo?.takeIf { canvasEnabled }?.let { CanvasArtwork(url = it) }
     }
@@ -401,7 +418,7 @@ fun DetailScreen(
                         canvas = visibleCanvas,
                         artHeight = artHeight,
                         listState = listState,
-                        heroUrl = appleArt?.heroUrl,
+                        heroUrl = selectedArtistImageUrl,
                         modifier = Modifier.matchParentSize(),
                     )
                 }
@@ -415,7 +432,7 @@ fun DetailScreen(
                 ) {
             item(key = "header") {
                 if (isArtist) {
-                    ArtistHeader(page = page, palette = palette, artHeight = artHeight, appleArt = appleArt, signature = signature)
+                    ArtistHeader(page = page, palette = palette, artHeight = artHeight, appleArt = selectedAppleArt, signature = signature)
                 } else {
                     ReleaseHeader(
                         page = page,
@@ -458,7 +475,7 @@ fun DetailScreen(
                         subscription = page.subscription?.takeIf { onToggleSubscription != null },
                         onToggleSubscription = onToggleSubscription,
                         bottomSpace = 22.dp,
-                        playColor = appleArt?.keyColor?.let { Color(it) },
+                        playColor = selectedAppleArt?.keyColor?.let { Color(it) },
                     )
                 }
             }
@@ -481,7 +498,7 @@ fun DetailScreen(
 
             val hasStats = isArtist &&
                 (page.subscriberCountText != null || page.monthlyListenerCount != null)
-            val aboutSignature = if (isArtist && appleArt?.logoUrl != null) signature else null
+            val aboutSignature = if (isArtist && selectedAppleArt?.logoUrl != null) signature else null
             val showAbout = (!description.isNullOrBlank() &&
                 (page.type == BrowseType.ALBUM || isArtist)) || hasStats || aboutSignature != null
             fun LazyListScope.aboutItem() {

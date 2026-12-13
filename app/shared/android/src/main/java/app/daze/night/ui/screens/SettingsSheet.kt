@@ -187,6 +187,7 @@ fun SettingsScreen(
     onDriveBackup: () -> Unit,
     onLyricsSources: () -> Unit,
     onCanvasSources: () -> Unit = {},
+    onArtistArtworkSources: () -> Unit = {},
     onTranslationLanguage: () -> Unit,
     onSources: () -> Unit,
     onListenTogether: () -> Unit,
@@ -1284,6 +1285,16 @@ fun SettingsScreen(
                     subtitle = "Choose providers and set their priority",
                     trailing = { Chevron() },
                     onClick = onCanvasSources,
+                )
+            }
+            val artistArtworkSourcesTitle = "Artist artwork sources"
+            row(artistArtworkSourcesTitle, "artist", "artwork", "providers", "priority") {
+                SettingsRow(
+                    icon = SfIcons.Person,
+                    title = artistArtworkSourcesTitle,
+                    subtitle = "Choose providers for artist portraits and motion artwork",
+                    trailing = { Chevron() },
+                    onClick = onArtistArtworkSources,
                 )
             }
             val artistSignaturesTitle = stringResource(R.string.artist_signatures)

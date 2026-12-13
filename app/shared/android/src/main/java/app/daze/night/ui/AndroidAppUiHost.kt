@@ -8,6 +8,7 @@ import app.daze.night.data.YtMusicRepository
 import app.daze.night.data.canvas.AppleArtistArtRepository
 import app.daze.night.data.canvas.CanvasArtwork
 import app.daze.night.data.canvas.CanvasRepository
+import app.daze.night.data.artist.ArtistArtworkProviderPolicy
 import app.daze.night.data.settings.AppSettings
 import app.daze.night.download.Downloads
 
@@ -29,6 +30,11 @@ object AndroidAppUiHost : AppUiHost {
 
     override suspend fun artistMotion(browseId: String, artistName: String): CanvasArtwork? {
         if (!AppSettings.animatedCanvas.value) return null
+        val order = ArtistArtworkProviderPolicy.enabledOrder(
+            AppSettings.artistArtworkProviderOrder.value,
+            AppSettings.disabledArtistArtworkProviders.value,
+        )
+        if (order.firstOrNull() != ArtistArtworkProviderPolicy.APPLE) return null
         val art = AppleArtistArtRepository.artFor(browseId, artistName) {
             YtMusicRepository.artistLanding(browseId).getOrNull()?.let(AppleCatalogue::titlesOf).orEmpty()
         }

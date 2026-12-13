@@ -309,6 +309,7 @@ import app.daze.night.ui.components.AppLanguageDialog
 import app.daze.night.ui.components.TranslationLanguageDialog
 import app.daze.night.ui.components.LyricsSourcesDialog
 import app.daze.night.ui.components.CanvasSourcesDialog
+import app.daze.night.ui.components.ArtistArtworkSourcesDialog
 import app.daze.night.ui.components.ServerEditorHost
 import app.daze.night.ui.components.UpdateAvailableDialog
 import app.daze.night.ui.components.WebDavConflictAlert
@@ -583,6 +584,7 @@ private fun DazeApp(
     var librarySortMenuOpen by remember { mutableStateOf(false) }
     var showLyricsSources by remember { mutableStateOf(false) }
     var showCanvasSources by remember { mutableStateOf(false) }
+    var showArtistArtworkSources by remember { mutableStateOf(false) }
     var showAppLanguage by remember { mutableStateOf(false) }
     var showTranslationLanguage by remember { mutableStateOf(false) }
     var showAccountSelector by remember { mutableStateOf(false) }
@@ -2478,6 +2480,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 onDriveBackup = { navigator.push(AppRoute.DriveBackup) },
                                 onLyricsSources = { showLyricsSources = true },
                                 onCanvasSources = { showCanvasSources = true },
+                                onArtistArtworkSources = { showArtistArtworkSources = true },
                                 onTranslationLanguage = { showTranslationLanguage = true },
                                 onSources = { navigator.push(AppRoute.Sources) },
                                 onListenTogether = { navigator.push(AppRoute.ListenTogether) },
@@ -4662,6 +4665,14 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
             CanvasSourcesDialog(
                 hazeState = hazeState,
                 onDismiss = { showCanvasSources = false },
+            )
+        }
+
+        if (showArtistArtworkSources) {
+            BackHandler { showArtistArtworkSources = false }
+            ArtistArtworkSourcesDialog(
+                hazeState = hazeState,
+                onDismiss = { showArtistArtworkSources = false },
             )
         }
 
