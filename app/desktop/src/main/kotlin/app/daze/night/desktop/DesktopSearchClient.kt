@@ -80,6 +80,21 @@ object DesktopSearchClient {
 
     suspend fun history(): Result<List<Song>> = YtMusicRepository.history()
 
+    suspend fun likedSongs(): Result<List<Song>> = runCatching {
+        val first = YtMusicRepository.browseSongs(YtMusicRepository.LIKED_MUSIC).getOrThrow()
+        val songs = first.songs.toMutableList()
+        val seen = HashSet<String>()
+        var continuation = first.continuation
+        var pages = 1
+        while (continuation != null && seen.add(continuation) && pages++ < 200) {
+            val page = YtMusicRepository.moreSongs(continuation).getOrThrow()
+            songs += page.songs
+            continuation = page.continuation
+        }
+        check(continuation == null) { "Liked Music was too long to finish downloading" }
+        songs.distinctBy(Song::videoId)
+    }
+
     suspend fun radio(videoId: String): Result<List<Song>> = YtMusicRepository.radio(videoId)
 
     suspend fun trackLinks(videoId: String): Result<Song> = YtMusicRepository.trackLinks(videoId)

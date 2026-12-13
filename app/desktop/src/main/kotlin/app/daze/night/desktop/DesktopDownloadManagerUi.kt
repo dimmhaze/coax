@@ -93,6 +93,33 @@ internal fun DesktopDownloadManagerDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
+internal fun DesktopAutomaticDownloadConfirmation(
+    prompt: DesktopAutomaticDownloadPrompt,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    DesktopDialogPanel(onDismiss = onDismiss, maxWidth = 460, popup = true) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp)) {
+            Text(prompt.title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+            Text(
+                "Daze found ${prompt.songs.size} new tracks. Start this large download batch now?",
+                color = DesktopSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 7.dp),
+            )
+        }
+        DesktopCardRule()
+        DialogActions(
+            confirm = "Download",
+            confirmEnabled = true,
+            busy = false,
+            onConfirm = onConfirm,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@Composable
 private fun DownloadRow(item: DesktopDownloadItem) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),

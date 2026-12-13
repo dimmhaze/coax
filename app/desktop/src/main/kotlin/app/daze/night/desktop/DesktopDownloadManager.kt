@@ -27,7 +27,7 @@ object DesktopDownloadManager {
         return try {
             require(song.localPath == null) { "This track is already local" }
             val stream = DesktopMusicSources.resolve(song, quality, forDownload = true).getOrThrow()
-            val directory = Path.of(System.getProperty("user.home"), "Music", "daze")
+            val directory = downloadDirectory(DesktopPlayerSettings.exportDownloads.value)
             Files.createDirectories(directory)
             val safeName = buildString {
                 append(song.artist)
@@ -140,6 +140,22 @@ object DesktopDownloadManager {
 
     /** Whether [song] is really on this computer, rather than merely recorded as being. */
     fun isSaved(song: Song): Boolean = savedFile(song) != null
+
+    internal fun downloadDirectory(
+        exportDownloads: Boolean,
+        osName: String = System.getProperty("os.name").orEmpty(),
+        home: String = System.getProperty("user.home"),
+        environment: Map<String, String> = System.getenv(),
+    ): Path {
+        if (exportDownloads) return Path.of(home, "Music", "daze")
+        return when {
+            osName.startsWith("Windows", ignoreCase = true) ->
+                Path.of(environment["LOCALAPPDATA"] ?: Path.of(home, "AppData", "Local").toString(), "Daze", "Downloads")
+            osName.startsWith("Mac", ignoreCase = true) || osName.startsWith("Darwin", ignoreCase = true) ->
+                Path.of(home, "Library", "Application Support", "Daze", "Downloads")
+            else -> Path.of(environment["XDG_DATA_HOME"] ?: Path.of(home, ".local", "share").toString(), "daze", "downloads")
+        }
+    }
 
     /**
      * The records that still name a file, with the rest dropped.
