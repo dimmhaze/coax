@@ -161,7 +161,7 @@
     <string name="replay_subtitle">เพลง ศิลปิน อัลบั้ม และแนวเพลงยอดนิยมของคุณ</string>
     <string name="work_out_genres">คำนวณแนวเพลง</string>
     <string name="export_data">ส่งออกข้อมูล</string>
-    <string name="export_data_subtitle">การตั้งค่าและประวัติการฟัง เป็นไฟล์ JSON เดียว</string>
+    <string name="export_data_subtitle">การตั้งค่าและประวัติการฟัง เป็นไฟล์ .daze เดียว</string>
     <string name="import_data">นำเข้าข้อมูล</string>
     <string name="import_data_subtitle">แทนที่การตั้งค่าและประวัติในอุปกรณ์นี้</string>
     <string name="import_backup_title">นำเข้าข้อมูลสำรองหรือไม่</string>
@@ -1426,6 +1426,10 @@
     <string name="progressive_blur">เบลอแบบไล่ระดับ</string>
     <string name="glass_performance">ประสิทธิภาพกระจกที่ดีขึ้น</string>
     <string name="remove_from_history">นำออกจากประวัติ</string>
+    <string name="report_ai_music">รายงานว่าเป็นเพลง AI</string>
+    <string name="report_ai_music_done">รายงานแล้ว เพลงของศิลปินนี้ถูกซ่อน</string>
+    <string name="reported_ai_music">เพลง AI ที่รายงานไว้</string>
+    <string name="reported_ai_music_subtitle">เพลงและศิลปินที่คุณรายงานจะถูกซ่อนไว้ แตะเพื่อแสดงอีกครั้ง</string>
     <string name="remove_from_history_failed">นำออกจากประวัติไม่ได้</string>
     <string name="addon_blocked_title">เล่นเพลงนี้ไม่ได้</string>
     <string name="addon_blocked_quality">คุณภาพเสียงบน %1$s ตั้งไว้ที่ %2$s เพลงจาก %3$s เล่นได้เฉพาะแบบไม่สูญเสียคุณภาพ — เปลี่ยนได้ที่ การตั้งค่า → คุณภาพเสียง เพื่อเล่นเพลงนี้</string>

@@ -167,7 +167,7 @@
     <string name="replay_subtitle">I tuoi brani, artisti, album e generi più ascoltati</string>
     <string name="work_out_genres">Rileva i generi</string>
     <string name="export_data">Esporta dati</string>
-    <string name="export_data_subtitle">Impostazioni e cronologia di ascolto, in un unico file JSON</string>
+    <string name="export_data_subtitle">Impostazioni e cronologia di ascolto, in un unico file .daze</string>
     <string name="import_data">Importa dati</string>
     <string name="import_data_subtitle">Sostituisce impostazioni e cronologia su questo dispositivo</string>
     <string name="import_backup_title">Importare un backup?</string>

@@ -139,7 +139,7 @@
     <string name="replay_subtitle">השירים, האמנים, האלבומים והז\'אנרים המובילים שלך</string>
     <string name="work_out_genres">חישוב ז\'אנרים</string>
     <string name="export_data">ייצוא נתונים</string>
-    <string name="export_data_subtitle">הגדרות והיסטוריית האזנה, כקובץ JSON אחד</string>
+    <string name="export_data_subtitle">הגדרות והיסטוריית האזנה, כקובץ .daze אחד</string>
     <string name="import_data">ייבוא נתונים</string>
     <string name="import_data_subtitle">מחליף את ההגדרות וההיסטוריה במכשיר זה</string>
     <string name="import_backup_title">לייבא גיבוי?</string>

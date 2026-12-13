@@ -185,7 +185,7 @@
     <string name="replay_subtitle">I tuoi brani, artisti, album e generi più ascoltati</string>
     <string name="work_out_genres">Rileva i generi</string>
     <string name="export_data">Esporta dati</string>
-    <string name="export_data_subtitle">Impostazioni e cronologia di ascolto, in un unico file JSON</string>
+    <string name="export_data_subtitle">Impostazioni e cronologia di ascolto, in un unico file .daze</string>
     <string name="import_data">Importa dati</string>
     <string name="import_data_subtitle">Sostituisce impostazioni e cronologia su questo dispositivo</string>
     <string name="import_backup_title">Importare un backup?</string>
@@ -1382,6 +1382,10 @@
     <string name="progressive_blur">Sfocatura progressiva</string>
     <string name="glass_performance">Prestazioni migliori per il vetro</string>
     <string name="remove_from_history">Rimuovi dalla cronologia</string>
+    <string name="report_ai_music">Segnala musica IA</string>
+    <string name="report_ai_music_done">Segnalato. I brani di questo artista sono nascosti</string>
+    <string name="reported_ai_music">Musica IA segnalata</string>
+    <string name="reported_ai_music_subtitle">I brani e gli artisti segnalati restano nascosti. Tocca per mostrarli di nuovo</string>
     <string name="remove_from_history_failed">Impossibile rimuovere dalla cronologia</string>
     <string name="addon_blocked_title">Impossibile riprodurre questo brano</string>
     <string name="addon_blocked_quality">La qualità audio su %1$s è impostata su %2$s. I brani di %3$s si riproducono solo in Lossless: cambiala in Impostazioni → Qualità audio per riprodurre questo.</string>

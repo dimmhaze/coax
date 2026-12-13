@@ -149,7 +149,7 @@
     <string name="replay_subtitle">Lagu, artis, album, dan genre teratas Anda</string>
     <string name="work_out_genres">Hitung genre</string>
     <string name="export_data">Ekspor data</string>
-    <string name="export_data_subtitle">Pengaturan dan riwayat mendengarkan, sebagai satu file JSON</string>
+    <string name="export_data_subtitle">Pengaturan dan riwayat mendengarkan, sebagai satu file .daze</string>
     <string name="import_data">Impor data</string>
     <string name="import_data_subtitle">Mengganti pengaturan dan riwayat di perangkat ini</string>
     <string name="import_backup_title">Impor cadangan?</string>
@@ -1420,6 +1420,10 @@
     <string name="progressive_blur">Blur progresif</string>
     <string name="glass_performance">Performa kaca lebih baik</string>
     <string name="remove_from_history">Hapus dari riwayat</string>
+    <string name="report_ai_music">Laporkan musik AI</string>
+    <string name="report_ai_music_done">Dilaporkan. Lagu dari artis ini disembunyikan</string>
+    <string name="reported_ai_music">Musik AI yang dilaporkan</string>
+    <string name="reported_ai_music_subtitle">Lagu dan artis yang kamu laporkan tetap tersembunyi. Ketuk untuk menampilkannya lagi</string>
     <string name="remove_from_history_failed">Tidak dapat menghapus dari riwayat</string>
     <string name="addon_blocked_title">Tidak dapat memutar lagu ini</string>
     <string name="addon_blocked_quality">Kualitas audio di %1$s diatur ke %2$s. Lagu dari %3$s hanya diputar dalam Lossless — ubah di Pengaturan → Kualitas audio untuk memutar lagu ini.</string>

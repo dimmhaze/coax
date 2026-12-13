@@ -31,7 +31,7 @@ object Backup {
     fun suggestedName(): String =
         "daze-backup-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
             Instant.now().atZone(ZoneId.systemDefault()),
-        )}.json"
+        )}.daze"
 
     suspend fun exportTo(context: Context, target: Uri): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {

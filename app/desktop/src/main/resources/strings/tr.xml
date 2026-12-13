@@ -150,7 +150,7 @@
     <string name="replay_subtitle">En çok dinlediğin şarkılar, sanatçılar, albümler ve türler</string>
     <string name="work_out_genres">Türleri belirle</string>
     <string name="export_data">Verileri dışa aktar</string>
-    <string name="export_data_subtitle">Ayarlar ve dinleme geçmişi, tek bir JSON dosyası olarak</string>
+    <string name="export_data_subtitle">Ayarlar ve dinleme geçmişi, tek bir .daze dosyası olarak</string>
     <string name="import_data">Verileri içe aktar</string>
     <string name="import_data_subtitle">Bu cihazdaki ayarları ve geçmişi değiştirir</string>
     <string name="import_backup_title">Bir yedek içe aktarılsın mı?</string>

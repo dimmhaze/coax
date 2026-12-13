@@ -139,7 +139,7 @@
     <string name="replay_subtitle">Twoje top utwory, artyści, albumy i gatunki</string>
     <string name="work_out_genres">Gatunki do ćwiczeń</string>
     <string name="export_data">Wyeksportuj dane</string>
-    <string name="export_data_subtitle">Ustawienia i historia słuchania jako jeden plik JSON</string>
+    <string name="export_data_subtitle">Ustawienia i historia słuchania jako jeden plik .daze</string>
     <string name="import_data">Importuj dane</string>
     <string name="import_data_subtitle">Zastępuje ustawienia i historię na tym urządzeniu</string>
     <string name="import_backup_title">Import a backup?</string>

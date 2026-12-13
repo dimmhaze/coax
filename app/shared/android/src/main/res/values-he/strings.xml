@@ -156,7 +156,7 @@
     <string name="replay_subtitle">השירים, האמנים, האלבומים והז\'אנרים המובילים שלך</string>
     <string name="work_out_genres">חישוב ז\'אנרים</string>
     <string name="export_data">ייצוא נתונים</string>
-    <string name="export_data_subtitle">הגדרות והיסטוריית האזנה, כקובץ JSON אחד</string>
+    <string name="export_data_subtitle">הגדרות והיסטוריית האזנה, כקובץ .daze אחד</string>
     <string name="import_data">ייבוא נתונים</string>
     <string name="import_data_subtitle">מחליף את ההגדרות וההיסטוריה במכשיר זה</string>
     <string name="import_backup_title">לייבא גיבוי?</string>
@@ -1452,6 +1452,10 @@
     <string name="progressive_blur">טשטוש הדרגתי</string>
     <string name="glass_performance">ביצועים טובים יותר לזכוכית</string>
     <string name="remove_from_history">הסרה מההיסטוריה</string>
+    <string name="report_ai_music">דיווח כמוזיקת AI</string>
+    <string name="report_ai_music_done">דווח. שירים של האמן הזה מוסתרים</string>
+    <string name="reported_ai_music">מוזיקת AI שדווחה</string>
+    <string name="reported_ai_music_subtitle">שירים ואמנים שדיווחת עליהם נשארים מוסתרים. הקש כדי להציג אותם שוב</string>
     <string name="remove_from_history_failed">לא ניתן להסיר מההיסטוריה</string>
     <string name="addon_blocked_title">לא ניתן לנגן את השיר הזה</string>
     <string name="addon_blocked_quality">איכות האודיו ב-%1$s מוגדרת ל-%2$s. שירים מ-%3$s מתנגנים רק ב-Lossless — יש לשנות זאת בהגדרות → איכות אודיו כדי לנגן את השיר.</string>

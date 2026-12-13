@@ -153,6 +153,7 @@ import app.daze.night.data.model.Song
 import app.daze.night.data.model.isUnresolvedSpotify
 import app.daze.night.data.model.UiState
 import app.daze.night.data.model.withoutVideos
+import app.daze.night.data.model.withoutReported
 import app.daze.night.data.model.UserPlaylist
 import app.daze.night.data.model.EntityType
 import app.daze.night.data.model.SearchHistoryEntity
@@ -665,10 +666,11 @@ private fun DazeApp(
     val exploreShelves by viewModel.exploreShelves.collectAsStateWithLifecycle()
     val localFollows by app.daze.night.data.LocalFollows.ids.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
-    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
+    val aiReports by app.daze.night.data.AiReports.ids.collectAsStateWithLifecycle()
+    val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents, aiReports) {
         val loaded = homeState as? UiState.Success
-        if (loaded != null && (hideHomeVideos || hideRecents)) {
-            var shelves = loaded.data
+        if (loaded != null && (hideHomeVideos || hideRecents || aiReports.isNotEmpty())) {
+            var shelves = loaded.data.withoutReported(aiReports)
             if (hideRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
             if (hideHomeVideos) shelves = shelves.withoutVideos()
             UiState.Success(shelves)
@@ -2792,7 +2794,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                 pullState = explorePull,
                                 contentPadding = listPadding,
-                                shelves = exploreShelves,
+                                shelves = exploreShelves.withoutReported(aiReports),
                                 onShelfItemClick = { item, shelfTitle ->
                                     val song = shelfSong(item)
                                     val browseId = item.browseId
@@ -2820,7 +2822,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
                                 onFilterChange = viewModel::onFilterChange,
-                                results = results,
+                                results = results.withoutReported(aiReports),
                                 loadingMore = searchLoadingMore,
                                 onLoadMore = viewModel::loadMoreSearchResults,
                                 listState = searchListState,
@@ -3784,6 +3786,11 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                     }
                 } else {
                     null
+                },
+                onReportAi = {
+                    songActions = null
+                    app.daze.night.data.AiReports.report(song)
+                    Toast.makeText(context, R.string.report_ai_music_done, Toast.LENGTH_SHORT).show()
                 },
                 onRemoveFromHistory = song.feedbackToken?.takeIf { menuFromHistory }?.let { token ->
                     {

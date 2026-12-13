@@ -155,7 +155,7 @@
     <string name="replay_subtitle">Tus canciones, artistas, álbumes y géneros principales</string>
     <string name="work_out_genres">Calcular géneros</string>
     <string name="export_data">Exportar datos</string>
-    <string name="export_data_subtitle">Ajustes e historial de escucha en un archivo JSON</string>
+    <string name="export_data_subtitle">Ajustes e historial de escucha en un archivo .daze</string>
     <string name="import_data">Importar datos</string>
     <string name="import_data_subtitle">Sustituye los ajustes y el historial de este dispositivo</string>
     <string name="import_backup_title">¿Importar una copia de seguridad?</string>
@@ -1415,6 +1415,10 @@
     <string name="progressive_blur">Desenfoque progresivo</string>
     <string name="glass_performance">Mejor rendimiento del cristal</string>
     <string name="remove_from_history">Quitar del historial</string>
+    <string name="report_ai_music">Denunciar música de IA</string>
+    <string name="report_ai_music_done">Denunciada. Las canciones de este artista se ocultan</string>
+    <string name="reported_ai_music">Música de IA denunciada</string>
+    <string name="reported_ai_music_subtitle">Las canciones y artistas denunciados siguen ocultos. Toca para mostrarlos de nuevo</string>
     <string name="remove_from_history_failed">No se pudo quitar del historial</string>
     <string name="addon_blocked_title">No se puede reproducir esta canción</string>
     <string name="addon_blocked_quality">La calidad de audio con %1$s está en %2$s. Las canciones de %3$s solo se reproducen en Sin pérdida: cámbiala en Ajustes → Calidad de audio para reproducir esta.</string>

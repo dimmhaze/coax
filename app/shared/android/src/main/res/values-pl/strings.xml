@@ -157,7 +157,7 @@
     <string name="replay_subtitle">Twoje top utwory, artyści, albumy i gatunki</string>
     <string name="work_out_genres">Gatunki do ćwiczeń</string>
     <string name="export_data">Wyeksportuj dane</string>
-    <string name="export_data_subtitle">Ustawienia i historia słuchania jako jeden plik JSON</string>
+    <string name="export_data_subtitle">Ustawienia i historia słuchania jako jeden plik .daze</string>
     <string name="import_data">Importuj dane</string>
     <string name="import_data_subtitle">Zastępuje ustawienia i historię na tym urządzeniu</string>
     <string name="import_backup_title">Import a backup?</string>
@@ -1483,6 +1483,10 @@
     <string name="progressive_blur">Stopniowe rozmycie</string>
     <string name="glass_performance">Lepsza wydajność szkła</string>
     <string name="remove_from_history">Usuń z historii</string>
+    <string name="report_ai_music">Zgłoś muzykę AI</string>
+    <string name="report_ai_music_done">Zgłoszono. Utwory tego wykonawcy są ukryte</string>
+    <string name="reported_ai_music">Zgłoszona muzyka AI</string>
+    <string name="reported_ai_music_subtitle">Zgłoszone utwory i wykonawcy pozostają ukryci. Dotknij, aby pokazać je ponownie</string>
     <string name="remove_from_history_failed">Nie udało się usunąć z historii</string>
     <string name="addon_blocked_title">Nie można odtworzyć tego utworu</string>
     <string name="addon_blocked_quality">Jakość audio przez %1$s jest ustawiona na %2$s. Utwory z %3$s grają tylko w jakości Lossless — zmień to w Ustawienia → Jakość audio, aby odtworzyć ten utwór.</string>

@@ -221,7 +221,7 @@
     <string name="replay_subtitle">Your top songs, artists, albums and genres</string>
     <string name="work_out_genres">Work out genres</string>
     <string name="export_data">Export data</string>
-    <string name="export_data_subtitle">Settings and listening history, as one JSON file</string>
+    <string name="export_data_subtitle">Settings and listening history, as one .daze file</string>
     <string name="import_data">Import data</string>
     <string name="import_data_subtitle">Replaces the settings and history on this device</string>
     <string name="import_backup_title">Import a backup?</string>
@@ -1275,6 +1275,10 @@
     <string name="cached_song_partial">Partial</string>
     <string name="remove_from_cache">Remove from cache</string>
     <string name="remove_from_history">Remove from history</string>
+    <string name="report_ai_music">Report AI music</string>
+    <string name="report_ai_music_done">Reported. Songs from this artist are hidden</string>
+    <string name="reported_ai_music">Reported AI music</string>
+    <string name="reported_ai_music_subtitle">Songs and artists you reported stay hidden. Tap to show them again</string>
     <string name="remove_from_history_failed">Couldn\'t remove from history</string>
     <string name="cached_song_remove">Remove</string>
     <string name="removed_from_cache">Removed from the song cache</string>

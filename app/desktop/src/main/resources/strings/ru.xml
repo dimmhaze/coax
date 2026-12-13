@@ -146,7 +146,7 @@
     <string name="replay_subtitle">Ваши любимые песни, исполнители, альбомы и жанры</string>
     <string name="work_out_genres">Определять жанры</string>
     <string name="export_data">Экспорт данных</string>
-    <string name="export_data_subtitle">Настройки и история прослушивания в одном файле JSON</string>
+    <string name="export_data_subtitle">Настройки и история прослушивания в одном файле .daze</string>
     <string name="import_data">Импорт данных</string>
     <string name="import_data_subtitle">Заменяет настройки и историю на этом устройстве</string>
     <string name="import_backup_title">Импортировать резервную копию?</string>

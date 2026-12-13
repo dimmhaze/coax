@@ -138,7 +138,7 @@
     <string name="replay_subtitle">Deine meistgehörten Songs, Künstler, Alben und Genres</string>
     <string name="work_out_genres">Genres ermitteln</string>
     <string name="export_data">Daten exportieren</string>
-    <string name="export_data_subtitle">Einstellungen und Hörverlauf als eine JSON-Datei</string>
+    <string name="export_data_subtitle">Einstellungen und Hörverlauf als eine .daze-Datei</string>
     <string name="import_data">Daten importieren</string>
     <string name="import_data_subtitle">Ersetzt die Einstellungen und den Verlauf auf diesem Gerät</string>
     <string name="import_backup_title">Backup importieren?</string>

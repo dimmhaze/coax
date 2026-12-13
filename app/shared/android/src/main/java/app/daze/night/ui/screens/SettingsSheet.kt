@@ -342,7 +342,8 @@ fun SettingsScreen(
     }
 
     val exportPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
+        // A .daze file with no public type, so only daze offers to open it.
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { target ->
         if (target == null) return@rememberLauncherForActivityResult
         backupScope.launch {
@@ -1045,6 +1046,18 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setSquareVideoThumbnails(!squareVideoThumbnails) },
+                )
+            }
+            val reportedAiTitle = stringResource(R.string.reported_ai_music)
+            row(reportedAiTitle, "ai", "artificial", "report", "hidden", "filter") {
+                val reported by app.daze.night.data.AiReports.ids.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = SfIcons.AutoAwesome,
+                    title = reportedAiTitle,
+                    subtitle = stringResource(R.string.reported_ai_music_subtitle),
+                    value = reported.size.toString(),
+                    enabled = reported.isNotEmpty(),
+                    onClick = app.daze.night.data.AiReports::clear,
                 )
             }
         }
@@ -1914,7 +1927,7 @@ if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = 
             confirmButton = {
                 TextButton(onClick = {
                     confirmImport = false
-                    importPicker.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    importPicker.launch(arrayOf("*/*"))
                 }) {
                     Text(stringResource(R.string.choose_file))
                 }

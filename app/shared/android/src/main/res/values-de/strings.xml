@@ -154,7 +154,7 @@
     <string name="replay_subtitle">Deine meistgehörten Songs, Künstler, Alben und Genres</string>
     <string name="work_out_genres">Genres ermitteln</string>
     <string name="export_data">Daten exportieren</string>
-    <string name="export_data_subtitle">Einstellungen und Hörverlauf als eine JSON-Datei</string>
+    <string name="export_data_subtitle">Einstellungen und Hörverlauf als eine .daze-Datei</string>
     <string name="import_data">Daten importieren</string>
     <string name="import_data_subtitle">Ersetzt die Einstellungen und den Verlauf auf diesem Gerät</string>
     <string name="import_backup_title">Backup importieren?</string>
@@ -1443,6 +1443,10 @@
     <string name="progressive_blur">Progressive Unschärfe</string>
     <string name="glass_performance">Bessere Leistung für Glas</string>
     <string name="remove_from_history">Aus dem Verlauf entfernen</string>
+    <string name="report_ai_music">Als KI-Musik melden</string>
+    <string name="report_ai_music_done">Gemeldet. Songs dieses Interpreten werden ausgeblendet</string>
+    <string name="reported_ai_music">Gemeldete KI-Musik</string>
+    <string name="reported_ai_music_subtitle">Gemeldete Songs und Interpreten bleiben ausgeblendet. Tippe, um sie wieder anzuzeigen</string>
     <string name="remove_from_history_failed">Konnte nicht aus dem Verlauf entfernt werden</string>
     <string name="addon_blocked_title">Dieser Song kann nicht abgespielt werden</string>
     <string name="addon_blocked_quality">Die Audioqualität über %1$s ist auf %2$s eingestellt. Songs von %3$s werden nur in Verlustfrei abgespielt – ändere das unter Einstellungen → Audioqualität, um diesen abzuspielen.</string>

@@ -149,7 +149,7 @@
     <string name="replay_subtitle">你的熱門歌曲、藝人、專輯和流派</string>
     <string name="work_out_genres">推算流派</string>
     <string name="export_data">匯出資料</string>
-    <string name="export_data_subtitle">將設定和收聽記錄匯出為一個 JSON 檔案</string>
+    <string name="export_data_subtitle">將設定和收聽記錄匯出為一個 .daze 檔案</string>
     <string name="import_data">匯入資料</string>
     <string name="import_data_subtitle">替換此裝置上的設定和記錄</string>
     <string name="import_backup_title">要匯入備份嗎？</string>
@@ -1351,6 +1351,10 @@
     <string name="replay_period_yearly">每年</string>
     <string name="replay_period_lifetime">全部</string>
     <string name="remove_from_history">從歷史記錄中移除</string>
+    <string name="report_ai_music">舉報為 AI 音樂</string>
+    <string name="report_ai_music_done">已舉報。此藝人的歌曲已隱藏</string>
+    <string name="reported_ai_music">已舉報的 AI 音樂</string>
+    <string name="reported_ai_music_subtitle">你舉報的歌曲和藝人會一直隱藏。輕按可重新顯示</string>
     <string name="remove_from_history_failed">無法從歷史記錄中移除</string>
     <string name="onboarding_title">數百萬首歌曲，在 daze 上暢聽</string>
     <string name="onboarding_setup_title">打造你的專屬體驗</string>

@@ -110,4 +110,21 @@ class ModelsTest {
         val albums = HomeShelf("Albums & singles", (1..10).map { album("a$it") })
         assertEquals(listOf(listenAgain), listOf(listenAgain).withoutRepeatsOf(listOf(recents, albums)))
     }
+
+    @Test
+    fun reportedAiMusicIsDroppedBySongOrArtist() {
+        val ids = setOf("aiSong", "aiArtist")
+        val real = Song("real", "Real", "Band", null, artistId = "band")
+        val bySong = Song("aiSong", "Fake", "Band", null, artistId = "band")
+        val byArtist = Song("other", "Fake 2", "Bot", null, artists = listOf(ArtistRef("Bot", "aiArtist")))
+        val results = listOf(real, bySong, byArtist).map { SearchResult.Track(it) }
+        assertEquals(listOf(SearchResult.Track(real)), results.withoutReported(ids))
+
+        val shelf = HomeShelf("Mix", listOf(
+            ShelfItem("Real", "", null, "real", null),
+            ShelfItem("Fake", "", null, "aiSong", null),
+        ))
+        val onlyFake = HomeShelf("Bots", listOf(ShelfItem("Bot", "", null, null, "aiArtist")))
+        assertEquals(listOf(shelf.copy(items = shelf.items.take(1))), listOf(shelf, onlyFake).withoutReported(ids))
+    }
 }

@@ -171,7 +171,7 @@
     <string name="replay_subtitle">Bài hát, nghệ sĩ, album và thể loại hàng đầu của bạn</string>
     <string name="work_out_genres">Phân tích thể loại</string>
     <string name="export_data">Xuất dữ liệu</string>
-    <string name="export_data_subtitle">Cài đặt và lịch sử nghe, dưới dạng một tệp JSON</string>
+    <string name="export_data_subtitle">Cài đặt và lịch sử nghe, dưới dạng một tệp .daze</string>
     <string name="import_data">Nhập dữ liệu</string>
     <string name="import_data_subtitle">Thay thế cài đặt và lịch sử trên thiết bị này</string>
     <string name="import_backup_title">Nhập bản sao lưu?</string>
@@ -1361,6 +1361,10 @@
     <string name="progressive_blur">Làm mờ dần</string>
     <string name="glass_performance">Hiệu năng kính tốt hơn</string>
     <string name="remove_from_history">Xóa khỏi lịch sử</string>
+    <string name="report_ai_music">Báo cáo nhạc AI</string>
+    <string name="report_ai_music_done">Đã báo cáo. Các bài hát của nghệ sĩ này bị ẩn</string>
+    <string name="reported_ai_music">Nhạc AI đã báo cáo</string>
+    <string name="reported_ai_music_subtitle">Các bài hát và nghệ sĩ bạn đã báo cáo sẽ bị ẩn. Nhấn để hiện lại</string>
     <string name="remove_from_history_failed">Không thể xóa khỏi lịch sử</string>
     <string name="addon_blocked_title">Không thể phát bài hát này</string>
     <string name="addon_blocked_quality">Chất lượng âm thanh khi dùng %1$s đang đặt là %2$s. Bài hát từ %3$s chỉ phát ở Lossless — hãy đổi trong Cài đặt → Chất lượng âm thanh để phát bài này.</string>

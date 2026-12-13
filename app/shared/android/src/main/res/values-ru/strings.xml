@@ -164,7 +164,7 @@
     <string name="replay_subtitle">Ваши любимые песни, исполнители, альбомы и жанры</string>
     <string name="work_out_genres">Определять жанры</string>
     <string name="export_data">Экспорт данных</string>
-    <string name="export_data_subtitle">Настройки и история прослушивания в одном файле JSON</string>
+    <string name="export_data_subtitle">Настройки и история прослушивания в одном файле .daze</string>
     <string name="import_data">Импорт данных</string>
     <string name="import_data_subtitle">Заменяет настройки и историю на этом устройстве</string>
     <string name="import_backup_title">Импортировать резервную копию?</string>
@@ -1475,6 +1475,10 @@
     <string name="progressive_blur">Плавное размытие</string>
     <string name="glass_performance">Производительность стекла</string>
     <string name="remove_from_history">Удалить из истории</string>
+    <string name="report_ai_music">Пожаловаться на ИИ-музыку</string>
+    <string name="report_ai_music_done">Жалоба отправлена. Песни этого исполнителя скрыты</string>
+    <string name="reported_ai_music">ИИ-музыка, на которую вы пожаловались</string>
+    <string name="reported_ai_music_subtitle">Песни и исполнители, на которых вы пожаловались, остаются скрытыми. Нажмите, чтобы показать их снова</string>
     <string name="remove_from_history_failed">Не удалось удалить из истории</string>
     <string name="addon_blocked_title">Не удаётся воспроизвести этот трек</string>
     <string name="addon_blocked_quality">Качество звука через %1$s установлено на «%2$s». Треки из %3$s воспроизводятся только без потерь — измените это в Настройки → Качество звука, чтобы воспроизвести этот трек.</string>

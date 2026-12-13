@@ -149,7 +149,7 @@
     <string name="replay_subtitle">よく聴いた曲、アーティスト、アルバム、ジャンル</string>
     <string name="work_out_genres">ジャンルを推定</string>
     <string name="export_data">データをエクスポート</string>
-    <string name="export_data_subtitle">設定と再生履歴を1つのJSONファイルとして保存</string>
+    <string name="export_data_subtitle">設定と再生履歴を1つの.dazeファイルとして保存</string>
     <string name="import_data">データをインポート</string>
     <string name="import_data_subtitle">このデバイスの設定と履歴を置き換えます</string>
     <string name="import_backup_title">バックアップをインポートしますか？</string>
@@ -1421,6 +1421,10 @@
     <string name="progressive_blur">段階的なぼかし</string>
     <string name="glass_performance">ガラスのパフォーマンス向上</string>
     <string name="remove_from_history">履歴から削除</string>
+    <string name="report_ai_music">AI音楽として報告</string>
+    <string name="report_ai_music_done">報告しました。このアーティストの曲は非表示になります</string>
+    <string name="reported_ai_music">報告したAI音楽</string>
+    <string name="reported_ai_music_subtitle">報告した曲とアーティストは非表示のままです。タップすると再表示します</string>
     <string name="remove_from_history_failed">履歴から削除できませんでした</string>
     <string name="addon_blocked_title">この曲は再生できません</string>
     <string name="addon_blocked_quality">%1$sの音質は%2$sに設定されています。%3$sの曲はロスレスでのみ再生されます。この曲を再生するには、設定 → 音質で変更してください。</string>

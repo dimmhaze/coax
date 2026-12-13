@@ -138,7 +138,7 @@
     <string name="replay_subtitle">Vos meilleures chansons, artistes, albums et genres</string>
     <string name="work_out_genres">Déterminer les genres</string>
     <string name="export_data">Exporter les données</string>
-    <string name="export_data_subtitle">Paramètres et historique d\'écoute, en un fichier JSON</string>
+    <string name="export_data_subtitle">Paramètres et historique d\'écoute, en un fichier .daze</string>
     <string name="import_data">Importer des données</string>
     <string name="import_data_subtitle">Remplace les paramètres et l\'historique sur cet appareil</string>
     <string name="import_backup_title">Importer une sauvegarde ?</string>

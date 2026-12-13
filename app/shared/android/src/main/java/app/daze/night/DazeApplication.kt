@@ -66,6 +66,7 @@ class DazeApplication : Application(), SingletonImageLoader.Factory, Configurati
         AppVariant.init(this)
         AndroidStreamHooks.installEarly()
         app.daze.night.data.LocalFollows.init(this)
+        app.daze.night.data.AiReports.init(this)
         PlayerPlatform.install(AndroidPlayerHost(this))
         app.daze.night.ui.AppUi.install(app.daze.night.ui.AndroidAppUiHost)
         if (BuildConfig.DEBUG) {

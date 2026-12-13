@@ -167,7 +167,7 @@
     <string name="replay_subtitle">En çok dinlediğin şarkılar, sanatçılar, albümler ve türler</string>
     <string name="work_out_genres">Türleri belirle</string>
     <string name="export_data">Verileri dışa aktar</string>
-    <string name="export_data_subtitle">Ayarlar ve dinleme geçmişi, tek bir JSON dosyası olarak</string>
+    <string name="export_data_subtitle">Ayarlar ve dinleme geçmişi, tek bir .daze dosyası olarak</string>
     <string name="import_data">Verileri içe aktar</string>
     <string name="import_data_subtitle">Bu cihazdaki ayarları ve geçmişi değiştirir</string>
     <string name="import_backup_title">Bir yedek içe aktarılsın mı?</string>
@@ -1400,6 +1400,10 @@
     <string name="progressive_blur">Kademeli bulanıklık</string>
     <string name="glass_performance">Cam için daha iyi performans</string>
     <string name="remove_from_history">Geçmişten kaldır</string>
+    <string name="report_ai_music">Yapay zekâ müziği olarak bildir</string>
+    <string name="report_ai_music_done">Bildirildi. Bu sanatçının şarkıları gizlendi</string>
+    <string name="reported_ai_music">Bildirilen yapay zekâ müziği</string>
+    <string name="reported_ai_music_subtitle">Bildirdiğin şarkılar ve sanatçılar gizli kalır. Tekrar göstermek için dokun</string>
     <string name="remove_from_history_failed">Geçmişten kaldırılamadı</string>
     <string name="addon_blocked_title">Bu şarkı çalınamıyor</string>
     <string name="addon_blocked_quality">%1$s üzerindeki ses kalitesi %2$s olarak ayarlı. %3$s şarkıları yalnızca Kayıpsız çalar; bunu çalmak için Ayarlar → Ses kalitesi bölümünden değiştirin.</string>

@@ -134,7 +134,7 @@
     <string name="replay_subtitle">你的熱門歌曲、藝人、專輯和流派</string>
     <string name="work_out_genres">推算流派</string>
     <string name="export_data">匯出資料</string>
-    <string name="export_data_subtitle">將設定和收聽記錄匯出為一個 JSON 檔案</string>
+    <string name="export_data_subtitle">將設定和收聽記錄匯出為一個 .daze 檔案</string>
     <string name="import_data">匯入資料</string>
     <string name="import_data_subtitle">替換此裝置上的設定和記錄</string>
     <string name="import_backup_title">要匯入備份嗎？</string>

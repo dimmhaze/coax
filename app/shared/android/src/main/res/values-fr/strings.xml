@@ -155,7 +155,7 @@
     <string name="replay_subtitle">Vos meilleures chansons, artistes, albums et genres</string>
     <string name="work_out_genres">Déterminer les genres</string>
     <string name="export_data">Exporter les données</string>
-    <string name="export_data_subtitle">Paramètres et historique d\'écoute, en un fichier JSON</string>
+    <string name="export_data_subtitle">Paramètres et historique d\'écoute, en un fichier .daze</string>
     <string name="import_data">Importer des données</string>
     <string name="import_data_subtitle">Remplace les paramètres et l\'historique sur cet appareil</string>
     <string name="import_backup_title">Importer une sauvegarde ?</string>
@@ -1444,6 +1444,10 @@
     <string name="progressive_blur">Flou progressif</string>
     <string name="glass_performance">Meilleures performances du verre</string>
     <string name="remove_from_history">Retirer de l\'historique</string>
+    <string name="report_ai_music">Signaler comme musique IA</string>
+    <string name="report_ai_music_done">Signalé. Les titres de cet artiste sont masqués</string>
+    <string name="reported_ai_music">Musique IA signalée</string>
+    <string name="reported_ai_music_subtitle">Les titres et artistes signalés restent masqués. Touchez pour les réafficher</string>
     <string name="remove_from_history_failed">Impossible de retirer de l\'historique</string>
     <string name="addon_blocked_title">Impossible de lire ce titre</string>
     <string name="addon_blocked_quality">La qualité audio en %1$s est réglée sur %2$s. Les titres de %3$s ne sont lus qu\'en Sans perte : modifiez-la dans Paramètres → Qualité audio pour lire celui-ci.</string>

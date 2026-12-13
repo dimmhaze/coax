@@ -207,7 +207,7 @@
     <string name="replay_subtitle">내가 즐겨 듣는 음악, 아티스트, 앨범, 장르</string>
     <string name="work_out_genres">장르 찾기</string>
     <string name="export_data">데이터 내보내기</string>
-    <string name="export_data_subtitle">설정 및 재생 기록을 JSON 파일 하나로 내보냅니다</string>
+    <string name="export_data_subtitle">설정 및 재생 기록을 .daze 파일 하나로 내보냅니다</string>
     <string name="import_data">데이터 가져오기</string>
     <string name="import_data_subtitle">이 기기에서 설정 및 기록을 교체합니다</string>
     <string name="import_backup_title">백업을 가져오시겠습니까?</string>
@@ -1274,6 +1274,10 @@
     <string name="cached_song_partial">일부</string>
     <string name="remove_from_cache">캐시에서 삭제</string>
     <string name="remove_from_history">기록에서 삭제</string>
+    <string name="report_ai_music">AI 음악으로 신고</string>
+    <string name="report_ai_music_done">신고했습니다. 이 아티스트의 노래가 숨겨집니다</string>
+    <string name="reported_ai_music">신고한 AI 음악</string>
+    <string name="reported_ai_music_subtitle">신고한 노래와 아티스트는 계속 숨겨집니다. 탭하면 다시 표시됩니다</string>
     <string name="remove_from_history_failed">기록에서 삭제하지 못했습니다</string>
     <string name="cached_song_remove">삭제</string>
     <string name="removed_from_cache">노래 캐시에서 삭제됨</string>

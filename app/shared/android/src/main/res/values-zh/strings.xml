@@ -149,7 +149,7 @@
     <string name="replay_subtitle">你的热门歌曲、艺人、专辑和流派</string>
     <string name="work_out_genres">推算流派</string>
     <string name="export_data">导出数据</string>
-    <string name="export_data_subtitle">将设置和收听记录导出为一个 JSON 文件</string>
+    <string name="export_data_subtitle">将设置和收听记录导出为一个 .daze 文件</string>
     <string name="import_data">导入数据</string>
     <string name="import_data_subtitle">替换此设备上的设置和记录</string>
     <string name="import_backup_title">要导入备份吗？</string>
@@ -1420,6 +1420,10 @@
     <string name="progressive_blur">渐进模糊</string>
     <string name="glass_performance">提升玻璃性能</string>
     <string name="remove_from_history">从历史记录中移除</string>
+    <string name="report_ai_music">举报为 AI 音乐</string>
+    <string name="report_ai_music_done">已举报。此艺人的歌曲已隐藏</string>
+    <string name="reported_ai_music">已举报的 AI 音乐</string>
+    <string name="reported_ai_music_subtitle">你举报的歌曲和艺人会一直隐藏。轻点可重新显示</string>
     <string name="remove_from_history_failed">无法从历史记录中移除</string>
     <string name="addon_blocked_title">无法播放这首歌</string>
     <string name="addon_blocked_quality">%1$s 下的音频质量设为%2$s。来自 %3$s 的歌曲仅以无损播放——请在 设置 → 音频质量 中更改后再播放。</string>
