@@ -785,6 +785,29 @@ private fun DazeApp(
     val offlineLiked by OfflinePlaylists.liked.collectAsStateWithLifecycle()
     val offlinePlaylists by OfflinePlaylists.playlists.collectAsStateWithLifecycle()
     val offlinePlaylistGroups = remember(offlinePlaylists) { offlinePlaylists.map { it.toGroup() } }
+    val offlinePlaylistItems = offlinePlaylists.filterNot { it.isLiked }.map { playlist ->
+        ShelfItem(
+            title = playlist.title,
+            subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
+            thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl },
+            videoId = null,
+            browseId = playlist.browseId,
+        )
+    }
+    val offlinePlaylistChoices = remember(offlinePlaylists) {
+        offlinePlaylists.filterNot { it.isLiked }.map { playlist ->
+            UserPlaylist(
+                playlistId = OfflinePlaylists.PREFIX + playlist.id,
+                title = playlist.title,
+                subtitle = context.resources.getQuantityString(
+                    R.plurals.song_count_plural,
+                    playlist.songs.size,
+                    playlist.songs.size,
+                ),
+                thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl },
+            )
+        }
+    }
     val likeStatusOf: (Song) -> LikeStatus = { song ->
         val uri = song.localUri
         val rating = likeStatuses[song.videoId]
@@ -803,6 +826,7 @@ private fun DazeApp(
     val qualityUpgradesInFlight by NerdStats.racingLossless.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val playlistsLoading by viewModel.playlistsLoading.collectAsStateWithLifecycle()
+    val playlistChoices = if (signedIn) playlists + offlinePlaylistChoices else offlinePlaylistChoices
 
     val savedDownloads by Downloads.saved.collectAsStateWithLifecycle()
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
@@ -2322,7 +2346,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                     onItemClick = onLibraryItemClick,
                                     onItemLongPress = onBrowseLongPress,
                                     onNewPlaylist = if (shelf.title == YtMusicRepository.PLAYLISTS_SHELF) {
-                                        { creatingPlaylist = true }
+                                        { if (signedIn) creatingPlaylist = true else creatingOfflinePlaylist = true }
                                     } else {
                                         null
                                     },
@@ -3055,8 +3079,11 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 listState = libraryListState,
                                 onShelfItemClick = onLibraryItemClick,
                                 onShelfItemLongPress = onBrowseLongPress,
-                                onNewPlaylist = { creatingPlaylist = true },
+                                onNewPlaylist = {
+                                    if (signedIn) creatingPlaylist = true else creatingOfflinePlaylist = true
+                                },
                                 onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
+                                songsTitle = stringResource(R.string.songs),
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
                                 replay = {
                                     LibraryReplayEntry(
@@ -3079,19 +3106,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 links = libraryLinks(),
                                 deviceItems = libraryDeviceItems(downloadedReleases) +
                                     localPlaylistItems +
-                                    offlinePlaylists.filterNot { it.isLiked }.map { playlist ->
-                                        ShelfItem(
-                                            title = playlist.title,
-                                            subtitle = context.resources.getQuantityString(
-                                                R.plurals.song_count_plural,
-                                                playlist.songs.size,
-                                                playlist.songs.size,
-                                            ),
-                                            thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl },
-                                            videoId = null,
-                                            browseId = playlist.browseId,
-                                        )
-                                    } +
+                                    offlinePlaylistItems +
                                     offlineLibraryItems.values.filter { it.saved }.map { item ->
                                         ShelfItem(
                                             title = item.title,

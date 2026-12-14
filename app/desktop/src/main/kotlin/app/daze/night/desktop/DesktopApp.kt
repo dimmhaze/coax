@@ -4896,6 +4896,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
                             onShelfItemLongPress = { item -> if (item.videoId != null) openMenu(item.toSong()) },
                             onNewPlaylist = { overlays.playlistDialog = true },
                             onImportSpotifyPlaylist = { spotifyImportOpen = true },
+                            songsTitle = DesktopStrings["songs", "Songs"],
                             onShowAll = { shelf -> libraryShowAll = shelf },
                             replay = {
                                 // The phone's wallet of Replay cards, or nothing until there is
