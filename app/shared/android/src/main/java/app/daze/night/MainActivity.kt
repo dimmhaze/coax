@@ -2,6 +2,7 @@ package app.daze.night
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import app.daze.night.ui.components.artworkPageSurface
+import app.daze.night.ui.components.CoaxBrandMark
 import app.daze.night.ui.components.LocalSearchFieldOnSurface
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.isImeVisible
@@ -44,6 +45,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -193,6 +195,7 @@ import app.daze.night.ui.screens.DiscordScreen
 import app.daze.night.ui.screens.EqualizerScreen
 import app.daze.night.ui.screens.HistoryScreen
 import app.daze.night.ui.screens.LibraryReplayEntry
+import app.daze.night.ui.screens.ReplayYearButton
 import app.daze.night.ui.screens.libraryDeviceItems
 import app.daze.night.ui.screens.SPOTIFY_BROWSE_ID
 import app.daze.night.ui.screens.libraryLinks
@@ -468,7 +471,7 @@ class MainActivity : AppCompatActivity() {
                     )
                     if (showIntro) {
                         app.daze.night.ui.intro.DazeIntro(
-                            logo = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_logo),
+                            logo = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_logo_white),
                             onFinished = { showIntro = false },
                         )
                     }
@@ -524,7 +527,7 @@ private fun DazeApp(
     val glassSamplesBackdrop = glassActive && !reduceDynamicBlur
     val navBarScroll = rememberFloatingTabBarScrollConnection()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var navIconBounceTrigger by remember { mutableIntStateOf(0) }
+    var navWallBounceTrigger by remember { mutableIntStateOf(0) }
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE || selectedTab == TAB_SEARCH || selectedTab == TAB_RADIO) viewModel.onExploreShown()
     }
@@ -543,7 +546,7 @@ private fun DazeApp(
             dock = playerDock,
             shown = { showNowPlaying },
             setShown = { showNowPlaying = it },
-            onRetracted = { navIconBounceTrigger++ },
+            onRetracted = { navWallBounceTrigger++ },
         )
     }
     playerSheetMotion.windowInfo = LocalWindowInfo.current
@@ -1050,10 +1053,10 @@ private fun DazeApp(
     val openedFileLabel = stringResource(R.string.opened_file)
     val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
         listOf(
-            BottomTab(homeLabel, SfIcons.Home, iconScale = 0.74f),
-            BottomTab(exploreLabel, SfIcons.Explore, iconScale = 0.74f),
+            BottomTab(homeLabel, SfIcons.Home, iconScale = 0.914f),
+            BottomTab(exploreLabel, SfIcons.Explore, iconScale = 0.8f),
             BottomTab(radioLabel, SfIcons.Radio),
-            BottomTab(libraryLabel, SfIcons.Library, iconScale = 0.74f),
+            BottomTab(libraryLabel, SfIcons.Library, iconScale = 0.914f),
             BottomTab(searchLabel, SfIcons.Search),
         )
     }
@@ -2182,7 +2185,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                         context.startActivity(
                             Intent(
                                 Intent.ACTION_VIEW,
-                                Uri.parse("https://daze.icu/open/song/$id"),
+                                Uri.parse("https://coax.site/open/song/$id"),
                             ),
                         )
                     }
@@ -2744,7 +2747,6 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 artworkMotion = artworkMotion,
-                                replayYear = replayYearBadge,
                                 showLogo = false,
                                 onTopPickLongPress = { pick ->
                                     pick.browseId?.let { browseId ->
@@ -3205,13 +3207,19 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_logo),
+                                CoaxBrandMark(
                                     contentDescription = stringResource(R.string.app_name),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.height(22.dp).aspectRatio(730f / 484f),
+                                    modifier = Modifier.size(22.dp),
                                 )
                             }
+                        }
+                    } else null,
+                    leadingAccessory = if (selectedTab == TAB_HOME && route == null && detail == null && selectedMoodGenre == null) {
+                        {
+                            val replayButtonHeight = with(LocalDensity.current) {
+                                (MaterialTheme.typography.displayLarge.fontSize * 0.9f).toDp() * 0.68f
+                            }
+                            replayYearBadge?.let { badge -> ReplayYearButton(badge, height = replayButtonHeight) }
                         }
                     } else null,
                     actions = {
@@ -3388,7 +3396,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                             type = "text/plain"
                                             putExtra(
                                                 Intent.EXTRA_TEXT,
-                                                "https://daze.icu/open/artist/${detail.browseId}",
+                                                "https://coax.site/open/artist/${detail.browseId}",
                                             )
                                         }
                                         context.startActivity(Intent.createChooser(sendIntent, detail.title))
@@ -3577,7 +3585,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                             hazeState = hazeState,
                             onTabSelected = onTabSelected,
                             onActiveTabTap = onActiveTabTap,
-                            iconBounceTrigger = navIconBounceTrigger,
+                            wallBounceTrigger = navWallBounceTrigger,
                         )
                     }
                 }
@@ -3624,7 +3632,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
             val share: () -> Unit = {
                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "https://daze.icu/open/song/${song.videoId}")
+                    putExtra(Intent.EXTRA_TEXT, "https://coax.site/open/song/${song.videoId}")
                 }
                 context.startActivity(Intent.createChooser(sendIntent, song.title))
                 songActions = null
@@ -4373,9 +4381,9 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                     ?.let { id ->
                         {
                             val url = when {
-                                target.type == BrowseType.PLAYLIST -> "https://daze.icu/open/playlist/${id.removePrefix("VL")}"
-                                target.type == BrowseType.ALBUM || id.startsWith("MPREb_") -> "https://daze.icu/open/album/$id"
-                                else -> "https://daze.icu/open/browse/$id"
+                                target.type == BrowseType.PLAYLIST -> "https://coax.site/open/playlist/${id.removePrefix("VL")}"
+                                target.type == BrowseType.ALBUM || id.startsWith("MPREb_") -> "https://coax.site/open/album/$id"
+                                else -> "https://coax.site/open/browse/$id"
                             }
                             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"

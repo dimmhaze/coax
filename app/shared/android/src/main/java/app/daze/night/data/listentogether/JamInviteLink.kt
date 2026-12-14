@@ -15,10 +15,10 @@ data class ParsedJamInvite(
 
 object JamInviteLink {
 
-    const val ORIGIN = "https://daze.icu"
+    const val ORIGIN = "https://coax.site"
 
     private const val EXTRA_CONSUMED = "daze.jamInviteConsumed"
-    private const val HOST = "daze.icu"
+    private const val HOST = "coax.site"
     private const val CUSTOM_SCHEME = "daze"
     private const val CUSTOM_HOST = "party"
 

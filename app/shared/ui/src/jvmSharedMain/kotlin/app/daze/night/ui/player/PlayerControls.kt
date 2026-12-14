@@ -1188,6 +1188,8 @@ internal fun OutputCaption(
     val jamName = badge.hostFirstName
         ?.let { stringResource(Res.string.listen_together_jam, it) }
         ?: stringResource(Res.string.listen_together_jam_unnamed)
+    val thisPhoneLabel = stringResource(Res.string.this_phone)
+    if (!badge.inParty && outputName.trim().equals(thisPhoneLabel.trim(), ignoreCase = true)) return
     val captionModifier = Modifier
         .fillMaxWidth(0.65f)
         .additiveChrome(LocalPlayerChrome.current)

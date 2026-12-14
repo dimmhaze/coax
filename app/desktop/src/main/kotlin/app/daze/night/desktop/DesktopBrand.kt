@@ -89,7 +89,7 @@ internal fun DazeAbout(versionName: String, versionCode: Int) {
         )
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = { DesktopExternalLinks.open("https://github.com/stillrever/daze") }) { Text("GitHub") }
-            TextButton(onClick = { DesktopExternalLinks.open("https://daze.icu/") }) { Text("Website") }
+            TextButton(onClick = { DesktopExternalLinks.open("https://coax.site/") }) { Text("Website") }
         }
     }
 }

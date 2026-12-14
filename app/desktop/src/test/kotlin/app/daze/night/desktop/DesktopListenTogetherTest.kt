@@ -9,8 +9,8 @@ class DesktopListenTogetherTest {
 
     @Test
     fun `missing server config uses the shared Daze endpoint and preserves overrides`() {
-        assertEquals("https://listen.daze.icu", defaultListenTogetherServer(null))
-        assertEquals("https://listen.daze.icu", defaultListenTogetherServer("  "))
+        assertEquals("https://listen.coax.site", defaultListenTogetherServer(null))
+        assertEquals("https://listen.coax.site", defaultListenTogetherServer("  "))
         assertEquals("https://party.example.com", defaultListenTogetherServer("https://party.example.com"))
     }
 

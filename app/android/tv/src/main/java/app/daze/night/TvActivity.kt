@@ -57,7 +57,7 @@ class TvActivity : ComponentActivity() {
                     )
                     if (showIntro) {
                         app.daze.night.ui.intro.DazeIntro(
-                            logo = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_logo),
+                            logo = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_logo_white),
                             onFinished = { showIntro = false },
                         )
                     }

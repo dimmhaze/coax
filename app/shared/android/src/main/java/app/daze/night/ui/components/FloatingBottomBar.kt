@@ -2,6 +2,8 @@ package app.daze.night.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -27,11 +29,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import app.daze.night.ui.icons.Icon
-import app.daze.night.ui.icons.LocalIconBounceTrigger
+import app.daze.night.ui.icons.LocalIconBounceOnAppear
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -55,6 +56,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import app.daze.night.data.settings.AppSettings
 import app.daze.night.ui.haptics.Haptic
 import app.daze.night.ui.haptics.rememberHaptics
@@ -87,6 +91,8 @@ internal val TAB_ICON_LABEL_GAP = 1.dp
 
 internal val TAB_ICON_SIZE = 28.dp
 
+private val NAV_WALL_IMPACT_DISTANCE = 34.dp
+
 @Composable
 internal fun tabLabelStyle(): TextStyle =
     MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.5.sp)
@@ -106,7 +112,7 @@ fun FloatingBottomBar(
     hazeState: HazeState,
     modifier: Modifier = Modifier,
     onActiveTabTap: () -> Unit = {},
-    iconBounceTrigger: Int = 0,
+    wallBounceTrigger: Int = 0,
 ) {
     val pillShape = RoundedCornerShape(percent = 50)
     val container = MaterialTheme.colorScheme.surface
@@ -247,10 +253,12 @@ fun FloatingBottomBar(
                 val glassTint = glassContentColor()
                 val adaptiveTint = if (useGlass) glassTint else null
                 tabs.forEachIndexed { index, tab ->
-                    CompositionLocalProvider(LocalIconBounceTrigger provides iconBounceTrigger) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalIconBounceOnAppear provides true) {
                         BottomBarItem(
                             tab = tab,
                             selected = index == selectedIndex,
+                            wallBounceTrigger = wallBounceTrigger,
+                            reduceAnimation = reduceAnimation,
                             glassSpec = glassSpec,
                             selectedTint = adaptiveTint,
                             unselectedTint = adaptiveTint?.copy(alpha = 0.65f),
@@ -269,6 +277,8 @@ fun FloatingBottomBar(
 private fun BottomBarItem(
     tab: BottomTab,
     selected: Boolean,
+    wallBounceTrigger: Int,
+    reduceAnimation: Boolean,
     glassSpec: AnimationSpec<Float>,
     onClick: () -> Unit,
     onActiveTabTap: () -> Unit,
@@ -276,6 +286,35 @@ private fun BottomBarItem(
     selectedTint: Color? = null,
     unselectedTint: Color? = null,
 ) {
+    val wallOffset = remember { Animatable(0f) }
+    val wallCompression = remember { Animatable(0f) }
+    val density = LocalDensity.current
+    val wallDistancePx = with(density) { NAV_WALL_IMPACT_DISTANCE.toPx() }
+    LaunchedEffect(wallBounceTrigger) {
+        if (wallBounceTrigger == 0 || reduceAnimation) return@LaunchedEffect
+        wallOffset.snapTo(0f)
+        wallCompression.snapTo(0f)
+        wallOffset.animateTo(
+            targetValue = wallDistancePx,
+            animationSpec = tween(durationMillis = 175, easing = FastOutLinearInEasing),
+        )
+        wallCompression.animateTo(1f, tween(durationMillis = 42))
+        delay(18L)
+        coroutineScope {
+            launch {
+                wallOffset.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.38f, stiffness = 500f),
+                )
+            }
+            launch {
+                wallCompression.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.5f, stiffness = 700f),
+                )
+            }
+        }
+    }
     val scale by animateFloatAsState(
         targetValue = if (selected) 1.08f else 1f,
         animationSpec = glassSpec,
@@ -309,7 +348,13 @@ private fun BottomBarItem(
             .padding(vertical = TAB_VERTICAL_PADDING),
     ) {
         Box(
-            modifier = Modifier.size(TAB_ICON_SIZE),
+            modifier = Modifier
+                .size(TAB_ICON_SIZE)
+                .graphicsLayer {
+                    translationY = wallOffset.value
+                    scaleX = 1f + wallCompression.value * 0.12f
+                    scaleY = 1f - wallCompression.value * 0.28f
+                },
             contentAlignment = Alignment.Center,
         ) {
             Icon(

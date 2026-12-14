@@ -151,7 +151,7 @@ class DazeApplication : Application(), SingletonImageLoader.Factory, Configurati
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "Daze/${BuildConfig.VERSION_NAME} (Android; +https://github.com/stillrever/daze)",
+                            "Coax/${BuildConfig.VERSION_NAME} (Android; +https://github.com/dimmhaze/coax)",
                         )
                         .build(),
                 )

@@ -310,7 +310,7 @@ fun clear() {
         private const val BACKOFF_BASE_MS = 500L
         private const val BACKOFF_CAP_MS = 8_000L
 
-        private val USER_AGENT = "Daze/v${app.daze.night.BuildConfig.VERSION_NAME}"
+        private val USER_AGENT = "Coax/v${app.daze.night.BuildConfig.VERSION_NAME}"
 
         private const val PROBE_QUERY = "music"
 

@@ -354,7 +354,7 @@ internal object DesktopDiscordRpc {
 
     private fun superProperties(): String = superProperties
 
-    /** The song's daze.icu page: it opens the song in daze, or offers the installer for the viewer's device. */
+    /** The song's coax.site page: it opens the song in daze, or offers the installer for the viewer's device. */
     private fun watchUrl(song: Song) = DesktopDazeLinks.song(song.videoId)
 
     private const val KEY_TOKEN = "discord_token"

@@ -56,7 +56,7 @@ object MusicLink {
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
         val segments = uri.pathSegments.orEmpty()
         val own = when {
-            host == "daze.icu" && segments.firstOrNull() == "open" -> segments.drop(1)
+            host == "coax.site" && segments.firstOrNull() == "open" -> segments.drop(1)
             uri.scheme == "daze" && host == "open" -> segments
             else -> null
         }

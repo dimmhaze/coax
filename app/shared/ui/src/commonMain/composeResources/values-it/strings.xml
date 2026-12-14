@@ -140,7 +140,7 @@
     <string name="downloaded">Scaricato</string>
     <string name="explore">Esplora</string>
     <string name="library">Libreria</string>
-    <string name="library_sign_in_description">Accedi al tuo account Google per vedere i brani che ti piacciono, le playlist e la cronologia di daze.</string>
+    <string name="library_sign_in_description">Accedi al tuo account Google per vedere i brani che ti piacciono, le playlist e la cronologia di Coax.</string>
     <string name="new_playlist">Nuova playlist</string>
     <string name="on_device">Sul dispositivo</string>
     <string name="personalized_recommendations">Ricevi consigli personalizzati per te</string>
@@ -154,9 +154,9 @@
     <string name="recent_searches">Ricerche recenti</string>
     <string name="replay_subtitle">I tuoi brani, artisti, album e generi più ascoltati</string>
     <string name="retry">Riprova</string>
-    <string name="saved_to_youtube_music">Salvato su daze</string>
+    <string name="saved_to_youtube_music">Salvato su Coax</string>
     <string name="search">Cerca</string>
-    <string name="search_empty">Cerca milioni di brani su daze.</string>
+    <string name="search_empty">Cerca milioni di brani su Coax.</string>
     <string name="search_hint">Artisti, brani, testi e altro</string>
     <string name="selected">Selezionato</string>
     <string name="share">Condividi</string>
@@ -187,11 +187,11 @@
     <string name="shelf_youtube_charts">Classifiche di YouTube</string>
     <string name="show_all">Mostra tutto</string>
     <string name="sign_in">Accedi</string>
-    <string name="sign_in_youtube_music">Accedi a daze</string>
+    <string name="sign_in_youtube_music">Accedi a Coax</string>
     <string name="subscriptions">Iscrizioni</string>
     <string name="your_replay">Il tuo Replay</string>
     <string name="your_listening_experience">La tua esperienza di ascolto</string>
-    <string name="default_replay_holder">Ascoltatore daze</string>
+    <string name="default_replay_holder">Ascoltatore Coax</string>
     <string name="member_since">Membro da</string>
     <string name="import_spotify">Importa da Spotify</string>
     <string name="import_spotify_subtitle">Da un collegamento playlist</string>
@@ -208,7 +208,7 @@
     <string name="queue_selection_remove">Rimuovi</string>
     <string name="queue_add_all_to_playlist">Aggiungi tutto alla playlist</string>
     <string name="mixes_yours">I tuoi mix</string>
-    <string name="mixes_none">Ancora nessun mix. Continua ad ascoltare e daze ne creerà alcuni per te.</string>
+    <string name="mixes_none">Ancora nessun mix. Continua ad ascoltare e Coax ne creerà alcuni per te.</string>
     <string name="moods_and_genres">Moods &amp; Genres</string>
     <string name="radio_your_stations">Your stations</string>
 </resources>

@@ -107,6 +107,7 @@ import app.daze.night.data.model.TopPickMood
 import app.daze.night.data.model.artworkAt
 import app.daze.night.sharedui.resources.*
 import app.daze.night.ui.components.PAGE_GUTTER
+import app.daze.night.ui.components.CoaxBrandMark
 import app.daze.night.ui.components.rememberBlurredBackdrop
 import app.daze.night.ui.components.ShelfRow
 import app.daze.night.ui.components.SectionHeaderSkeleton
@@ -123,6 +124,7 @@ import kotlin.math.sin
 
 private const val TOP_PICK_RATIO = 0.75f
 
+private const val TOP_PICK_RECENTER_MARGIN = 256
 private const val TOP_PICK_FRACTION = 0.60f
 
 private val TOP_PICK_MAX_WIDTH = 280.dp
@@ -140,8 +142,22 @@ internal fun TopPicksShelf(
 ) {
     val endless = picks.size >= 4
     val rowState = rememberLazyListState(
-        initialFirstVisibleItemIndex = if (endless) (Int.MAX_VALUE / 2).let { it - it % picks.size } else 0,
+        initialFirstVisibleItemIndex = 0,
     )
+    LaunchedEffect(rowState, picks.size, endless) {
+        if (endless) {
+            val center = (Int.MAX_VALUE / 2).let { it - it % picks.size }
+            snapshotFlow { rowState.firstVisibleItemIndex to rowState.isScrollInProgress }
+                .collect { (index, scrolling) ->
+                    if (!scrolling && index > Int.MAX_VALUE - TOP_PICK_RECENTER_MARGIN) {
+                        rowState.scrollToItem(
+                            index = center + index % picks.size,
+                            scrollOffset = rowState.firstVisibleItemScrollOffset,
+                        )
+                    }
+                }
+        }
+    }
     val hasClip = remember(picks) { mutableStateMapOf<Int, Boolean>() }
     var owner by remember(picks) { mutableIntStateOf(-1) }
     LaunchedEffect(rowState, hasClip) {
@@ -335,15 +351,12 @@ private fun TopPickCard(
             }
         }
         if (branded) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                tint = Color.White,
+            CoaxBrandMark(
+                onDarkSurface = true,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 12.dp, end = 12.dp)
-                    .height(15.dp)
-                    .aspectRatio(730f / 484f),
+                    .size(15.dp),
             )
         }
         CardCaption(text, eyebrowColor, Modifier.align(Alignment.BottomStart))
@@ -1374,15 +1387,12 @@ private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, 
                 .thumbnailBorder(RoundedCornerShape(12.dp)),
         ) {
             MoodArt(mood, mood.style(), Modifier.fillMaxSize(), square = true)
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                tint = Color.White,
+            CoaxBrandMark(
+                onDarkSurface = true,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 8.dp, end = 8.dp)
-                    .height(11.dp)
-                    .aspectRatio(730f / 484f),
+                    .size(11.dp),
             )
         }
         Spacer(Modifier.height(10.dp))

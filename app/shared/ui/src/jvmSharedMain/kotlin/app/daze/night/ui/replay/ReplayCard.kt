@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import app.daze.night.sharedui.resources.*
-import org.jetbrains.compose.resources.painterResource
+import app.daze.night.ui.components.CoaxBrandMark
 import org.jetbrains.compose.resources.stringResource
 import app.daze.night.ui.player.MeshGradientBackground
 import app.daze.night.ui.player.rememberArtworkColors
@@ -91,11 +91,9 @@ fun ReplayCreditCard(
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(10.dp))
-                Icon(
-                    painter = painterResource(Res.drawable.ic_logo),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(width = 34.dp, height = 22.dp),
+                CoaxBrandMark(
+                    onDarkSurface = true,
+                    modifier = Modifier.size(22.dp),
                 )
             }
 

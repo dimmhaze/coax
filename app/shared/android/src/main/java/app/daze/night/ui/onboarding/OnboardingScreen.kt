@@ -220,7 +220,7 @@ private fun ColumnScope.NamePage(
                 painter = painterResource(Res.drawable.ic_logo),
                 contentDescription = null,
                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(androidx.compose.material3.MaterialTheme.colorScheme.onBackground),
-                modifier = Modifier.size(width = 24.dp, height = 32.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
     }

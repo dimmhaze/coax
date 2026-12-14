@@ -148,7 +148,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="daze.icu"
+                    android:host="coax.site"
                     android:pathPattern="/invite/......" />
             </intent-filter>
 

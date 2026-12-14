@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit
 
 private const val LYRICS_TIMEOUT_SECONDS = 6L
 
-internal const val LYRICS_AGENT = "daze (https://daze.icu)"
+internal const val LYRICS_AGENT = "daze (https://coax.site)"
 
 val lyricsJson = Json { ignoreUnknownKeys = true; isLenient = true }
 

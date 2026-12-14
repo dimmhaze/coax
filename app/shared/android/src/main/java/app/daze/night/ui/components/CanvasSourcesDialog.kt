@@ -149,7 +149,7 @@ private fun CanvasSourceRows(
                     CanvasProviderPolicy.SPOTIFY -> if (spotifyConnected) "Spotify session connected" else "Connect Spotify to use its Canvas"
                     CanvasProviderPolicy.APPLE -> "Apple Music motion artwork · no sign-in required"
                     CanvasProviderPolicy.TIDAL -> "Tidal motion artwork · no sign-in required"
-                    else -> "Daze playback index · $communityStatus"
+                    else -> "Coax playback index · $communityStatus"
                 }
                 Column(
                     Modifier.fillMaxWidth()

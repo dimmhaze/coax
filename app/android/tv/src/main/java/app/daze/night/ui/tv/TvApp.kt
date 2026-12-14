@@ -529,12 +529,11 @@ private fun TvTopBar(
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_logo),
-            contentDescription = "Daze",
+            contentDescription = "Coax",
             tint = TvGlass.TextPrimary,
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .height(21.dp)
-                .aspectRatio(730f / 484f),
+                .size(21.dp),
         )
         TvAvatarButton(
             imageUrl = if (signedIn) avatarUrl else null,
@@ -637,7 +636,7 @@ fun TvAppMark(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp =
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_logo),
-            contentDescription = "Daze",
+            contentDescription = "Coax",
             tint = Color.White,
             modifier = Modifier.size(size * 0.26f).graphicsLayer { scaleX = pop; scaleY = pop },
         )

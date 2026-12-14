@@ -107,7 +107,7 @@ fun ConnectedDevicesDialog(hazeState: HazeState, onDismiss: () -> Unit) {
                 }
                 var relay by remember { mutableStateOf(app.daze.night.data.link.LinkRelay.enabled) }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Reach this device from anywhere (through daze.icu)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text("Reach this device from anywhere (through coax.site)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Switch(checked = relay, onCheckedChange = { relay = it; app.daze.night.data.link.LinkRelay.enabled = it })
                 }
                 if (devices.isNotEmpty()) Text("Paired", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))

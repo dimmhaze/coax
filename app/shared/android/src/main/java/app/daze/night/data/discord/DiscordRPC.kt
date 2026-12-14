@@ -110,7 +110,7 @@ class DiscordRPC(
         context.getString(R.string.app_name).removeSuffix(" Dev")
 
     companion object {
-        const val PROJECT_URL = "https://github.com/stillrever/daze"
+        const val PROJECT_URL = "https://github.com/dimmhaze/coax"
 
         const val DEFAULT_BUTTON_1 = "Listen on daze"
         const val DEFAULT_BUTTON_2 = "Visit daze"
@@ -118,7 +118,7 @@ class DiscordRPC(
         private const val ART_PX = 480
 
         fun watchUrl(song: Song): String =
-            "https://daze.icu/open/song/${song.videoId}"
+            "https://coax.site/open/song/${song.videoId}"
 
         fun resolveVariables(text: String, song: Song): String {
             return text

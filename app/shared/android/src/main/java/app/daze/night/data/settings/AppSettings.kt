@@ -263,7 +263,7 @@ val crossfadeSeconds = MutableStateFlow(0)
     }
 
     val signatureApiEnabled = MutableStateFlow(true)
-    val signatureApiUrl = MutableStateFlow("https://signature.daze.icu")
+    val signatureApiUrl = MutableStateFlow("https://signature.coax.site")
 
     val fullBleedArtwork = MutableStateFlow(true)
 
@@ -577,7 +577,7 @@ val smartAnalysis = MutableStateFlow(SmartAnalysis())
             .orEmpty()
         updateEffectiveSpotifyCanvasSettings()
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, true)
-        signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "https://signature.daze.icu").orEmpty())
+        signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "https://signature.coax.site").orEmpty())
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, true)
         showTotalDuration.value = prefs.getBoolean(KEY_SHOW_TOTAL_DURATION, false)

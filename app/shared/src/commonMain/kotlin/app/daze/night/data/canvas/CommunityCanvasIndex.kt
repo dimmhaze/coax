@@ -7,7 +7,7 @@ import kotlinx.serialization.json.contentOrNull
 
 /** Contract shared by the Daze Community Canvas uploader and its playback clients. */
 object CommunityCanvasIndex {
-    const val BASE_URL = "https://canvas.daze.icu"
+    const val BASE_URL = "https://canvas.coax.site"
     const val INDEX_URL = "$BASE_URL/index.json"
 
     data class Item(val title: String, val artist: String, val videoId: String)

@@ -75,8 +75,12 @@ object LocalMediaRepository {
                     MediaStore.Audio.Media.DATE_ADDED,
                     MediaStore.Audio.Media.DATE_MODIFIED,
                 )
-                val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
-                val selectionArgs = arrayOf("%${DownloadStore.FOLDER}%")
+                val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ? OR " +
+                    "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
+                val selectionArgs = arrayOf(
+                    "%${DownloadStore.FOLDER}%",
+                    "%${DownloadStore.LEGACY_FOLDER}%",
+                )
 
                 context.contentResolver.query(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -108,32 +112,32 @@ object LocalMediaRepository {
                     }
                 }
             } else {
-                val folder = File(
-                    android.os.Environment.getExternalStoragePublicDirectory(
-                        android.os.Environment.DIRECTORY_MUSIC,
-                    ),
-                    DownloadStore.FOLDER,
+                val musicDirectory = android.os.Environment.getExternalStoragePublicDirectory(
+                    android.os.Environment.DIRECTORY_MUSIC,
                 )
-                if (folder.exists() && folder.isDirectory) {
-                    folder.listFiles()?.forEach { file ->
-                        if (file.isFile && isAudioFileName(file.name)) {
-                            val uriStr = Uri.fromFile(file).toString()
-                            if (uriStr !in knownUris) {
-                                val modified = file.lastModified().takeIf { it > 0 }?.div(1_000)
-                                extraSongs.add(
-                                    buildSongFromUri(
-                                        context,
-                                        uriStr,
-                                        file.name,
-                                        ScannedTags(null, null, modified, modified),
-                                    ),
-                                )
+                listOf(DownloadStore.FOLDER, DownloadStore.LEGACY_FOLDER).distinct().forEach { folderName ->
+                    val folder = File(musicDirectory, folderName)
+                    if (folder.exists() && folder.isDirectory) {
+                        folder.listFiles()?.forEach { file ->
+                            if (file.isFile && isAudioFileName(file.name)) {
+                                val uriStr = Uri.fromFile(file).toString()
+                                if (uriStr !in knownUris) {
+                                    val modified = file.lastModified().takeIf { it > 0 }?.div(1_000)
+                                    extraSongs.add(
+                                        buildSongFromUri(
+                                            context,
+                                            uriStr,
+                                            file.name,
+                                            ScannedTags(null, null, modified, modified),
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }.onFailure { Log.w(TAG, "Failed scanning Music/Daze directory: ${it.message}") }
+        }.onFailure { Log.w(TAG, "Failed scanning Music/Coax and legacy Music/Daze directories: ${it.message}") }
 
         val filled = appDownloads.map { song ->
             val uri = song.localUri ?: return@map song

@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Daze"
+rootProject.name = "Coax"
 
 include(":shared")
 project(":shared").projectDir = file("app/shared")

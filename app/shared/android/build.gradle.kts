@@ -37,7 +37,7 @@ android {
         buildConfigField("String", "VERSION_NAME", quoted(versionName))
         buildConfigField("String", "LASTFM_API_KEY", quoted(setting("LASTFM_API_KEY")))
         buildConfigField("String", "LASTFM_SECRET", quoted(setting("LASTFM_SECRET")))
-        buildConfigField("String", "LISTEN_TOGETHER_SERVER", quoted(setting("LISTEN_TOGETHER_SERVER", "https://listen.daze.icu").trimEnd('/')))
+        buildConfigField("String", "LISTEN_TOGETHER_SERVER", quoted(setting("LISTEN_TOGETHER_SERVER", "https://listen.coax.site").trimEnd('/')))
         buildConfigField("String", "ADDON_AUTH_URL", quoted(addonAuthServer))
     }
 

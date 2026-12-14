@@ -49,7 +49,7 @@ internal object DesktopAppearanceSettings {
         app.daze.night.data.canvas.ArtistSignatureRepository.clear()
     }
 
-    const val DEFAULT_SIGNATURE_URL = "https://signature.daze.icu"
+    const val DEFAULT_SIGNATURE_URL = "https://signature.coax.site"
     private val _hideHomeMoods = flag("hide_home_moods", false)
 
     val hideTopPicks: StateFlow<Boolean> = _hideTopPicks

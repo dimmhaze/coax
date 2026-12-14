@@ -55,7 +55,7 @@ import app.daze.night.ui.tv.theme.TvType
 
 private enum class SettingsSheet { Devices, Theme, RefreshRate, Equalizer, Scrobbling, LyricsSources, CanvasSources, ArtistArtworkSources, Update, About }
 
-private const val DefaultBlurb = "Playback, sound and display preferences for Daze on this TV."
+private const val DefaultBlurb = "Playback, sound and display preferences for Coax on this TV."
 
 @Composable
 fun TvSettingsScreen(
@@ -136,7 +136,7 @@ fun TvSettingsScreen(
             item { TvListHeader("Account") }
             item {
                 TvListRow(
-                    title = "Daze",
+                    title = "Coax",
                     value = if (signedIn) account?.name ?: "Signed In" else "Sign In",
                     onFocused = { blurb = "Your library, playlists and recommendations come from this account." },
                     onClick = onOpenAccount,
@@ -324,7 +324,7 @@ fun TvSettingsScreen(
                 TvListRow(
                     title = "Appearance",
                     value = AppThemeOption.fromId(themeId).title,
-                    onFocused = { blurb = "The background behind Daze's pages." },
+                    onFocused = { blurb = "The background behind Coax's pages." },
                     onClick = { sheet = SettingsSheet.Theme },
                 )
             }
@@ -398,7 +398,7 @@ fun TvSettingsScreen(
                     TvListRow(
                         title = "Software Update",
                         value = "${update?.version.orEmpty()} Available",
-                        onFocused = { blurb = "Download and install the new version of Daze for TV." },
+                        onFocused = { blurb = "Download and install the new version of Coax for TV." },
                         onClick = { sheet = SettingsSheet.Update },
                     )
                 }

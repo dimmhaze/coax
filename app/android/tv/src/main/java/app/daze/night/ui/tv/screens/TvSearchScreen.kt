@@ -272,7 +272,7 @@ private fun LazyListScope.idleContent(
     if (history.isEmpty() && moods.isEmpty()) {
         item(key = "idleEmpty") {
             TvEmptyState(
-                title = "Search Daze",
+                title = "Search Coax",
                 message = "Find songs, albums, artists and playlists.",
                 modifier = Modifier.height(240.dp),
             )

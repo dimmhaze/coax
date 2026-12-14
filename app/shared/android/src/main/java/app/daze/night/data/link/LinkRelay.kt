@@ -14,7 +14,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 object LinkRelay {
-    private const val BASE = "https://link.daze.icu"
+    private const val BASE = "https://link.coax.site"
     private val client = OkHttpClient.Builder().pingInterval(25, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).build()
     private var socket: WebSocket? = null
     @Volatile private var wanted = false

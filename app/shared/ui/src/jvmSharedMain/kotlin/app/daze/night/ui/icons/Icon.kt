@@ -75,9 +75,6 @@ private fun symbolOf(vector: ImageVector): SfSymbol? =
 /** Only the page that owns these icons can suppress their bounce. */
 val LocalIconBounceLocked = compositionLocalOf { false }
 
-/** A page can ask its visible icons to bounce together after a shared motion event. */
-val LocalIconBounceTrigger = compositionLocalOf { 0 }
-
 @Composable
 fun Icon(
     imageVector: ImageVector,
@@ -94,8 +91,7 @@ fun Icon(
     var taps by remember { mutableIntStateOf(0) }
     var first by remember { mutableStateOf(true) }
     val bounceOnAppear = LocalIconBounceOnAppear.current
-    val bounceTrigger = LocalIconBounceTrigger.current
-    LaunchedEffect(symbol.name, bounceTrigger) {
+    LaunchedEffect(symbol.name) {
         if (first) {
             first = false
             if (bounceOnAppear && !still) taps++

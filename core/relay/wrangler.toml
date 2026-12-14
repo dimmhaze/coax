@@ -2,7 +2,7 @@ name = "daze-link"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
 routes = [
-  { pattern = "link.daze.icu", custom_domain = true },
+  { pattern = "link.coax.site", custom_domain = true },
 ]
 
 [[durable_objects.bindings]]

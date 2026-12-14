@@ -488,7 +488,7 @@ private const val CARD_MARGIN = 72f
 private const val CARD_CONTENT_W = CARD_W - CARD_MARGIN * 2
 
 private const val LOGO_GAP = 20f
-private const val BRAND = "Daze"
+private const val BRAND = "Coax"
 
 private const val HEADER_BASELINE = 132f
 private const val HEADER_BOTTOM = 170f

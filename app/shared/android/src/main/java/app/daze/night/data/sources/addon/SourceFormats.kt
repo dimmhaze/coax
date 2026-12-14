@@ -144,7 +144,7 @@ object SourceFormats {
     private suspend fun fetch(url: String): Result<String> = runCatching {
         val request = Request.Builder().url(url)
             .header("Accept", "application/json")
-            .header("User-Agent", "Daze/v${app.daze.night.BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "Coax/v${app.daze.night.BuildConfig.VERSION_NAME}")
             .build()
         Http.transportClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {

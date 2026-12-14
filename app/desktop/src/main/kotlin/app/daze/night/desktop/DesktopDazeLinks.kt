@@ -3,12 +3,12 @@ package app.daze.night.desktop
 import java.net.URI
 
 /**
- * Links to music in daze, the phone's and the site's: `https://daze.icu/open/<kind>/<id>` opens the
+ * Links to music in daze, the phone's and the site's: `https://coax.site/open/<kind>/<id>` opens the
  * app when it is installed and offers the installer when not, and `daze://open/<kind>/<id>` is what
  * that page hands to the app. Nothing here points at YouTube Music.
  */
 internal object DesktopDazeLinks {
-    const val ORIGIN = "https://daze.icu"
+    const val ORIGIN = "https://coax.site"
     const val SCHEME = "daze"
 
     enum class Kind { SONG, ALBUM, ARTIST, PLAYLIST, BROWSE }
@@ -29,7 +29,7 @@ internal object DesktopDazeLinks {
     private val APP_PATH = Regex("^/(song|album|artist|playlist|browse)/([A-Za-z0-9_-]{1,200})$")
 
     /**
-     * What a `daze://open/...` or `https://daze.icu/open/...` link points at, held to the same rules
+     * What a `daze://open/...` or `https://coax.site/open/...` link points at, held to the same rules
      * as the site's link-targets.mjs; anything else is null.
      */
     fun parse(link: String): Target? {
@@ -37,7 +37,7 @@ internal object DesktopDazeLinks {
         if (uri.userInfo != null) return null
         val match = when {
             uri.scheme == SCHEME && uri.host == "open" -> APP_PATH.matchEntire(uri.path.orEmpty())
-            uri.scheme == "https" && uri.host == "daze.icu" && uri.port == -1 -> PATH.matchEntire(uri.path.orEmpty())
+            uri.scheme == "https" && uri.host == "coax.site" && uri.port == -1 -> PATH.matchEntire(uri.path.orEmpty())
             else -> null
         } ?: return null
         val (kindName, raw) = match.destructured

@@ -2,7 +2,7 @@ package app.daze.night.data.listentogether
 
 object JamInvite {
 
-    const val ORIGIN = "https://daze.icu"
+    const val ORIGIN = "https://coax.site"
 
     const val CODE_LENGTH = 6
 

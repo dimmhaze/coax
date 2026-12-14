@@ -553,7 +553,7 @@ fun SettingsScreen(
                     title = exportDownloadsTitle,
                     checked = exportDownloads,
                     onCheckedChange = AppSettings::setExportDownloads,
-                    subtitle = "Music/Daze".takeIf { exportDownloads },
+                    subtitle = "Music/Coax".takeIf { exportDownloads },
                 )
             }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
@@ -1869,13 +1869,13 @@ if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = 
         if (section == null && searchQuery.isBlank()) {
         Text(
             text = buildAnnotatedString {
-                append("daze $version\nmaintained by ")
+                append("Coax $version\nmaintained by ")
                 val linkStyles = TextLinkStyles(style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline))
-                withLink(LinkAnnotation.Url("https://github.com/stillrever", linkStyles)) { append("rever") }
+                withLink(LinkAnnotation.Url("https://github.com/dimmhaze", linkStyles)) { append("dimmhaze") }
                 append("\n")
-                withLink(LinkAnnotation.Url("https://github.com/stillrever/daze", linkStyles)) { append("GitHub") }
+                withLink(LinkAnnotation.Url("https://github.com/dimmhaze/coax", linkStyles)) { append("GitHub") }
                 append("  ")
-                withLink(LinkAnnotation.Url("https://daze.icu/", linkStyles)) { append("Website") }
+                withLink(LinkAnnotation.Url("https://coax.site/", linkStyles)) { append("Website") }
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

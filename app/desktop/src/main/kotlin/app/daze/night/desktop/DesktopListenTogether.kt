@@ -69,7 +69,7 @@ import java.net.UnknownHostException
 import java.util.UUID
 
 internal fun defaultListenTogetherServer(configured: String?): String =
-    configured?.takeIf(String::isNotBlank) ?: "https://listen.daze.icu"
+    configured?.takeIf(String::isNotBlank) ?: "https://listen.coax.site"
 
 /**
  * Listening together: this device's half of a party, ported from Android's `ListenTogether`.

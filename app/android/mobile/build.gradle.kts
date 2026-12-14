@@ -19,7 +19,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.daze.rever"
+        applicationId = "app.coax.haze"
         minSdk = 26
         targetSdk = 36
         versionCode = rootProject.extra["dazeVersionCode"] as Int
@@ -39,8 +39,8 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "app.daze.rever.dev"
-            resValue("string", "app_name", "Daze Dev")
+            applicationId = "app.coax.haze.dev"
+            resValue("string", "app_name", "Coax Dev")
         }
         create("prod") {
             dimension = "env"
@@ -109,10 +109,10 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             .drop(1)
             .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[1] == "device" }?.get(0) }
         serials.forEach { serial ->
-            logger.lifecycle("verifyDevInstall: compiling app.daze.rever.dev on $serial")
+            logger.lifecycle("verifyDevInstall: compiling app.coax.haze.dev on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", "verify", "-f", "app.daze.rever.dev",
+                "-m", "verify", "-f", "app.coax.haze.dev",
             ).inheritIO().start().waitFor()
         }
     }

@@ -326,8 +326,8 @@ private fun drawHeader(
     val brand = type.heading(46f, 0xE6FFFFFF.toInt()).apply {
         textAlign = Paint.Align.RIGHT
     }
-    canvas.drawText("Daze", POSTER_W - MARGIN, 132f, brand)
-    val wordWidth = brand.measureText("Daze")
+    canvas.drawText("Coax", POSTER_W - MARGIN, 132f, brand)
+    val wordWidth = brand.measureText("Coax")
     drawLogo(canvas, context, POSTER_W - MARGIN - wordWidth - LOGO_GAP, 132f)
 
     val credit = listOfNotNull(
@@ -632,7 +632,7 @@ private const val POSTER_H = 1920
 
 private const val MARGIN = 72f
 
-private const val LOGO_W = 66f
+private const val LOGO_W = 44f
 private const val LOGO_H = 44f
 private const val LOGO_GAP = 20f
 

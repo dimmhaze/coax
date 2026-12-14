@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import app.daze.night.ui.components.ShelfRow
+import app.daze.night.ui.components.CoaxBrandMark
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -143,7 +144,7 @@ fun HomeScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = if (title != null) {
+            contentPadding = if (title != null && (showLogo || replayYear != null)) {
                 PaddingValues(
                     top = (contentPadding.calculateTopPadding() - HOME_TITLE_LIFT).coerceAtLeast(0.dp),
                     bottom = contentPadding.calculateBottomPadding(),
@@ -395,6 +396,7 @@ private fun HomeTitle(
     showLogo: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
+    if (!showLogo && replayYear == null) return
     val style = MaterialTheme.typography.displayLarge
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
     Column(modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
@@ -403,10 +405,7 @@ private fun HomeTitle(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showLogo) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_logo),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onBackground,
+                CoaxBrandMark(
                     modifier = Modifier
                         .height(logoHeight)
                         .aspectRatio(LOGO_ASPECT),
@@ -414,7 +413,7 @@ private fun HomeTitle(
             }
             if (replayYear != null) {
                 if (showLogo) Spacer(Modifier.width(14.dp))
-                ReplayYearButton(replayYear, height = logoHeight * 0.68f)
+                ReplayYearButton(replayYear, height = logoHeight * REPLAY_BUTTON_HEIGHT_RATIO)
             }
         }
     }
@@ -422,7 +421,9 @@ private fun HomeTitle(
 
 private const val LOGO_TO_FONT = 0.9f
 
-private const val LOGO_ASPECT = 730f / 484f
+private const val LOGO_ASPECT = 1f
+
+private const val REPLAY_BUTTON_HEIGHT_RATIO = 0.68f
 
 @Composable
 internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() -> Unit)? = null) {

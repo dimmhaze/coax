@@ -93,6 +93,7 @@ fun FrostedTopBar(
     pullFraction: () -> Float = { 0f },
     accessory: (@Composable () -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
+    leadingAccessory: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -152,9 +153,16 @@ fun FrostedTopBar(
                 }
             }
             val edge = if (useFloatingChrome) BAR_GUTTER else 4.dp
-            if (onBack == null && leading != null) {
-                Box(Modifier.align(Alignment.CenterStart).padding(start = edge)) {
-                    if (useFloatingChrome) ArtworkPageActions(hazeState = backButtonHazeState, content = leading) else leading()
+            if (onBack == null && (leading != null || leadingAccessory != null)) {
+                Row(
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = edge),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    leading?.let { content ->
+                        if (useFloatingChrome) ArtworkPageActions(hazeState = backButtonHazeState, content = content) else content()
+                    }
+                    if (leading != null && leadingAccessory != null) Spacer(Modifier.width(ACTION_GAP))
+                    leadingAccessory?.invoke()
                 }
             }
             Row(

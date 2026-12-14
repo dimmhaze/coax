@@ -146,7 +146,7 @@
     <string name="downloaded">Downloaded</string>
     <string name="explore">Explore</string>
     <string name="library">Library</string>
-    <string name="library_sign_in_description">Sign in to your Google account to see your liked songs, playlists, and daze history.</string>
+    <string name="library_sign_in_description">Sign in to your Google account to see your liked songs, playlists, and Coax history.</string>
     <string name="new_playlist">New playlist</string>
     <string name="on_device">On Device</string>
     <string name="personalized_recommendations">Get personalized recommendations for you</string>
@@ -160,9 +160,9 @@
     <string name="recent_searches">Recent searches</string>
     <string name="replay_subtitle">Your top songs, artists, albums and genres</string>
     <string name="retry">Retry</string>
-    <string name="saved_to_youtube_music">Saved to daze</string>
+    <string name="saved_to_youtube_music">Saved to Coax</string>
     <string name="search">Search</string>
-    <string name="search_empty">Search millions of songs on daze.</string>
+    <string name="search_empty">Search millions of songs on Coax.</string>
     <string name="search_hint">Artists, Songs, Lyrics and More</string>
     <string name="search_library_empty">Search the songs in your Local Music folder.</string>
     <string name="search_library_hint">Songs, Artists and Albums</string>
@@ -199,11 +199,11 @@
     <string name="shelf_youtube_charts">Charts</string>
     <string name="show_all">Show all</string>
     <string name="sign_in">Sign in</string>
-    <string name="sign_in_youtube_music">Sign in to daze</string>
+    <string name="sign_in_youtube_music">Sign in to Coax</string>
     <string name="subscriptions">Subscriptions</string>
     <string name="your_replay">Your Replay</string>
     <string name="your_listening_experience">Your listening experience</string>
-    <string name="default_replay_holder">daze listener</string>
+    <string name="default_replay_holder">Coax listener</string>
     <string name="member_since">Member since</string>
     <string name="import_spotify">Import Spotify</string>
     <string name="import_spotify_subtitle">From a playlist link</string>
@@ -212,7 +212,7 @@
     <string name="top_pick_made_for_you">Made for You</string>
     <string name="mixes_yours">Your Mixes</string>
     <string name="radio_your_stations">Your stations</string>
-    <string name="mixes_none">No mixes yet. Keep listening and daze will make some for you.</string>
+    <string name="mixes_none">No mixes yet. Keep listening and Coax will make some for you.</string>
     <string name="top_pick_mood_for_you">Mood for You</string>
     <string name="top_pick_featuring">Featuring %1$s</string>
     <string name="top_pick_and_similar">%1$s &amp; Similar Artists</string>

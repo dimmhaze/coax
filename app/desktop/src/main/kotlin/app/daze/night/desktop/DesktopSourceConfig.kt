@@ -172,7 +172,7 @@ internal fun moveUserSource(
 
 /** The addons the phone ships enabled (SourceRegistry.DAZE_ADDONS); the Render backup stays off. */
 internal val DAZE_ADDONS = listOf(
-    DesktopSourceConfig("daze-multi-source", DesktopSourceKind.ADDON, "daze Multi Source", "https://flachires.daze.icu", enabled = true),
-    DesktopSourceConfig("daze-internet-archive", DesktopSourceKind.ADDON, "daze Internet Archive", "https://archive.daze.icu", enabled = true),
+    DesktopSourceConfig("daze-multi-source", DesktopSourceKind.ADDON, "Coax Multi Source", "https://flachires.coax.site", enabled = true),
+    DesktopSourceConfig("daze-internet-archive", DesktopSourceKind.ADDON, "Coax Internet Archive", "https://archive.coax.site", enabled = true),
     DesktopSourceConfig("daze-media-backup", DesktopSourceKind.ADDON, "daze Media (Render backup)", "https://daze-media-addons.onrender.com", enabled = false),
 )

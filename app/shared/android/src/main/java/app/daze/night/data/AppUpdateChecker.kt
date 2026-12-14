@@ -41,7 +41,7 @@ object AppUpdateChecker {
     private const val CACHE_SUBDIR = "updates"
 
     private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/stillrever/daze/releases/latest"
+        "https://api.github.com/repos/dimmhaze/coax/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -130,7 +130,7 @@ object AppUpdateChecker {
         runCatching {
             val dir = File(context.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
             dir.listFiles()?.forEach { it.delete() }
-            val target = File(dir, "daze-${info.version}.apk")
+            val target = File(dir, "coax-${info.version}.apk")
 
             val request = Request.Builder().url(url).build()
             val digest = MessageDigest.getInstance("SHA-256")

@@ -32,7 +32,7 @@ fun TvDevicesDialog(onDismiss: () -> Unit) {
         if (opened != null) LinkDiscovery.start(context, opened.port, opened.id, opened.name, LinkHub.kind)
         onDispose { LinkDiscovery.stop(); LinkHub.closePairing() }
     }
-    TvDialog(title = "Connected devices", message = "Scan this with the Daze app on your phone, or type the code there.", onDismissRequest = onDismiss) {
+    TvDialog(title = "Connected devices", message = "Scan this with the Coax app on your phone, or type the code there.", onDismissRequest = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             pairing?.let {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { QrCode(content = it.link, size = 140.dp) }

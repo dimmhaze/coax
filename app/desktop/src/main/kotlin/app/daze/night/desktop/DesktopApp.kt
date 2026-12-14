@@ -1334,13 +1334,13 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
 
     fun openAlbum(browseId: String) = openCollection(browseId)
 
-    /** Copies the track's daze.icu link: it opens daze, or offers to install it. */
+    /** Copies the track's coax.site link: it opens daze, or offers to install it. */
     fun shareSong(song: Song) {
         DesktopExternalLinks.copy(DesktopDazeLinks.song(song.videoId))
         DesktopTrackLog.log("copied a link to '${song.title}'")
     }
 
-    /** A release's daze.icu link, built from the browse id as the phone's share does. */
+    /** A release's coax.site link, built from the browse id as the phone's share does. */
     fun shareCollection(collection: DesktopCollection) {
         val id = collection.browseId
         val url = when (collection.type) {
@@ -2364,7 +2364,7 @@ fun DazeDesktopApp(onUpdateExit: () -> Unit) {
     )
 
     /** Replay counts artists by name, so the page has to be found from the name alone. */
-    // A daze.icu / daze:// link, as the phone's MusicLink: a song starts its radio, anything else
+    // A coax.site / daze:// link, as the phone's MusicLink: a song starts its radio, anything else
     // opens its page.
     val openLink by DesktopOpenLinks.pending.collectAsState()
     LaunchedEffect(openLink) {

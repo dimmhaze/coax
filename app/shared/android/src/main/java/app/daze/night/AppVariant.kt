@@ -14,6 +14,6 @@ object AppVariant {
         versionCode = PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
     }
 
-    val updateApkPrefix get() = if (isTv) "DazeTV-" else "Daze-"
+    val updateApkPrefix get() = if (isTv) "CoaxTV-" else "Coax-"
     val addonAuthUrl get() = if (isTv) "" else BuildConfig.ADDON_AUTH_URL
 }

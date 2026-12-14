@@ -12,7 +12,7 @@ import java.nio.file.Path
 import kotlin.concurrent.thread
 
 /**
- * `daze://` links — what a daze.icu page hands to the app — and the one running copy that opens them.
+ * `daze://` links — what a coax.site page hands to the app — and the one running copy that opens them.
  *
  * The first copy listens on a loopback port and writes it down; a later launch (the browser starting
  * daze for a link) finds that port, passes its link on, and quits, so the link opens in the window

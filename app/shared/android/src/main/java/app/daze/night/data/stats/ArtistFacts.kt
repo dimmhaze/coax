@@ -207,7 +207,7 @@ private fun load() {
 
     private const val TAG = "DazeArtists"
     private const val FILE_NAME = "artist_facts.json"
-    private const val USER_AGENT = "Daze/${BuildConfig.VERSION_NAME}"
+    private const val USER_AGENT = "Coax/${BuildConfig.VERSION_NAME}"
     private const val MAX_NAME_LENGTH = 120
     private const val MAX_GENRES_PER_ARTIST = 2
     private const val MAX_ARTISTS = 4_000

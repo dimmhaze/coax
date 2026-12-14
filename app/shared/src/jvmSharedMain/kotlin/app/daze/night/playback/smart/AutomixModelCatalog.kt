@@ -9,7 +9,7 @@ data class AutomixModelSpec(
 
 object AutomixModelCatalog {
     const val RELEASE_TAG = "AIModels"
-    const val RELEASE_BASE_URL = "https://github.com/stillrever/daze/releases/download/$RELEASE_TAG/model_"
+    const val RELEASE_BASE_URL = "https://github.com/dimmhaze/coax/releases/download/$RELEASE_TAG/model_"
 
     val BEAT = AutomixModelSpec(
         fileName = BeatTracker.MODEL_ASSET,

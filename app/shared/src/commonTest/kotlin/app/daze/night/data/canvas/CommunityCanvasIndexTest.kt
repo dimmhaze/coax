@@ -17,7 +17,7 @@ class CommunityCanvasIndexTest {
             parsed,
         )
         assertEquals(
-            "https://canvas.daze.icu/4aW8mK6wE0Y.mp4",
+            "https://canvas.coax.site/4aW8mK6wE0Y.mp4",
             CommunityCanvasIndex.mediaUrl("4aW8mK6wE0Y"),
         )
     }

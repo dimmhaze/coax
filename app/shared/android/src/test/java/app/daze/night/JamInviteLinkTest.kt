@@ -23,7 +23,7 @@ class JamInviteLinkTest {
     fun `parses and normalizes a public invite`() {
         assertEquals(
             "A1B2C3",
-            JamInviteLink.parse("https://daze.icu/invite/a1b2c3"),
+            JamInviteLink.parse("https://coax.site/invite/a1b2c3"),
         )
     }
 
@@ -31,25 +31,25 @@ class JamInviteLinkTest {
     fun `accepts query parameters without making them part of the code`() {
         assertEquals(
             "ABC123",
-            JamInviteLink.parse("https://daze.icu/invite/ABC123?from=share"),
+            JamInviteLink.parse("https://coax.site/invite/ABC123?from=share"),
         )
     }
 
     @Test
     fun `rejects other hosts schemes paths and malformed codes`() {
-        assertNull(JamInviteLink.parse("http://daze.icu/invite/ABC123"))
+        assertNull(JamInviteLink.parse("http://coax.site/invite/ABC123"))
         assertNull(JamInviteLink.parse("https://example.com/invite/ABC123"))
-        assertNull(JamInviteLink.parse("https://daze.icu/"))
-        assertNull(JamInviteLink.parse("https://daze.icu/download"))
-        assertNull(JamInviteLink.parse("https://daze.icu/invite/ABC123/"))
-        assertNull(JamInviteLink.parse("https://daze.icu/invite/ABC123/extra"))
-        assertNull(JamInviteLink.parse("https://daze.icu/invite/TOO-LONG"))
+        assertNull(JamInviteLink.parse("https://coax.site/"))
+        assertNull(JamInviteLink.parse("https://coax.site/download"))
+        assertNull(JamInviteLink.parse("https://coax.site/invite/ABC123/"))
+        assertNull(JamInviteLink.parse("https://coax.site/invite/ABC123/extra"))
+        assertNull(JamInviteLink.parse("https://coax.site/invite/TOO-LONG"))
     }
 
     @Test
     fun `builds the canonical share URL`() {
         assertEquals(
-            "https://daze.icu/invite/ABC123",
+            "https://coax.site/invite/ABC123",
             JamInviteLink.url("abc123"),
         )
     }
@@ -65,11 +65,11 @@ class JamInviteLinkTest {
             JamInviteLink.url("abc123", "https://my-party.onrender.com/"),
         )
         assertEquals(
-            "https://daze.icu/invite/ABC123",
+            "https://coax.site/invite/ABC123",
             JamInviteLink.url("abc123", ""),
         )
         assertEquals(
-            "https://daze.icu/invite/ABC123",
+            "https://coax.site/invite/ABC123",
             JamInviteLink.url("abc123", null),
         )
     }
@@ -102,7 +102,7 @@ class JamInviteLinkTest {
 
     @Test
     fun `parses web invite with server parameter`() {
-        val invite = JamInviteLink.parseInvite("https://daze.icu/invite/ABC123?server=https%3A%2F%2Fcustom.example.com")
+        val invite = JamInviteLink.parseInvite("https://coax.site/invite/ABC123?server=https%3A%2F%2Fcustom.example.com")
         assertEquals("ABC123", invite?.code)
         assertEquals("https://custom.example.com", invite?.serverUrl)
     }
@@ -131,7 +131,7 @@ class JamInviteLinkTest {
         } else {
             JamInviteLink.url(code, activePartyHost)
         }
-        assertEquals("https://daze.icu/invite/JAM001", link)
+        assertEquals("https://coax.site/invite/JAM001", link)
     }
 
     @Test
@@ -144,7 +144,7 @@ class JamInviteLinkTest {
             JamInviteLink.url(code, customHost)
         }
         assertEquals("https://custom.jam.example.com/invite/JAM002", link)
-        assertNotEquals("https://daze.icu/invite/JAM002", link)
+        assertNotEquals("https://coax.site/invite/JAM002", link)
     }
 
     @Test
@@ -159,7 +159,7 @@ class JamInviteLinkTest {
 
     @Test
     fun `invariant 4 explicit invite target ignores idle fallback`() {
-        val explicitInvite = "https://daze.icu/invite/JAM004?server=https%3A%2F%2Ftarget.party.com"
+        val explicitInvite = "https://coax.site/invite/JAM004?server=https%3A%2F%2Ftarget.party.com"
         val parsed = JamInviteLink.parseInvite(explicitInvite)
         assertEquals("JAM004", parsed?.code)
         assertEquals("https://target.party.com", parsed?.serverUrl)

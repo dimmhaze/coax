@@ -355,9 +355,9 @@ fun trackKey(configId: String, trackId: String) = "$PREFIX$configId$SEPARATOR$tr
      * AddonClient to try a second base on failure.
      */
     private val DAZE_ADDONS = listOf(
-        SourceConfig(id = "daze-multi-source", kind = SourceKind.ADDON, label = "daze Multi Source", baseUrl = "https://flachires.daze.icu", enabled = true),
-        SourceConfig(id = "daze-internet-archive", kind = SourceKind.ADDON, label = "daze Internet Archive", baseUrl = "https://archive.daze.icu", enabled = true),
-        SourceConfig(id = "daze-media-backup", kind = SourceKind.ADDON, label = "daze Media (Render backup)", baseUrl = "https://daze-media-addons.onrender.com", enabled = false),
+        SourceConfig(id = "daze-multi-source", kind = SourceKind.ADDON, label = "Coax Multi Source", baseUrl = "https://flachires.coax.site", enabled = true),
+        SourceConfig(id = "daze-internet-archive", kind = SourceKind.ADDON, label = "Coax Internet Archive", baseUrl = "https://archive.coax.site", enabled = true),
+        SourceConfig(id = "daze-media-backup", kind = SourceKind.ADDON, label = "Coax Media (Render backup)", baseUrl = "https://daze-media-addons.onrender.com", enabled = false),
     )
 
     private const val KEY_SOURCES = "sources"

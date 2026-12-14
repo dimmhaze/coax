@@ -18,8 +18,8 @@ class JamInviteTest {
 
     @Test
     fun `the scheme and host may be in any case`() {
-        assertEquals("ABC123", JamInvite.parse("HTTPS://DAZE.ICU/INVITE/ABC123"))
-        assertEquals("ABC123", JamInvite.parse("Https://Daze.icu/invite/abc123"))
+        assertEquals("ABC123", JamInvite.parse("HTTPS://coax.site/INVITE/ABC123"))
+        assertEquals("ABC123", JamInvite.parse("Https://coax.site/invite/abc123"))
     }
 
     @Test
@@ -35,7 +35,7 @@ class JamInviteTest {
 
     @Test
     fun `plain http is refused`() {
-        assertNull(JamInvite.parse("http://daze.icu/invite/ABC123"))
+        assertNull(JamInvite.parse("http://coax.site/invite/ABC123"))
     }
 
     @Test

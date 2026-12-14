@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.daze.rever.tv"
+        applicationId = "app.coax.haze.tv"
         minSdk = 26
         targetSdk = 36
         versionCode = 43
@@ -40,12 +40,12 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "app.daze.rever.dev.tv"
-            resValue("string", "app_name", "Daze TV")
+            applicationId = "app.coax.haze.dev.tv"
+            resValue("string", "app_name", "Coax TV")
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "Daze TV")
+            resValue("string", "app_name", "Coax TV")
         }
     }
 
