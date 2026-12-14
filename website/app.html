@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f4ff"><meta name="description" content="Explore the Coax player interface preview."><title>Player preview — Coax</title><link rel="icon" href="assets/brand.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"></head>
+<body class="app-page">
+  <a class="skip-link" href="#app-main">Skip to content</a>
+  <div class="app-shell">
+    <aside class="app-sidebar" aria-label="Player preview navigation">
+      <a class="app-brand" href="index.html"><img src="assets/brand.svg" alt="" width="30" height="30"><span>Coax</span></a>
+      <span class="app-label">Your space</span>
+      <nav class="app-nav">
+        <button type="button" class="active" data-view-link="home"><span class="nav-glyph">⌂</span>Listen</button>
+        <button type="button" data-view-link="search"><span class="nav-glyph">⌕</span>Find music</button>
+        <button type="button" data-view-link="new"><span class="nav-glyph">✦</span>Discover</button>
+        <button type="button" data-view-link="library"><span class="nav-glyph">▤</span>Saved music</button>
+      </nav>
+      <span class="app-label" style="margin-top:22px">More from Coax</span>
+      <nav class="app-nav">
+        <button type="button" data-view-link="together"><span class="nav-glyph">◎</span>Listen Together</button>
+        <button type="button" data-view-link="settings"><span class="nav-glyph">⚙</span>Preferences</button>
+      </nav>
+      <div class="app-sidebar-spacer"></div>
+      <div class="source-status"><strong>Interface preview</strong><p>This static preview does not connect to YouTube Music or stream audio.</p><span class="status-pill">Preview only</span></div>
+    </aside>
+    <header class="app-topbar">
+      <div class="app-topbar-title" data-view-title>Listen</div>
+      <label class="app-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Find a track, artist or album" aria-label="Search music" data-search-input></label>
+      <div class="app-avatar" aria-label="Coax preview">C</div>
+    </header>
+    <main class="app-main" id="app-main">
+      <section class="app-view" data-app-view="home">
+        <div class="app-greeting"><div><h1>Your music, at a glance.</h1><p>A familiar song can make today feel a little different.</p></div><span class="app-chip">Coax interface preview</span></div>
+        <div class="app-featured" id="tv-preview">
+          <div class="featured-copy"><span class="eyebrow">A moment to come back to</span><h2>Stay with<br>“Yellow.”</h2><p>This sample screen shows how artwork and playback controls can sit together.</p><button class="button button-primary" type="button" data-play-track="Yellow">Show preview controls <span aria-hidden="true">▶</span></button></div>
+          <div class="featured-art"><img src="assets/album-parachutes.png" alt="Sample Coldplay album artwork"></div>
+        </div>
+        <div class="app-section-head"><h2>Somewhere to start</h2><button type="button" data-view-link="new">Browse all</button></div>
+        <div class="app-shelves" data-app-shelves></div>
+        <div class="app-section-head"><h2>Sample tracks</h2><button type="button" data-view-link="search">Find music</button></div>
+        <div class="app-track-list" data-app-track-list></div>
+      </section>
+      <section class="app-view" data-app-view="search" hidden>
+        <div class="app-greeting"><div><h1>Find a track</h1><p>Search the sample catalogue shown in this interface preview.</p></div></div>
+        <div class="app-track-list" data-search-results></div>
+      </section>
+      <section class="app-view" data-app-view="new" hidden>
+        <div class="app-greeting"><div><h1>Discover</h1><p>Sample albums and artwork from the static preview.</p></div><span class="app-chip">Preview content</span></div>
+        <div class="app-shelves" data-new-shelves></div>
+      </section>
+      <section class="app-view" data-app-view="library" hidden>
+        <div class="app-greeting"><div><h1>Saved music</h1><p>Your library will appear in the Coax app after you connect your account.</p></div></div>
+        <div class="app-empty">This website preview does not connect to an account or load a personal library.</div>
+      </section>
+      <section class="app-view" data-app-view="together" hidden>
+        <div class="app-greeting"><div><h1>Listen Together.</h1><p>Coax can start listening parties and let you control paired devices remotely.</p></div><span class="app-chip">Coax feature</span></div>
+        <div class="app-featured together-card"><div class="featured-copy"><span class="eyebrow">Keep every device in the moment</span><h2>Share the session,<br>wherever you are.</h2><p>Pair devices on your local network or connect across networks through the relay.</p><a class="button button-primary" href="docs.html#features">Explore Coax features <span aria-hidden="true">↗</span></a></div><div class="featured-art"><img src="assets/coax-purple-banner.png" alt="Coax purple mark on a flowing purple and black banner"></div></div>
+      </section>
+      <section class="app-view" data-app-view="settings" hidden>
+        <div class="app-greeting"><div><h1>Preferences</h1><p>Adjust the way you listen in the Coax app.</p></div></div>
+        <div class="app-empty">Settings controls are not active in this static interface preview.</div>
+      </section>
+    </main>
+    <footer class="app-playerbar" aria-label="Preview player controls">
+      <div class="now-playing"><img src="assets/album-parachutes.png" alt=""><div><strong data-now-title>Yellow</strong><span data-now-artist>Coldplay</span></div><button type="button" aria-label="Like this sample track" data-like>♡</button></div>
+      <div class="player-controls"><div class="control-buttons"><button type="button" aria-label="Shuffle" data-toast="This is a static interface preview; audio controls are not connected.">⤨</button><button type="button" aria-label="Previous track" data-toast="This is a static interface preview; audio controls are not connected.">◀</button><button type="button" class="play-toggle" aria-label="Play" data-player-toggle>▶</button><button type="button" aria-label="Next track" data-toast="This is a static interface preview; audio controls are not connected.">▶</button><button type="button" aria-label="Repeat" data-toast="This is a static interface preview; audio controls are not connected.">↻</button></div><div class="seekbar"><span data-seek></span></div></div>
+      <div class="player-tools"><button type="button" aria-label="Lyrics" data-toast="Synced lyrics are available in the Coax app where the source supports them.">≋</button><button type="button" aria-label="Queue" data-toast="This preview does not connect to a playback queue.">☷</button><span>♪</span></div>
+    </footer>
+  </div>
+  <div class="toast" role="status" aria-live="polite" data-toast-box></div>
+  <script src="motion.js" defer></script><script src="app.js" defer></script>
+</body></html>

@@ -10,7 +10,7 @@ Maintained by [haze](https://github.com/dimmhaze) · Repository: [dimmhaze/coax]
 [![Build](https://img.shields.io/github/actions/workflow/status/dimmhaze/coax/ci.yml?branch=main&style=for-the-badge&label=build)](https://github.com/dimmhaze/coax/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/dimmhaze/coax?style=for-the-badge&label=license)](LICENSE)
 
-[**Features**](#features) · [**Platforms**](#platforms) · [**Download**](#download) · [**Build**](#building) · [**Contributing**](#contributing) · [**License**](#license)
+[**Features**](#features) · [**Platforms**](#platforms) · [**Download**](#download) · [**Build**](#building) · [**Website**](#website) · [**Contributing**](#contributing) · [**License**](#license)
 
 ---
 
@@ -45,6 +45,10 @@ Get Coax from the **[latest release](https://github.com/dimmhaze/coax/releases/l
 - **Desktop:** choose the installer or archive for Windows, macOS or Linux. Available formats vary by release.
 
 Android may ask you to allow installs from the app used to open the APK. Install only builds you trust.
+
+## Website
+
+The static Coax website and player interface preview live in [website/](website/). The repository includes a root-level [Netlify configuration](netlify.toml) that publishes this folder. To connect the repository in Netlify, leave the build command empty and use `website` as the publish directory. See [website/README.md](website/README.md) for the import steps.
 
 ## Building
 
