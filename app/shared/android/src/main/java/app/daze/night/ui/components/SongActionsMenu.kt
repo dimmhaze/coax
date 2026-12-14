@@ -182,24 +182,20 @@ fun SongActionsMenu(
             }
         }
 
-        if (canRate || onRemoveFromPlaylist != null) {
-            if (startsGroup()) IosMenuSeparator()
-            if (canRate) {
-                ActionRow(
-                    icon = SfIcons.AddToPlaylist,
-                    label = stringResource(R.string.add_to_playlist),
-                    accent = palette.accent,
-                    onClick = onAddToPlaylist,
-                )
-            }
-            onRemoveFromPlaylist?.let {
-                ActionRow(
-                    icon = SfIcons.RemoveFromPlaylist,
-                    label = stringResource(R.string.remove_from_playlist),
-                    accent = palette.accent,
-                    onClick = it,
-                )
-            }
+        if (startsGroup()) IosMenuSeparator()
+        ActionRow(
+            icon = SfIcons.AddToPlaylist,
+            label = stringResource(R.string.add_to_playlist),
+            accent = palette.accent,
+            onClick = onAddToPlaylist,
+        )
+        onRemoveFromPlaylist?.let {
+            ActionRow(
+                icon = SfIcons.RemoveFromPlaylist,
+                label = stringResource(R.string.remove_from_playlist),
+                accent = palette.accent,
+                onClick = it,
+            )
         }
 
         if (startsGroup()) IosMenuSeparator()

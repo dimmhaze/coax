@@ -782,6 +782,29 @@ private fun DazeApp(
     val offlineLiked by OfflinePlaylists.liked.collectAsStateWithLifecycle()
     val offlinePlaylists by OfflinePlaylists.playlists.collectAsStateWithLifecycle()
     val offlinePlaylistGroups = remember(offlinePlaylists) { offlinePlaylists.map { it.toGroup() } }
+    val offlinePlaylistItems = offlinePlaylists.filterNot { it.isLiked }.map { playlist ->
+        ShelfItem(
+            title = playlist.title,
+            subtitle = stringResource(R.string.local_playlist_subtitle, playlist.songs.size),
+            thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl },
+            videoId = null,
+            browseId = playlist.browseId,
+        )
+    }
+    val offlinePlaylistChoices = remember(offlinePlaylists) {
+        offlinePlaylists.filterNot { it.isLiked }.map { playlist ->
+            UserPlaylist(
+                playlistId = OfflinePlaylists.PREFIX + playlist.id,
+                title = playlist.title,
+                subtitle = context.resources.getQuantityString(
+                    R.plurals.song_count_plural,
+                    playlist.songs.size,
+                    playlist.songs.size,
+                ),
+                thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl },
+            )
+        }
+    }
     val likeStatusOf: (Song) -> LikeStatus = { song ->
         val uri = song.localUri
         when {
@@ -803,6 +826,7 @@ private fun DazeApp(
     val qualityUpgradesInFlight by NerdStats.racingLossless.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val playlistsLoading by viewModel.playlistsLoading.collectAsStateWithLifecycle()
+    val playlistChoices = if (signedIn) playlists + offlinePlaylistChoices else offlinePlaylistChoices
 
     val savedDownloads by Downloads.saved.collectAsStateWithLifecycle()
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
@@ -2322,7 +2346,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                     onItemClick = onLibraryItemClick,
                                     onItemLongPress = onBrowseLongPress,
                                     onNewPlaylist = if (shelf.title == YtMusicRepository.PLAYLISTS_SHELF) {
-                                        { creatingPlaylist = true }
+                                        { if (signedIn) creatingPlaylist = true else creatingOfflinePlaylist = true }
                                     } else {
                                         null
                                     },
@@ -3034,8 +3058,11 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 listState = libraryListState,
                                 onShelfItemClick = onLibraryItemClick,
                                 onShelfItemLongPress = onBrowseLongPress,
-                                onNewPlaylist = { creatingPlaylist = true },
+                                onNewPlaylist = {
+                                    if (signedIn) creatingPlaylist = true else creatingOfflinePlaylist = true
+                                },
                                 onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
+                                songsTitle = stringResource(R.string.songs),
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
                                 replay = {
                                     LibraryReplayEntry(
@@ -3056,7 +3083,7 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 pullState = libraryPull,
                                 contentPadding = listPadding,
                                 links = libraryLinks(),
-                                deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
+                                deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems + offlinePlaylistItems,
                             )
                         }
                     }
@@ -4144,14 +4171,27 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                 creatingPlaylist = false
             }
             PlaylistPickerSheet(
-                playlists = playlists,
-                loading = playlistsLoading,
+                playlists = playlistChoices,
+                loading = signedIn && playlistsLoading,
                 song = target,
                 startCreating = target == null,
                 onDismiss = dismiss,
                 onAdd = { picked ->
                     target?.let { song ->
-                        viewModel.addToPlaylists(picked, song) { added, alreadyThere, failed ->
+                        val localIds = picked.mapNotNull { playlist ->
+                            playlist.playlistId.takeIf { it.startsWith(OfflinePlaylists.PREFIX) }
+                                ?.removePrefix(OfflinePlaylists.PREFIX)
+                        }
+                        val online = picked.filterNot { it.playlistId.startsWith(OfflinePlaylists.PREFIX) }
+                        val localResult = if (localIds.isNotEmpty()) {
+                            OfflinePlaylists.add(localIds.toHashSet(), listOf(song))
+                        } else {
+                            null
+                        }
+                        val report: (Int, Int, Int) -> Unit = { onlineAdded, onlineAlready, onlineFailed ->
+                            val added = onlineAdded + (localResult?.added ?: 0)
+                            val alreadyThere = onlineAlready + (localResult?.alreadyThere ?: 0)
+                            val failed = onlineFailed
                             showQueueNotice(
                                 when {
                                     added > 1 -> context.resources.getQuantityString(
@@ -4163,6 +4203,11 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                     else -> context.getString(R.string.failed)
                                 },
                             )
+                        }
+                        if (online.isNotEmpty()) {
+                            viewModel.addToPlaylists(online, song, report)
+                        } else {
+                            report(0, 0, 0)
                         }
                     }
                 },

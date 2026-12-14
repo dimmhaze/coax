@@ -784,24 +784,28 @@ val likeStatuses: StateFlow<Map<String, LikeStatus>> =
     }
 
     fun createPlaylist(title: String, privacy: PlaylistPrivacy, song: Song? = null) {
-        if (!requireSignIn()) return
         val name = title.trim().ifBlank { text(R.string.new_playlist) }
         viewModelScope.launch {
-            YtMusicRepository.createPlaylist(
-                title = name,
-                privacy = privacy,
-                videoIds = listOfNotNull(song?.videoId),
-            ).fold(
-                onSuccess = { playlistId ->
-                    publishCreatedPlaylist(
-                        playlistId = playlistId,
-                        title = name,
-                        subtitle = if (song != null) "1 song" else "",
-                        thumbnailUrl = song?.thumbnailUrl,
-                    )
-                },
-                onFailure = {},
-            )
+            val playlistId = if (authStore.isSignedIn) {
+                YtMusicRepository.createPlaylist(
+                    title = name,
+                    privacy = privacy,
+                    videoIds = listOfNotNull(song?.videoId),
+                ).getOrNull()
+            } else {
+                null
+            }
+            if (playlistId != null) {
+                publishCreatedPlaylist(
+                    playlistId = playlistId,
+                    title = name,
+                    subtitle = if (song != null) "1 song" else "",
+                    thumbnailUrl = song?.thumbnailUrl,
+                )
+            } else {
+                // Keep playlist creation useful while signed out or offline; save it on-device.
+                OfflinePlaylists.create(name, listOfNotNull(song))
+            }
         }
     }
 

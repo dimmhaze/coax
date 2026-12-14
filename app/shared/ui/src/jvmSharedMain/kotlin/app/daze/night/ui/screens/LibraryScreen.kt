@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,10 +32,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import app.daze.night.ui.icons.Icon
+import app.daze.night.ui.icons.LocalIconBounceOnAppear
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -67,6 +70,7 @@ fun LibraryScreen(
     onShelfItemLongPress: (ShelfItem) -> Unit,
     onNewPlaylist: () -> Unit,
     onImportSpotifyPlaylist: (() -> Unit)? = null,
+    songsTitle: String,
     onShowAll: (HomeShelf) -> Unit,
     replay: @Composable () -> Unit,
     onSignIn: () -> Unit,
@@ -82,106 +86,159 @@ fun LibraryScreen(
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
-    PullToRefresh(
-        refreshing = refreshing,
-        onRefresh = onRefresh,
-        state = pullState,
-        modifier = modifier,
-    ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
+    val shelves = (state as? UiState.Success)?.data?.shelves.orEmpty()
+    val playlistShelf = (shelves.firstOrNull { it.title == PLAYLISTS } ?: HomeShelf(PLAYLISTS, emptyList()))
+        .let { remote ->
+            val local = deviceItems.filter { item ->
+                item.browseId?.startsWith("local:playlist:") == true ||
+                    item.browseId?.startsWith("local:offline:") == true
+            }
+            remote.copy(items = (remote.items + local).distinctBy { it.browseId ?: it.title })
+        }
+    val albumsShelf = shelves.firstOrNull { it.title.equals("Albums", ignoreCase = true) }
+        ?: HomeShelf("Albums", emptyList())
+    val artistsShelf = shelves.firstOrNull { it.title.equals("Artists", ignoreCase = true) }
+        ?: HomeShelf("Artists", emptyList())
+    val recentItems = (deviceItems.ifEmpty { albumsShelf.items }).take(6)
+    CompositionLocalProvider(LocalIconBounceOnAppear provides true) {
+        PullToRefresh(
+            refreshing = refreshing,
+            onRefresh = onRefresh,
+            state = pullState,
+            modifier = modifier,
         ) {
-            if (showTitle) {
-                item {
-                    Text(
-                        text = stringResource(Res.string.library),
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = contentPadding,
+            ) {
+                if (showTitle) {
+                    item {
+                        Text(
+                            text = stringResource(Res.string.library),
+                            style = MaterialTheme.typography.displayLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+                        )
+                    }
+                }
+
+                // Preserve Replay's existing cards above the compact Library destinations.
+                item(key = "replay") { replay() }
+
+                item(key = "category:$PLAYLISTS") {
+                    LibraryCategoryRow(
+                        title = PLAYLISTS,
+                        icon = SfIcons.PlaylistPlay,
+                        onClick = { onShowAll(playlistShelf.pinnedFirst(pinnedPlaylists)) },
+                        trailingIcon = SfIcons.Add,
+                        onTrailingClick = onNewPlaylist,
                     )
                 }
-            }
-            item(key = "replay") { replay() }
-            if (links.isNotEmpty()) {
-                item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
-            }
-            if (deviceItems.isNotEmpty()) {
-                item(key = "shelf:$onDevice") {
-                    val onDeviceShelf = HomeShelf(title = onDevice, items = deviceItems)
-                    LibraryGridShelf(
-                        shelf = onDeviceShelf,
-                        onItemClick = onShelfItemClick,
-                        onItemLongPress = onShelfItemLongPress,
-                        onShowAll = { onShowAll(onDeviceShelf) },
+                item(key = "category:artists") {
+                    LibraryCategoryRow(
+                        title = artistsShelf.title,
+                        icon = SfIcons.Artist,
+                        onClick = { onShowAll(artistsShelf) },
                     )
                 }
-            }
-            if (!signedIn) {
-                item(key = "shelf:$PLAYLISTS") {
-                    val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
-                    PlaylistShelf(
-                        shelf = emptyPlaylists,
-                        onItemClick = onShelfItemClick,
-                        onItemLongPress = onShelfItemLongPress,
-                        onNewPlaylist = onNewPlaylist,
-                        onImportSpotifyPlaylist = onImportSpotifyPlaylist,
-                        onShowAll = { onShowAll(emptyPlaylists) },
+                item(key = "category:albums") {
+                    LibraryCategoryRow(
+                        title = albumsShelf.title,
+                        icon = SfIcons.Album,
+                        onClick = { onShowAll(albumsShelf) },
                     )
                 }
-                item {
-                    MessageState(
-                        message = stringResource(Res.string.library_sign_in_description),
-                        actionLabel = stringResource(Res.string.sign_in),
-                        onAction = onSignIn,
+                item(key = "category:songs") {
+                    val songs = ShelfItem(
+                        title = songsTitle,
+                        subtitle = "",
+                        thumbnailUrl = null,
+                        videoId = null,
+                        browseId = YtMusicRepository.LIKED_MUSIC,
+                    )
+                    LibraryCategoryRow(
+                        title = songs.title,
+                        icon = SfIcons.MusicNote,
+                        onClick = { onShelfItemClick(songs) },
                     )
                 }
-                return@LazyColumn
-            }
-            when (state) {
-                is UiState.Loading -> librarySkeleton()
-                is UiState.Error -> item {
-                    MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
-                }
-                is UiState.Success -> {
-                    val shelves = state.data.shelves
-                    if (shelves.none { it.title == PLAYLISTS }) {
-                        item(key = "shelf:$PLAYLISTS") {
-                            val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
-                            PlaylistShelf(
-                                shelf = emptyPlaylists,
-                                onItemClick = onShelfItemClick,
-                                onItemLongPress = onShelfItemLongPress,
-                                onNewPlaylist = onNewPlaylist,
-                                onImportSpotifyPlaylist = onImportSpotifyPlaylist,
-                                onShowAll = { onShowAll(emptyPlaylists) },
+                shelves.filterNot { it.title == PLAYLISTS || it.title == albumsShelf.title || it.title == artistsShelf.title }
+                    .forEach { shelf ->
+                        item(key = "category:${shelf.title}") {
+                            LibraryCategoryRow(
+                                title = shelf.title,
+                                icon = libraryShelfIcon(shelf.title),
+                                onClick = { onShowAll(shelf) },
                             )
                         }
                     }
-                    shelves.forEach { shelf ->
-                        item(key = "shelf:${shelf.title}") {
-                            if (shelf.title == PLAYLISTS) {
-                                val pinnedFirst = shelf.pinnedFirst(pinnedPlaylists)
-                                PlaylistShelf(
-                                    shelf = pinnedFirst,
-                                    onItemClick = onShelfItemClick,
-                                    onItemLongPress = onShelfItemLongPress,
-                                    onNewPlaylist = onNewPlaylist,
-                                    onImportSpotifyPlaylist = onImportSpotifyPlaylist,
-                                    onShowAll = { onShowAll(pinnedFirst) },
-                                    pinnedPlaylists = pinnedPlaylists,
-                                )
-                            } else {
-                                LibraryGridShelf(
-                                    shelf = shelf,
-                                    onItemClick = onShelfItemClick,
-                                    onItemLongPress = onShelfItemLongPress,
-                                    onShowAll = { onShowAll(shelf) },
-                                )
-                            }
-                        }
+
+                if (onImportSpotifyPlaylist != null) {
+                    item(key = "import-spotify") {
+                        LibraryCategoryRow(
+                            title = stringResource(Res.string.import_spotify),
+                            icon = SfIcons.Download,
+                            logo = Res.drawable.spotify_logo,
+                            onClick = onImportSpotifyPlaylist,
+                        )
                     }
+                }
+
+                links.forEach { link ->
+                    item(key = "link:${link.item.browseId ?: link.item.title}") {
+                        LibraryCategoryRow(
+                            title = link.item.title,
+                            icon = link.icon,
+                            logo = link.logo,
+                            onClick = { onShelfItemClick(link.item) },
+                        )
+                    }
+                }
+
+                if (deviceItems.isNotEmpty()) {
+                    item(key = "category:$onDevice") {
+                        val onDeviceShelf = HomeShelf(title = onDevice, items = deviceItems)
+                        LibraryCategoryRow(
+                            title = onDevice,
+                            icon = SfIcons.Folder,
+                            onClick = { onShowAll(onDeviceShelf) },
+                        )
+                    }
+                }
+
+                if (recentItems.isNotEmpty()) {
+                    item(key = "recently-added-title") {
+                        Text(
+                            text = stringResource(Res.string.library_recently_added),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 22.dp, bottom = 10.dp),
+                        )
+                    }
+                    item(key = "recently-added-grid") {
+                        RecentLibraryGrid(
+                            items = recentItems,
+                            onItemClick = onShelfItemClick,
+                            onItemLongPress = onShelfItemLongPress,
+                        )
+                    }
+                }
+
+                if (!signedIn) {
+                    item(key = "sign-in") {
+                        MessageState(
+                            message = stringResource(Res.string.library_sign_in_description),
+                            actionLabel = stringResource(Res.string.sign_in),
+                            onAction = onSignIn,
+                        )
+                    }
+                } else when (state) {
+                    is UiState.Loading -> librarySkeleton()
+                    is UiState.Error -> item(key = "library-error") {
+                        MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
+                    }
+                    is UiState.Success -> Unit
                 }
             }
         }
@@ -191,61 +248,114 @@ fun LibraryScreen(
 data class LibraryLink(val item: ShelfItem, val icon: ImageVector, val logo: DrawableResource? = null)
 
 @Composable
-private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Unit) {
-    Column(Modifier.padding(top = 4.dp, bottom = 22.dp)) {
-        links.forEachIndexed { index, link ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+private fun LibraryCategoryRow(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    trailingIcon: ImageVector? = null,
+    onTrailingClick: (() -> Unit)? = null,
+    logo: DrawableResource? = null,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 54.dp)
+            .padding(start = PAGE_GUTTER)
+            .clickable(onClick = onClick),
+    ) {
+        if (logo != null) {
+            Icon(
+                painter = painterResource(logo),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(LIBRARY_ROW_ICON_SIZE),
+            )
+        } else {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(LIBRARY_ROW_ICON_SIZE),
+            )
+        }
+        Spacer(Modifier.width(LIBRARY_ROW_ICON_GAP))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailingIcon != null && onTrailingClick != null) {
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = stringResource(Res.string.new_playlist),
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .clickable { onClick(link.item) }
-                    .padding(horizontal = PAGE_GUTTER),
-            ) {
-                if (link.logo != null) {
-                    Icon(
-                        painter = painterResource(link.logo),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(LINK_ICON_SIZE),
-                    )
-                } else {
-                    Icon(
-                        imageVector = link.icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(LINK_ICON_SIZE),
-                    )
-                }
-                Spacer(Modifier.width(LINK_ICON_GAP))
-                Text(
-                    text = link.item.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    imageVector = SfIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            if (index < links.lastIndex) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(start = PAGE_GUTTER + LINK_ICON_SIZE + LINK_ICON_GAP),
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outline,
+                    .size(44.dp)
+                    .clickable(onClick = onTrailingClick)
+                    .padding(10.dp),
+            )
+        }
+        Icon(
+            imageVector = SfIcons.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
+            modifier = Modifier.padding(end = 16.dp).size(20.dp),
+        )
+    }
+    HorizontalDivider(
+        modifier = Modifier.padding(start = PAGE_GUTTER + LIBRARY_ROW_ICON_SIZE + LIBRARY_ROW_ICON_GAP),
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outline,
+    )
+}
+
+@Composable
+private fun RecentLibraryGrid(
+    items: List<ShelfItem>,
+    onItemClick: (ShelfItem) -> Unit,
+    onItemLongPress: (ShelfItem) -> Unit,
+) {
+    val visibleItems = items.take(6)
+    val cardKeys = remember(visibleItems) { shelfCardKeys(visibleItems) }
+    BoxWithConstraints(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 4.dp)) {
+        val columns = 2
+        val gap = LIBRARY_GRID_SPACING
+        val tileWidth = (maxWidth - gap * (columns - 1)) / columns
+        val rows = (visibleItems.size + columns - 1) / columns
+        val rowHeight = tileWidth + 64.dp
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            userScrollEnabled = false,
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+            modifier = Modifier.fillMaxWidth().height(rowHeight * rows + 18.dp * (rows - 1)),
+        ) {
+            items(visibleItems.size, key = { cardKeys[it] }) { index ->
+                val item = visibleItems[index]
+                ShelfCard(
+                    item = item,
+                    onClick = { onItemClick(item) },
+                    onLongPress = { onItemLongPress(item) },
+                    modifier = Modifier.width(tileWidth),
                 )
             }
         }
     }
 }
 
-private val LINK_ICON_SIZE = 24.dp
-private val LINK_ICON_GAP = 16.dp
+private fun libraryShelfIcon(title: String): ImageVector = when {
+    title.contains("album", ignoreCase = true) -> SfIcons.Album
+    title.contains("artist", ignoreCase = true) || title.contains("subscription", ignoreCase = true) -> SfIcons.Artist
+    title.contains("song", ignoreCase = true) || title.contains("track", ignoreCase = true) -> SfIcons.MusicNote
+    else -> SfIcons.PlaylistPlay
+}
+
+private val LIBRARY_ROW_ICON_SIZE = 24.dp
+private val LIBRARY_ROW_ICON_GAP = 16.dp
 
 @Composable
 private fun PlaylistShelf(
