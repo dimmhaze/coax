@@ -1,0 +1,8 @@
+[build]
+  publish = "website"
+
+[[redirects]]
+  from = "/download"
+  to = "https://github.com/dimmhaze/coax/releases/latest"
+  status = 302
+  force = true
