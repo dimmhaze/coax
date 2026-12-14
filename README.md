@@ -48,7 +48,34 @@ Android may ask you to allow installs from the app used to open the APK. Install
 
 ## Website
 
-The static Coax website and player interface preview live in [website/](website/). The repository includes a root-level [Netlify configuration](netlify.toml) that publishes this folder. To connect the repository in Netlify, leave the build command empty and use `website` as the publish directory. See [website/README.md](website/README.md) for the import steps.
+The static Coax website and player interface preview live in [website/](website/). It is prepared for Cloudflare Workers Static Assets with a root-level [`cloudflare.config.ts`](cloudflare.config.ts), the `cf` CLI, and a [`website/_redirects`](website/_redirects) rule for `/download`.
+
+When the site is ready to publish, connect `dimmhaze/coax` to Cloudflare Workers Builds with the repository root as the project directory, leave the build command blank, and set the deploy command to:
+
+```sh
+npm exec -- cf deploy ./website
+```
+
+If preview builds are enabled, set the preview command to `npm exec -- cf previews deploy ./website`.
+
+The Worker name is `coax-site`. Connecting Workers Builds starts repository builds and can publish the Worker, so do not connect or deploy it until the site and hostnames are ready. No custom domain is configured in this repository.
+
+### Planned domain move
+
+After each new hostname has been tested, keep its existing Worker and add a Cloudflare account-level redirect from the old hostname to the new one. The host redirects are account rules, not static-site path redirects.
+
+| Current hostname | Planned hostname | Existing Worker |
+|---|---|---|
+| `canvas.daze.icu` | `canvas.coax.site` | `daze-canvas` |
+| `listen.daze.icu` | `listen.coax.site` | `daze` |
+| `web.daze.icu` | `web.coax.site` | `daze-web` |
+| `signature.daze.icu` | `signature.coax.site` | `daze-signature` |
+| `flachires.daze.icu` | `flachires.coax.site` | `daze-flachires` |
+| `archive.daze.icu` | `archive.coax.site` | `daze-archive` |
+| `link.daze.icu` | `link.coax.site` | `daze-link` |
+| `daze.icu` | `https://coax.site/` | `daze-site`; replace with a redirect after the new hosts are verified |
+
+Keep the `coax.site` apex empty and unbound until the website is ready. At launch, use `https://coax.site/` as the website’s canonical and social URL, and use an absolute social image URL such as `https://coax.site/assets/coax-social-card.png`. No DNS records, Worker domains, or host redirects have been changed as part of this repository update.
 
 ## Building
 
