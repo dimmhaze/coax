@@ -51,7 +51,7 @@ private fun isStill(name: String) = name.startsWith("chevron.") || name.startsWi
     "forward.end", "forward.end.fill", "backward.end", "backward.end.fill", "gobackward", "goforward",
 )
 
-// BitChord's hand-drawn glyphs, mapped to the SF Symbols Convx uses for the same thing.
+// Keep the legacy player glyph mappings aligned with the standard SF Symbols names.
 private val dazeSymbols: Map<ImageVector, String> by lazy {
     with(DazeIcons) {
         mapOf(
@@ -72,7 +72,12 @@ private val dazeSymbols: Map<ImageVector, String> by lazy {
 private fun symbolOf(vector: ImageVector): SfSymbol? =
     (SfIcons.symbolFor(vector) ?: dazeSymbols[vector])?.let { runCatching { SfSymbol.named(it) }.getOrNull() }
 
-/** Every app icon is an SF Symbol that bounces when tapped and morphs when it changes, as in Convx. */
+/** Only the page that owns these icons can suppress their bounce. */
+val LocalIconBounceLocked = compositionLocalOf { false }
+
+/** A page can ask its visible icons to bounce together after a shared motion event. */
+val LocalIconBounceTrigger = compositionLocalOf { 0 }
+
 @Composable
 fun Icon(
     imageVector: ImageVector,
@@ -85,11 +90,12 @@ fun Icon(
         MaterialIcon(imageVector, contentDescription, modifier, tint)
         return
     }
-    val still = isStill(symbol.name)
+    val still = LocalIconBounceLocked.current || isStill(symbol.name)
     var taps by remember { mutableIntStateOf(0) }
     var first by remember { mutableStateOf(true) }
     val bounceOnAppear = LocalIconBounceOnAppear.current
-    LaunchedEffect(symbol.name) {
+    val bounceTrigger = LocalIconBounceTrigger.current
+    LaunchedEffect(symbol.name, bounceTrigger) {
         if (first) {
             first = false
             if (bounceOnAppear && !still) taps++

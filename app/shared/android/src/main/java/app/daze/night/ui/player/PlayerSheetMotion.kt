@@ -40,6 +40,7 @@ class PlayerSheetMotion(
     private val dock: PlayerDock,
     private val shown: () -> Boolean,
     private val setShown: (Boolean) -> Unit,
+    private val onRetracted: () -> Unit = {},
 ) : MiniPlayerPull {
     var held by mutableFloatStateOf(Float.NaN)
         private set
@@ -246,6 +247,7 @@ class PlayerSheetMotion(
 
     private fun dismissQuietly() {
         quietWindow()
+        onRetracted()
         setShown(false)
     }
 }

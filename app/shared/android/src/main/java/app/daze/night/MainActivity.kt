@@ -524,6 +524,7 @@ private fun DazeApp(
     val glassSamplesBackdrop = glassActive && !reduceDynamicBlur
     val navBarScroll = rememberFloatingTabBarScrollConnection()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var navIconBounceTrigger by remember { mutableIntStateOf(0) }
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE || selectedTab == TAB_SEARCH || selectedTab == TAB_RADIO) viewModel.onExploreShown()
     }
@@ -542,6 +543,7 @@ private fun DazeApp(
             dock = playerDock,
             shown = { showNowPlaying },
             setShown = { showNowPlaying = it },
+            onRetracted = { navIconBounceTrigger++ },
         )
     }
     playerSheetMotion.windowInfo = LocalWindowInfo.current
@@ -1048,10 +1050,10 @@ private fun DazeApp(
     val openedFileLabel = stringResource(R.string.opened_file)
     val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
         listOf(
-            BottomTab(homeLabel, SfIcons.Home),
-            BottomTab(exploreLabel, SfIcons.Explore),
+            BottomTab(homeLabel, SfIcons.Home, iconScale = 0.74f),
+            BottomTab(exploreLabel, SfIcons.Explore, iconScale = 0.74f),
             BottomTab(radioLabel, SfIcons.Radio),
-            BottomTab(libraryLabel, SfIcons.Library),
+            BottomTab(libraryLabel, SfIcons.Library, iconScale = 0.74f),
             BottomTab(searchLabel, SfIcons.Search),
         )
     }
@@ -3575,11 +3577,11 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                             hazeState = hazeState,
                             onTabSelected = onTabSelected,
                             onActiveTabTap = onActiveTabTap,
+                            iconBounceTrigger = navIconBounceTrigger,
                         )
                     }
                 }
             }
-
         }
 
         val playerRaised = showNowPlaying && playerSong != null
