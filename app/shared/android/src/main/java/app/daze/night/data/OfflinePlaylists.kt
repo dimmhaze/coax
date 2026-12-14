@@ -3,14 +3,16 @@ package app.daze.night.data
 import android.content.Context
 import android.content.SharedPreferences
 import app.daze.night.data.model.Song
+import app.daze.night.data.model.LikeStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -51,14 +53,19 @@ object OfflinePlaylists {
 
     val liked: StateFlow<Set<String>> = _liked.asStateFlow()
 
+    private val _ratings = MutableStateFlow<Map<String, LikeStatus>>(emptyMap())
+    val ratings: StateFlow<Map<String, LikeStatus>> = _ratings.asStateFlow()
+
     fun init(context: Context, likedTitle: String) {
         if (this::prefs.isInitialized) return
         this.likedTitle = likedTitle
         prefs = context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         publish(load())
-        val loaded = _playlists.value
         io.launch {
-            playlists.filter { it !== loaded }.conflate().collect { persist(it) }
+            combine(playlists, ratings) { list, _ -> list }
+                .drop(1)
+                .conflate()
+                .collect { persist(it) }
         }
     }
 
@@ -73,17 +80,35 @@ object OfflinePlaylists {
 
     fun isLiked(song: Song): Boolean = song.libraryKey in _liked.value
 
-    fun toggleLike(song: Song): Boolean {
-        val key = song.libraryKey
-        var nowLiked = false
+    fun rating(videoId: String): LikeStatus = _ratings.value[videoId] ?: LikeStatus.INDIFFERENT
+
+    fun setRating(song: Song?, videoId: String, status: LikeStatus) {
+        val key = song?.libraryKey ?: videoId
+        val current = rating(videoId)
+        val isInLikedSongs = key in _liked.value
+        if (current == status && videoId in _ratings.value &&
+            ((status == LikeStatus.LIKE && isInLikedSongs) || (status != LikeStatus.LIKE && !isInLikedSongs))
+        ) return
+
+        _ratings.value = _ratings.value.toMutableMap().apply {
+            put(videoId, status)
+        }
         mutate { list ->
-            nowLiked = key !in _liked.value
             list.map { playlist ->
                 if (!playlist.isLiked) return@map playlist
                 val rest = playlist.songs.filterNot { it.libraryKey == key }
-                playlist.copy(songs = if (nowLiked) listOf(song.stored()) + rest else rest)
+                val likedSong = song?.stored() ?: playlist.songs.firstOrNull { it.libraryKey == key }
+                when (status) {
+                    LikeStatus.LIKE -> playlist.copy(songs = listOfNotNull(likedSong) + rest)
+                    LikeStatus.DISLIKE, LikeStatus.INDIFFERENT -> playlist.copy(songs = rest)
+                }
             }
         }
+    }
+
+    fun toggleLike(song: Song): Boolean {
+        val nowLiked = rating(song.videoId) != LikeStatus.LIKE && !isLiked(song)
+        setRating(song, song.videoId, if (nowLiked) LikeStatus.LIKE else LikeStatus.INDIFFERENT)
         return nowLiked
     }
 
@@ -171,6 +196,13 @@ object OfflinePlaylists {
             val mergedMarks = LibraryMerge.likes(marks, remoteMarks)
             val likedKeys = mergedMarks.filterValues { it.liked }.entries.sortedByDescending { it.value.at }.map { it.key }
             val liked = current.first { it.isLiked }.copy(songs = likedKeys.mapNotNull { known[it] })
+            val mergedRatings = _ratings.value.toMutableMap()
+            mergedMarks.forEach { (id, mark) ->
+                if (id !in mergedRatings) {
+                    if (mark.liked) mergedRatings[id] = LikeStatus.LIKE
+                    else mergedRatings[id] = LikeStatus.INDIFFERENT
+                }
+            }
 
             val local = current.filterNot { it.isLiked }.map { LibraryMerge.Playlist(it.id, it.title, it.songs.map { s -> s.libraryKey }, it.updatedAt) }
             val titles = current.associateBy { it.id }
@@ -183,6 +215,7 @@ object OfflinePlaylists {
                 )
             }
             marks = mergedMarks
+            _ratings.value = mergedRatings
             publish(listOf(liked) + mergedLists)
         }
     }
@@ -217,6 +250,11 @@ object OfflinePlaylists {
             val array = root?.getJSONArray("playlists") ?: JSONArray(raw)
             root?.optJSONObject("marks")?.let { m ->
                 marks = m.keys().asSequence().associateWith { k -> m.getJSONObject(k).let { LibraryMerge.Mark(it.getBoolean("liked"), it.getLong("at")) } }
+            }
+            root?.optJSONObject("ratings")?.let { r ->
+                _ratings.value = r.keys().asSequence().mapNotNull { key ->
+                    runCatching { key to LikeStatus.valueOf(r.getString(key)) }.getOrNull()
+                }.toMap()
             }
             root?.optJSONObject("deleted")?.let { d -> deleted = d.keys().asSequence().associateWith { d.getLong(it) } }
             (0 until array.length()).map { i ->
@@ -253,7 +291,13 @@ object OfflinePlaylists {
             exportMarks().forEach { (k, m) -> markJson.put(k, JSONObject().put("liked", m.liked).put("at", m.at)) }
             val deletedJson = JSONObject()
             synchronized(lock) { deleted }.forEach { (k, at) -> deletedJson.put(k, at) }
-            val root = JSONObject().put("playlists", array).put("marks", markJson).put("deleted", deletedJson)
+            val ratingsJson = JSONObject()
+            ratings.value.forEach { (id, status) -> ratingsJson.put(id, status.name) }
+            val root = JSONObject()
+                .put("playlists", array)
+                .put("marks", markJson)
+                .put("deleted", deletedJson)
+                .put("ratings", ratingsJson)
             prefs.edit().putString(KEY_PLAYLISTS, root.toString()).apply()
         }.onFailure { DebugLog.w("Daze", "Offline playlists not saved: ${it.message}") }
     }

@@ -35,7 +35,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.media3.session.MediaController
 import app.daze.night.data.LikeState
+import app.daze.night.data.OfflinePlaylists
 import app.daze.night.data.YtMusicRepository
+import app.daze.night.data.libraryKey
 import app.daze.night.data.model.BrowseType
 import app.daze.night.data.model.LikeStatus
 import app.daze.night.data.model.PlaylistPrivacy
@@ -65,13 +67,16 @@ fun TvSongMenu(
     onDismiss: () -> Unit,
 ) {
     val overrides by LikeState.overrides.collectAsState()
-    val isLiked = overrides[song.videoId] == LikeStatus.LIKE
+    val offlineRatings by OfflinePlaylists.ratings.collectAsState()
+    val offlineLiked by OfflinePlaylists.liked.collectAsState()
+    val isLiked = offlineRatings[song.videoId]?.let { it == LikeStatus.LIKE }
+        ?: (song.libraryKey in offlineLiked || overrides[song.videoId] == LikeStatus.LIKE)
     TvSongActionMenuDialog(
         song = song,
         isLiked = isLiked,
         viewModel = viewModel,
         mediaController = mediaController,
-        onToggleLike = { viewModel.toggleLike(song.videoId) },
+        onToggleLike = { viewModel.toggleLike(song.videoId, song) },
         onOpenAlbum = song.albumId?.let { id ->
             { _: String -> onNavigateToDetail(id, song.albumName.orEmpty(), song.artist, song.thumbnailUrl, BrowseType.ALBUM) }
         },
