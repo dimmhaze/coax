@@ -91,7 +91,7 @@ npm run deploy
 
 ### Desktop packages
 
-Desktop packages are built on the operating system they target and include their own Java runtime. The release workflow runs manually or when a version tag is pushed. See the [CI workflow](.github/workflows/ci.yml) for the build matrix and packaging steps.
+Desktop packages are built on the operating system they target and include their own Java runtime. The CI workflow builds packages when started manually. See the [CI workflow](.github/workflows/ci.yml) for the build matrix and packaging steps.
 
 ## Repository layout
 
@@ -122,7 +122,7 @@ Bug reports and feature requests are welcome in [GitHub Issues](https://github.c
 
 ## Credits
 
-Coax is based on [BitChord](https://github.com/bitc0de/BitChord). Upstream projects, bundled code, models, fonts and libraries are listed in [third-party-licenses/NOTICE.txt](third-party-licenses/NOTICE.txt).
+Coax is based on BitChord. Upstream projects, bundled code, models, fonts and libraries are listed in [third-party-licenses/NOTICE.txt](third-party-licenses/NOTICE.txt).
 
 ## License
 
