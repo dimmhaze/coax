@@ -82,10 +82,9 @@ import androidx.compose.material.icons.rounded.Upgrade
 import app.daze.night.data.listentogether.ServerConnectionState
 import app.daze.night.ui.haptics.Haptic
 import app.daze.night.ui.haptics.rememberHaptics
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import app.daze.night.ui.icons.Icon
+import app.daze.night.ui.icons.LocalIconBounceOnAppear
 import app.daze.night.ui.components.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -261,6 +260,8 @@ import app.daze.night.ui.components.LongPressOrigin
 import app.daze.night.ui.components.MenuAnchor
 import app.daze.night.ui.components.menuAnchor
 import app.daze.night.ui.components.IosMenuPopover
+import app.daze.night.ui.components.IosMenuRow
+import app.daze.night.ui.components.IosMenuSeparator
 import app.daze.night.ui.components.SongActionsMenu
 import app.daze.night.ui.components.HeldContextMenu
 import app.daze.night.ui.components.HeldItem
@@ -362,6 +363,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.daze.night.ui.screens.localizedLabel
+import app.daze.night.data.model.HomeShelf
 import app.daze.night.data.LocalGroups
 import app.daze.night.data.OfflinePlaylists
 import app.daze.night.data.OfflineLibraryItems
@@ -418,6 +420,8 @@ internal fun inPageOrder(shown: List<String>, page: List<String>): Boolean {
     val rest = page.iterator()
     return shown.all { key -> rest.asSequence().any { it == key } }
 }
+
+private enum class TopBarPopupKind { LIBRARY, LIBRARY_SORT, ARTIST }
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -587,7 +591,12 @@ private fun DazeApp(
     }
     var editingPartyServer by remember { mutableStateOf(false) }
     var editingSignatureApi by remember { mutableStateOf(false) }
-    var librarySortMenuOpen by remember { mutableStateOf(false) }
+    var topBarPopup by remember { mutableStateOf<TopBarPopupKind?>(null) }
+    var topBarPopupAnchor by remember { mutableStateOf<Rect?>(null) }
+    val dismissTopBarPopup = {
+        topBarPopup = null
+        topBarPopupAnchor = null
+    }
     var showLyricsSources by remember { mutableStateOf(false) }
     var showCanvasSources by remember { mutableStateOf(false) }
     var showArtistArtworkSources by remember { mutableStateOf(false) }
@@ -3352,44 +3361,34 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                         if (!(route != null && AppRoute.Settings in navigator)) {
                             if (route == null && detail == null && selectedTab == TAB_LIBRARY) {
                                 IconButton(
+                                    modifier = Modifier.menuAnchor(),
                                     onClick = {
-                                        navigator.push(AppRoute.History)
-                                        viewModel.loadHistory()
+                                        topBarPopupAnchor = MenuAnchor.consume()
+                                        topBarPopup = TopBarPopupKind.LIBRARY
                                     },
                                 ) {
-                                    Icon(
-                                        SfIcons.History,
-                                        contentDescription = stringResource(R.string.listening_history),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
-                            if (route is AppRoute.LibraryShowAll) {
-                                Box {
-                                    IconButton(onClick = { librarySortMenuOpen = true }) {
+                                    CompositionLocalProvider(LocalIconBounceOnAppear provides true) {
                                         Icon(
-                                            SfIcons.Reorder,
-                                            contentDescription = stringResource(R.string.sort_library),
+                                            SfIcons.ListBullet,
+                                            contentDescription = stringResource(R.string.more),
                                             tint = MaterialTheme.colorScheme.onSurface,
                                         )
                                     }
-                                    DropdownMenu(
-                                        expanded = librarySortMenuOpen,
-                                        onDismissRequest = { librarySortMenuOpen = false },
-                                    ) {
-                                        LibrarySort.entries.forEach { option ->
-                                            DropdownMenuItem(
-                                                text = { Text(option.localizedLabel()) },
-                                                trailingIcon = if (option == librarySort) {
-                                                    { Icon(SfIcons.Check, contentDescription = null) }
-                                                } else null,
-                                                onClick = {
-                                                    AppSettings.setLibrarySort(option)
-                                                    librarySortMenuOpen = false
-                                                },
-                                            )
-                                        }
-                                    }
+                                }
+                            }
+                            if (route is AppRoute.LibraryShowAll) {
+                                IconButton(
+                                    modifier = Modifier.menuAnchor(),
+                                    onClick = {
+                                        topBarPopupAnchor = MenuAnchor.consume()
+                                        topBarPopup = TopBarPopupKind.LIBRARY_SORT
+                                    },
+                                ) {
+                                    Icon(
+                                        SfIcons.Reorder,
+                                        contentDescription = stringResource(R.string.sort_library),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
                                 }
                             }
                             if ((isReleaseDetail || isLocalDetail) && detail != null) {
@@ -3469,43 +3468,18 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 }
                             }
                             if (detail != null && !isLocalDetail && detail.type == BrowseType.ARTIST && detailActiveShelf == null) {
-                                var artistMenuOpen by remember { mutableStateOf(false) }
-                                Box {
-                                    IconButton(onClick = { artistMenuOpen = true }) {
-                                        Icon(
-                                            SfIcons.MoreHoriz,
-                                            contentDescription = stringResource(R.string.more),
-                                            tint = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                    }
-                                    DropdownMenu(expanded = artistMenuOpen, onDismissRequest = { artistMenuOpen = false }) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.shuffle)) },
-                                            leadingIcon = { Icon(SfIcons.Shuffle, contentDescription = null) },
-                                            onClick = {
-                                                artistMenuOpen = false
-                                                val artistSongs = (detail.songs as? UiState.Success)?.data.orEmpty()
-                                                if (artistSongs.isNotEmpty()) {
-                                                    QueueShuffle.enableForNextQueue()
-                                                    playFrom(
-                                                        artistSongs,
-                                                        artistSongs.indices.random(),
-                                                        QueueSource(detail.title, PlaybackSourceType.BROWSE, detail.browseId),
-                                                    )
-                                                }
-                                            },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.report_ai_music)) },
-                                            leadingIcon = { Icon(SfIcons.AutoAwesome, contentDescription = null) },
-                                            onClick = {
-                                                artistMenuOpen = false
-                                                app.daze.night.data.AiReports.reportArtist(detail.browseId, detail.title)
-                                                Toast.makeText(context, R.string.report_ai_music_done, Toast.LENGTH_SHORT).show()
-                                                goBack()
-                                            },
-                                        )
-                                    }
+                                IconButton(
+                                    modifier = Modifier.menuAnchor(),
+                                    onClick = {
+                                        topBarPopupAnchor = MenuAnchor.consume()
+                                        topBarPopup = TopBarPopupKind.ARTIST
+                                    },
+                                ) {
+                                    Icon(
+                                        SfIcons.MoreHoriz,
+                                        contentDescription = stringResource(R.string.more),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
                                 }
                             }
                             if (route != AppRoute.Downloads) {
@@ -4637,6 +4611,107 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                     browseMenuOrigin = null
                     browseMenuAnchor = null
                     browseRenameInSheet = false
+                }
+            }
+            CompositionLocalProvider(LocalIconBounceOnAppear provides true) {
+                IosMenuPopover(
+                    item = topBarPopup,
+                    anchor = topBarPopupAnchor,
+                    onDismiss = dismissTopBarPopup,
+                    backdrop = pageBackdrop,
+                    hazeState = hazeState,
+                ) { popup ->
+                    when (popup) {
+                        TopBarPopupKind.LIBRARY -> {
+                            IosMenuRow(
+                                label = stringResource(R.string.playlists),
+                                icon = SfIcons.PlaylistPlay,
+                                onClick = {
+                                    dismissTopBarPopup()
+                                    val remoteShelf = (libraryState as? UiState.Success)?.data?.shelves
+                                        ?.firstOrNull { it.title == YtMusicRepository.PLAYLISTS_SHELF }
+                                    val offlineItems = offlinePlaylists.filterNot { it.isLiked }.map { playlist ->
+                                        ShelfItem(
+                                            title = playlist.title,
+                                            subtitle = context.getString(R.string.local_playlist_subtitle, playlist.songs.size),
+                                            thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl },
+                                            videoId = null,
+                                            browseId = playlist.browseId,
+                                        )
+                                    }
+                                    val shelf = (remoteShelf
+                                        ?: HomeShelf(YtMusicRepository.PLAYLISTS_SHELF, emptyList())
+                                    ).copy(
+                                        items = (remoteShelf?.items.orEmpty() + localPlaylistItems + offlineItems)
+                                            .distinctBy { it.browseId ?: it.title },
+                                    )
+                                    navigator.push(AppRoute.LibraryShowAll(shelf))
+                                },
+                            )
+                            IosMenuSeparator()
+                            IosMenuRow(
+                                label = stringResource(R.string.history),
+                                icon = SfIcons.History,
+                                onClick = {
+                                    dismissTopBarPopup()
+                                    navigator.push(AppRoute.History)
+                                    viewModel.loadHistory()
+                                },
+                            )
+                        }
+
+                        TopBarPopupKind.LIBRARY_SORT -> LibrarySort.entries.forEachIndexed { index, option ->
+                            if (index > 0) IosMenuSeparator()
+                            IosMenuRow(
+                                label = option.localizedLabel(),
+                                icon = null,
+                                onClick = {
+                                    AppSettings.setLibrarySort(option)
+                                    dismissTopBarPopup()
+                                },
+                                trailing = if (option == librarySort) {
+                                    {
+                                        Icon(
+                                            SfIcons.Check,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                } else null,
+                            )
+                        }
+
+                        TopBarPopupKind.ARTIST -> detail?.let { artist ->
+                            IosMenuRow(
+                                label = stringResource(R.string.shuffle),
+                                icon = SfIcons.Shuffle,
+                                onClick = {
+                                    dismissTopBarPopup()
+                                    val artistSongs = (artist.songs as? UiState.Success)?.data.orEmpty()
+                                    if (artistSongs.isNotEmpty()) {
+                                        QueueShuffle.enableForNextQueue()
+                                        playFrom(
+                                            artistSongs,
+                                            artistSongs.indices.random(),
+                                            QueueSource(artist.title, PlaybackSourceType.BROWSE, artist.browseId),
+                                        )
+                                    }
+                                },
+                            )
+                            IosMenuSeparator()
+                            IosMenuRow(
+                                label = stringResource(R.string.report_ai_music),
+                                icon = SfIcons.AutoAwesome,
+                                onClick = {
+                                    dismissTopBarPopup()
+                                    app.daze.night.data.AiReports.reportArtist(artist.browseId, artist.title)
+                                    Toast.makeText(context, R.string.report_ai_music_done, Toast.LENGTH_SHORT).show()
+                                    goBack()
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
