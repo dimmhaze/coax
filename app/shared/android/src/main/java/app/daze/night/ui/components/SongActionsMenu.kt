@@ -119,7 +119,7 @@ fun SongActionsMenu(
     val rows: @Composable ColumnScope.() -> Unit = {
         var drawnAny = false
         fun startsGroup(): Boolean = drawnAny.also { drawnAny = true }
-        val canRate = isOffline || signedIn
+        val canRate = true
         val shareAction = onShare?.takeIf { !isOffline }
 
         if (canRate || shareAction != null) {
@@ -133,14 +133,12 @@ fun SongActionsMenu(
                         onClick = onToggleLike,
                     )
                 }
-                if (signedIn && !isOffline) {
-                    IosMenuQuickAction(
-                        icon = if (disliked) BrokenHeart.Fill else BrokenHeart.Outline,
-                        label = stringResource(R.string.dislike),
-                        tint = if (disliked) palette.accent else null,
-                        onClick = onToggleDislike,
-                    )
-                }
+                IosMenuQuickAction(
+                    icon = if (disliked) BrokenHeart.Fill else BrokenHeart.Outline,
+                    label = stringResource(R.string.dislike),
+                    tint = if (disliked) palette.accent else null,
+                    onClick = onToggleDislike,
+                )
                 shareAction?.let {
                     IosMenuQuickAction(icon = SfIcons.Share, label = stringResource(R.string.share), onClick = it)
                 }

@@ -264,7 +264,7 @@ fun DetailScreen(
     onToggleSubscription: (() -> Unit)? = null,
     releaseLibrary: Map<String, LibraryState> = emptyMap(),
     onLoadReleaseLibrary: ((String) -> Unit)? = null,
-    onToggleReleaseLibrary: ((String) -> Unit)? = null,
+    onToggleReleaseLibrary: ((ShelfItem) -> Unit)? = null,
     songSort: SongSort = SongSort.DEFAULT,
     folder: LocalFolder? = null,
     reorder: (@Composable (ArtworkPalette) -> Unit)? = null,
@@ -490,7 +490,7 @@ fun DetailScreen(
                         onLongPress = onSectionItemLongPress?.let { { it(topRelease) } },
                         saved = topRelease.browseId?.let { releaseLibrary[it]?.saved },
                         onToggleSaved = onToggleReleaseLibrary?.let { toggle ->
-                            topRelease.browseId?.let { id -> { toggle(id) } }
+                            topRelease.browseId?.let { { toggle(topRelease) } }
                         },
                     )
                 }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import app.daze.night.R
 import app.daze.night.data.OfflinePlaylists
+import app.daze.night.data.libraryKey
 import app.daze.night.data.model.Song
 import app.daze.night.data.model.UserPlaylist
 import app.daze.night.ui.MainViewModel
@@ -27,6 +28,25 @@ fun QueuePlaylistPicker(
     val device = remember { selected.isNotEmpty() && selected.all(::usesDevicePlaylist) }
     val compatible = remember { if (device) selected else selected.filterNot(::usesDevicePlaylist) }
     val incompatible = selected.size - compatible.size
+    val signedIn by viewModel.signedIn.collectAsState()
+    val offlinePlaylists by OfflinePlaylists.playlists.collectAsState()
+    val remotePlaylists by viewModel.playlists.collectAsState()
+    val localChoices = remember(offlinePlaylists, context) {
+        offlinePlaylists.map { playlist ->
+            UserPlaylist(
+                playlistId = playlist.browseId,
+                title = playlist.title,
+                subtitle = context.resources.getQuantityString(
+                    R.plurals.song_count_plural, playlist.songs.size, playlist.songs.size,
+                ),
+                thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl }
+                    .takeUnless { playlist.isLiked },
+            )
+        }
+    }
+    val choices = remember(device, signedIn, localChoices, remotePlaylists) {
+        localChoices + if (!device && signedIn) remotePlaylists else emptyList()
+    }
     var submitted by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
 
@@ -50,46 +70,40 @@ fun QueuePlaylistPicker(
     }
 
     LaunchedEffect(Unit) {
-        if (selected.isEmpty()) cancel() else if (!device) viewModel.loadPlaylists()
+        if (selected.isEmpty()) cancel()
     }
+    LaunchedEffect(device, signedIn) { if (!device && signedIn) viewModel.loadPlaylists() }
     if (submitted || finished || selected.isEmpty()) return
 
-    val choices = if (device) {
-        val playlists by OfflinePlaylists.playlists.collectAsState()
-        remember(playlists, context) {
-            playlists.map { playlist ->
-                UserPlaylist(
-                    playlistId = playlist.id,
-                    title = playlist.title,
-                    subtitle = context.resources.getQuantityString(
-                        R.plurals.song_count_plural, playlist.songs.size, playlist.songs.size,
-                    ),
-                    thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl }
-                        .takeUnless { playlist.isLiked },
-                )
-            }
-        }
-    } else {
-        viewModel.playlists.collectAsState().value
-    }
-    val loading = if (device) false else viewModel.playlistsLoading.collectAsState().value
+    val loading = !device && signedIn && viewModel.playlistsLoading.collectAsState().value
 
     PlaylistPickerSheet(
         playlists = choices,
         loading = loading,
         songs = selected,
-        offline = device,
+        offline = device || !signedIn,
         onDismiss = cancel,
         onAdd = { picked ->
             if (!submitted && !finished) {
                 submitted = true
                 when {
                     compatible.isEmpty() -> complete(0, 0, 0)
-                    device -> {
-                        val counts = addToDevicePlaylists(picked, compatible)
-                        complete(counts.first, counts.second, counts.third)
+                    else -> {
+                        val local = picked.filter { it.playlistId.startsWith(OfflinePlaylists.PREFIX) }
+                        val remote = picked.filterNot { it.playlistId.startsWith(OfflinePlaylists.PREFIX) }
+                        val counts = addToDevicePlaylists(local, compatible)
+                        if (remote.isNotEmpty()) {
+                            viewModel.addSongsToPlaylists(remote, compatible) { added, alreadyThere, failed ->
+                                complete(
+                                    counts.first + added,
+                                    counts.second + alreadyThere,
+                                    counts.third + failed,
+                                )
+                            }
+                        } else {
+                            complete(counts.first, counts.second, counts.third)
+                        }
                     }
-                    else -> viewModel.addSongsToPlaylists(picked, compatible, complete)
                 }
             }
         },
@@ -100,7 +114,7 @@ fun QueuePlaylistPicker(
                     compatible.isEmpty() -> complete(0, 0, 0)
                     device -> {
                         val created = runCatching { OfflinePlaylists.create(title, compatible) }.isSuccess
-                        val distinct = compatible.distinctBy { it.localUri }.size
+                        val distinct = compatible.distinctBy { it.libraryKey }.size
                         if (created) complete(distinct, compatible.size - distinct, 0)
                         else complete(0, 0, compatible.size)
                     }
@@ -118,12 +132,12 @@ private fun addToDevicePlaylists(
     picked: List<UserPlaylist>,
     songs: List<Song>,
 ): Triple<Int, Int, Int> {
-    val ids = picked.map { it.playlistId }.distinct()
-    if (ids.isEmpty()) return Triple(0, 0, songs.size)
+    val ids = picked.map { it.playlistId.removePrefix(OfflinePlaylists.PREFIX) }.distinct()
+    if (ids.isEmpty()) return Triple(0, 0, 0)
     val held = OfflinePlaylists.playlists.value.filter { it.id in ids }
-        .map { playlist -> playlist.songs.mapNotNullTo(HashSet()) { it.localUri } }
-    val distinct = songs.distinctBy { it.localUri }
-    val alreadyThere = distinct.count { song -> held.isNotEmpty() && held.all { song.localUri in it } }
+        .associate { playlist -> playlist.id to playlist.songs.mapTo(HashSet()) { it.libraryKey } }
+    val distinct = songs.distinctBy { it.libraryKey }
+    val alreadyThere = distinct.count { song -> ids.all { song.libraryKey in held[it].orEmpty() } }
     if (runCatching { OfflinePlaylists.add(ids, songs) }.isFailure) return Triple(0, 0, songs.size)
     return Triple(distinct.size - alreadyThere, alreadyThere + songs.size - distinct.size, 0)
 }

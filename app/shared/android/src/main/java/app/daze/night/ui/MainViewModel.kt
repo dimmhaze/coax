@@ -120,6 +120,9 @@ import app.daze.night.ui.screens.CACHE_FOLDER_BROWSE_ID
 import app.daze.night.data.LocalGroup
 import app.daze.night.data.LocalGroups
 import app.daze.night.data.OfflinePlaylists
+import app.daze.night.data.OfflineLibraryItem
+import app.daze.night.data.OfflineLibraryItems
+import app.daze.night.data.OfflineHistory
 import app.daze.night.data.matchesSearch
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -469,6 +472,9 @@ private val searchRequests = MutableSharedFlow<SearchRequest>(
 
     private val _history = MutableStateFlow<UiState<List<Song>>>(UiState.Loading)
     val history: StateFlow<UiState<List<Song>>> = _history.asStateFlow()
+    private var remoteHistory: List<Song> = emptyList()
+    private var historyRequested = false
+    private var historyError: String? = null
 
     private val _library = MutableStateFlow<UiState<LibraryPage>>(UiState.Loading)
     val library: StateFlow<UiState<LibraryPage>> = _library.asStateFlow()
@@ -500,25 +506,52 @@ private val searchRequests = MutableSharedFlow<SearchRequest>(
 
     fun loadReleaseLibrary(browseId: String) {
         if (browseId in _releaseLibrary.value) return
+        val local = OfflineLibraryItems.get(browseId)
+        if (!_signedIn.value) {
+            _releaseLibrary.value += browseId to LibraryState(browseId, local?.saved == true)
+            return
+        }
         viewModelScope.launch {
-            YtMusicRepository.releaseLibraryState(browseId).getOrNull()?.let { state ->
-                _releaseLibrary.value += (browseId to state)
+            val remote = YtMusicRepository.releaseLibraryState(browseId).getOrNull()
+            _releaseLibrary.value += browseId to when {
+                remote == null -> LibraryState(browseId, local?.saved == true)
+                local != null -> remote.copy(saved = local.saved)
+                else -> remote
             }
         }
     }
 
-    fun toggleReleaseLibrary(browseId: String) {
-        if (!requireSignIn()) return
+    fun toggleReleaseLibrary(
+        browseId: String,
+        title: String = "",
+        subtitle: String = "",
+        thumbnailUrl: String? = null,
+    ) {
+        val current = _releaseLibrary.value[browseId]
+            ?: LibraryState(browseId, OfflineLibraryItems.get(browseId)?.saved == true)
+        val target = !current.saved
+        _releaseLibrary.value += browseId to current.copy(saved = target)
+        val existing = OfflineLibraryItems.get(browseId)
+        OfflineLibraryItems.set(
+            existing?.copy(
+                title = title.ifBlank { existing.title },
+                subtitle = subtitle.ifBlank { existing.subtitle },
+                thumbnailUrl = thumbnailUrl ?: existing.thumbnailUrl,
+                saved = target,
+            ) ?: OfflineLibraryItem(
+                browseId = browseId,
+                title = title.ifBlank { browseId },
+                subtitle = subtitle,
+                thumbnailUrl = thumbnailUrl,
+                type = BrowseType.ALBUM,
+                saved = target,
+            ),
+        )
+        if (!_signedIn.value) return
         viewModelScope.launch {
-            val current = _releaseLibrary.value[browseId]
-                ?: YtMusicRepository.releaseLibraryState(browseId).getOrNull()
-                ?: return@launch
-            val target = !current.saved
-            _releaseLibrary.value += (browseId to current.copy(saved = target))
-            if (YtMusicRepository.setSaved(current.playlistId, target).isSuccess) {
+            val remote = YtMusicRepository.releaseLibraryState(browseId).getOrNull() ?: return@launch
+            if (YtMusicRepository.setSaved(remote.playlistId, target).isSuccess) {
                 libraryStale = true
-            } else {
-                _releaseLibrary.value += (browseId to current)
             }
         }
     }
@@ -526,33 +559,31 @@ private val searchRequests = MutableSharedFlow<SearchRequest>(
 val updateAvailable: StateFlow<AppUpdateChecker.UpdateInfo?> = AppUpdateChecker.available
 
 val likeStatuses: StateFlow<Map<String, LikeStatus>> =
-        combine(_library, LikeState.overrides) { library, overrides ->
+        combine(_library, LikeState.overrides, OfflinePlaylists.ratings) { library, overrides, offlineRatings ->
             val liked = (library as? UiState.Success)?.data?.likedSongs
                 ?.associate { it.videoId to LikeStatus.LIKE }
                 .orEmpty()
-            liked + overrides
+            liked + overrides + offlineRatings
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     fun likeStatusOf(videoId: String): LikeStatus =
         likeStatuses.value[videoId] ?: LikeStatus.INDIFFERENT
 
-    fun setLike(videoId: String, status: LikeStatus) {
-        if (!requireSignIn()) return
+    fun setLike(videoId: String, status: LikeStatus, song: Song? = null) {
         val previous = likeStatusOf(videoId)
-        if (previous == status) return
+        OfflinePlaylists.setRating(song, videoId, status)
         LikeState.set(videoId, status)
+        if (status != LikeStatus.LIKE) dropFromLikedLists(videoId)
+        if (previous == status || !_signedIn.value || song?.localUri != null) return
         viewModelScope.launch {
             YtMusicRepository.rate(videoId, status).fold(
                 onSuccess = {
                     libraryStale = true
-                    if (status != LikeStatus.LIKE) dropFromLikedLists(videoId)
                     val unliked = previous == LikeStatus.LIKE &&
                         status == LikeStatus.INDIFFERENT
                     if (unliked) forgetFromLibrary(videoId)
                 },
-                onFailure = {
-                    LikeState.set(videoId, previous)
-                },
+                onFailure = { /* Keep the local rating so it works offline. */ },
             )
         }
     }
@@ -582,13 +613,13 @@ val likeStatuses: StateFlow<Map<String, LikeStatus>> =
         }
     }
 
-    fun toggleLike(videoId: String) = setLike(
+    fun toggleLike(videoId: String, song: Song? = null) = setLike(
         videoId,
         if (likeStatusOf(videoId) == LikeStatus.LIKE) LikeStatus.INDIFFERENT else LikeStatus.LIKE,
+        song,
     )
 
-    fun toggleDislike(videoId: String): LikeStatus? {
-        if (!requireSignIn()) return null
+    fun toggleDislike(videoId: String, song: Song? = null): LikeStatus {
         val previous = likeStatusOf(videoId)
         setLike(
             videoId,
@@ -597,29 +628,43 @@ val likeStatuses: StateFlow<Map<String, LikeStatus>> =
             } else {
                 LikeStatus.DISLIKE
             },
+            song,
         )
         return previous
     }
 
     fun toggleLibrary(browseId: String) {
-        if (!requireSignIn()) return
-        val current = _detailStack.value.firstOrNull { it.browseId == browseId }?.library ?: return
-        val target = !current.saved
-        setSavedOnPage(browseId, target)
+        val page = _detailStack.value.firstOrNull { it.browseId == browseId } ?: return
+        val current = page.library
+        val entry = OfflineLibraryItems.get(browseId)
+        val target = !(entry?.saved ?: current?.saved ?: false)
+        OfflineLibraryItems.set(
+            OfflineLibraryItem(
+                browseId = page.browseId,
+                title = page.title,
+                subtitle = page.subtitle,
+                thumbnailUrl = page.thumbnailUrl,
+                type = page.type,
+                saved = target,
+            ),
+        )
+        _detailStack.value = _detailStack.value.map {
+            if (it.browseId != browseId) it
+            else it.copy(library = (it.library ?: LibraryState(browseId, target)).copy(saved = target))
+        }
+        if (!_signedIn.value || current == null) return
         viewModelScope.launch {
             if (YtMusicRepository.setSaved(current.playlistId, target).isSuccess) {
                 libraryStale = true
-            } else {
-                setSavedOnPage(browseId, current.saved)
             }
         }
     }
 
-    fun toggleSubscription(browseId: String) {
+    fun toggleSubscription(browseId: String, targetState: Boolean? = null) {
         if (!requireSignIn()) return
         val current = _detailStack.value
             .firstOrNull { it.browseId == browseId }?.subscription ?: return
-        val target = !current.subscribed
+        val target = targetState ?: !current.subscribed
         setSubscribedOnPage(browseId, target)
         viewModelScope.launch {
             if (YtMusicRepository.setSubscribed(current.channelId, target).isSuccess) {
@@ -784,24 +829,27 @@ val likeStatuses: StateFlow<Map<String, LikeStatus>> =
     }
 
     fun createPlaylist(title: String, privacy: PlaylistPrivacy, song: Song? = null) {
-        if (!requireSignIn()) return
         val name = title.trim().ifBlank { text(R.string.new_playlist) }
         viewModelScope.launch {
-            YtMusicRepository.createPlaylist(
-                title = name,
-                privacy = privacy,
-                videoIds = listOfNotNull(song?.videoId),
-            ).fold(
-                onSuccess = { playlistId ->
-                    publishCreatedPlaylist(
-                        playlistId = playlistId,
-                        title = name,
-                        subtitle = if (song != null) "1 song" else "",
-                        thumbnailUrl = song?.thumbnailUrl,
-                    )
-                },
-                onFailure = {},
-            )
+            val playlistId = if (_signedIn.value) {
+                YtMusicRepository.createPlaylist(
+                    title = name,
+                    privacy = privacy,
+                    videoIds = listOfNotNull(song?.videoId),
+                ).getOrNull()
+            } else {
+                null
+            }
+            if (playlistId != null) {
+                publishCreatedPlaylist(
+                    playlistId = playlistId,
+                    title = name,
+                    subtitle = if (song != null) "1 song" else "",
+                    thumbnailUrl = song?.thumbnailUrl,
+                )
+            } else {
+                OfflinePlaylists.create(name, listOfNotNull(song))
+            }
         }
     }
 
@@ -815,12 +863,13 @@ val likeStatuses: StateFlow<Map<String, LikeStatus>> =
             onResult(0, 0, 0)
             return
         }
-        if (!requireSignIn()) {
-            onResult(0, 0, songs.size)
-            return
-        }
         val name = title.trim().ifBlank { text(R.string.new_playlist) }
         val uniqueSongs = songs.distinctBy { it.videoId }
+        if (!_signedIn.value) {
+            OfflinePlaylists.create(name, uniqueSongs)
+            onResult(uniqueSongs.size, songs.size - uniqueSongs.size, 0)
+            return
+        }
         viewModelScope.launch {
             val initial = uniqueSongs.take(50)
             val playlistId = YtMusicRepository.createPlaylist(
@@ -829,7 +878,8 @@ val likeStatuses: StateFlow<Map<String, LikeStatus>> =
                 videoIds = initial.map { it.videoId },
             ).getOrNull()
             if (playlistId == null) {
-                onResult(0, 0, songs.size)
+                OfflinePlaylists.create(name, uniqueSongs)
+                onResult(uniqueSongs.size, songs.size - uniqueSongs.size, 0)
                 return@launch
             }
             val accepted = initial.mapTo(HashSet()) { it.videoId }
@@ -1142,6 +1192,11 @@ private fun requireSignIn(): Boolean = _signedIn.value
         recoverPendingAccountTransition()
         viewModelScope.launch {
             PlaybackTracker.registeredPlays.drop(1).collect { homeStale = true }
+        }
+        viewModelScope.launch {
+            OfflineHistory.songs.drop(1).collect {
+                if (historyRequested) publishHistory()
+            }
         }
         viewModelScope.launch {
             BoundedContextRequests.snapshot.collect { snapshot ->
@@ -1573,21 +1628,50 @@ private fun requireSignIn(): Boolean = _signedIn.value
     }
 
     fun loadHistory() {
+        historyRequested = true
+        historyError = null
         if (!_signedIn.value) {
-            _history.value = UiState.Error(text(R.string.history_sign_in_required))
+            remoteHistory = emptyList()
+            publishHistory()
             return
         }
         val identity = listenerKey()
         _history.value = UiState.Loading
         viewModelScope.launch {
-            val next = YtMusicRepository.history().fold(
-                onSuccess = { songs ->
-                    if (songs.isEmpty()) UiState.Error(text(R.string.history_empty))
-                    else UiState.Success(songs)
+            val result = YtMusicRepository.history()
+            if (identity != listenerKey()) return@launch
+            result.fold(
+                onSuccess = {
+                    remoteHistory = it
+                    historyError = null
                 },
-                onFailure = { UiState.Error(it.friendly()) },
+                onFailure = {
+                    remoteHistory = emptyList()
+                    historyError = it.friendly()
+                },
             )
-            if (identity == listenerKey()) _history.value = next
+            publishHistory()
+        }
+    }
+
+    private fun publishHistory() {
+        val songs = (remoteHistory + OfflineHistory.songs.value).distinctBy { it.videoId }
+        _history.value = if (songs.isEmpty()) {
+            UiState.Error(historyError ?: text(R.string.history_empty))
+        } else {
+            UiState.Success(songs)
+        }
+    }
+
+    fun removeHistorySong(song: Song, onFailure: (Throwable) -> Unit = {}) {
+        OfflineHistory.remove(song.videoId)
+        remoteHistory = remoteHistory.filterNot { it.videoId == song.videoId }
+        if (historyRequested) publishHistory()
+        val token = song.feedbackToken?.takeIf { _signedIn.value } ?: return
+        viewModelScope.launch {
+            YtMusicRepository.removeFromHistory(token).onSuccess {
+                YtMusicRepository.invalidateHistoryCache()
+            }.onFailure { onFailure(it) }
         }
     }
 
@@ -2675,10 +2759,16 @@ fun browseTypeOf(browseId: String, fallback: BrowseType = BrowseType.OTHER): Bro
         _songMenu.value = null
         _library.value = UiState.Loading
         _history.value = UiState.Loading
+        remoteHistory = emptyList()
+        historyError = null
+        historyRequested = false
         if (restoreCached) listenerCache[listenerKey()]?.let { cached ->
             _account.value = cached.account
             _library.value = cached.library
             _history.value = cached.history
+            remoteHistory = (cached.history as? UiState.Success)?.data.orEmpty()
+                .filter { it.feedbackToken != null }
+            historyRequested = cached.history is UiState.Success
             _playlists.value = cached.playlists
             _playlistOwned.value = cached.owned
         }

@@ -364,6 +364,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import app.daze.night.ui.screens.localizedLabel
 import app.daze.night.data.LocalGroups
 import app.daze.night.data.OfflinePlaylists
+import app.daze.night.data.OfflineLibraryItems
 import app.daze.night.data.toGroup
 import app.daze.night.data.settings.LibraryViewType
 import app.daze.night.data.settings.LocalMusicSort
@@ -678,6 +679,8 @@ private fun DazeApp(
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val exploreShelves by viewModel.exploreShelves.collectAsStateWithLifecycle()
     val localFollows by app.daze.night.data.LocalFollows.ids.collectAsStateWithLifecycle()
+    val localFollowOverrides by app.daze.night.data.LocalFollows.overrides.collectAsStateWithLifecycle()
+    val offlineLibraryItems by OfflineLibraryItems.items.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val aiReports by app.daze.night.data.AiReports.ids.collectAsStateWithLifecycle()
     val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents, aiReports) {
@@ -784,20 +787,17 @@ private fun DazeApp(
     val offlinePlaylistGroups = remember(offlinePlaylists) { offlinePlaylists.map { it.toGroup() } }
     val likeStatusOf: (Song) -> LikeStatus = { song ->
         val uri = song.localUri
+        val rating = likeStatuses[song.videoId]
         when {
-            uri != null -> if (uri in offlineLiked) LikeStatus.LIKE else LikeStatus.INDIFFERENT
+            rating == LikeStatus.DISLIKE -> LikeStatus.DISLIKE
+            uri != null -> if (uri in offlineLiked) LikeStatus.LIKE else rating ?: LikeStatus.INDIFFERENT
             song.videoId in offlineLiked -> LikeStatus.LIKE
-            else -> likeStatuses[song.videoId] ?: LikeStatus.INDIFFERENT
+            else -> rating ?: LikeStatus.INDIFFERENT
         }
     }
     val toggleLikeOf: (Song) -> Unit = { song ->
-        if (song.localUri != null) {
-            OfflinePlaylists.toggleLike(song)
-        } else {
-            val liked = likeStatusOf(song) == LikeStatus.LIKE
-            if ((song.videoId in offlineLiked) == liked) OfflinePlaylists.toggleLike(song)
-            viewModel.setLike(song.videoId, if (liked) LikeStatus.INDIFFERENT else LikeStatus.LIKE)
-        }
+        val target = if (likeStatusOf(song) == LikeStatus.LIKE) LikeStatus.INDIFFERENT else LikeStatus.LIKE
+        viewModel.setLike(song.videoId, target, song)
     }
     val pinnedToOriginal by OriginalVersion.pinned.collectAsStateWithLifecycle()
     val qualityUpgradesInFlight by NerdStats.racingLossless.collectAsStateWithLifecycle()
@@ -2497,6 +2497,11 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 contentPadding = listPadding,
                             )
                         } else if (page != null) {
+                            LaunchedEffect(page.browseId, page.subscription?.subscribed) {
+                                page.subscription?.let {
+                                    app.daze.night.data.LocalFollows.seed(page.browseId, it.subscribed)
+                                }
+                            }
                             val folder = if (page.browseId.isDeviceFolder()) {
                                 val isDownloads = page.browseId == "local:downloads"
                                 val isCache = page.browseId == CACHE_FOLDER_BROWSE_ID
@@ -2600,10 +2605,26 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                             }
                             val reordering = reorderTarget?.takeIf { it.browseId == page.browseId }
                             DetailScreen(
-                                page = if (!signedIn && page.type == BrowseType.ARTIST && page.subscription == null) {
-                                    page.copy(subscription = app.daze.night.data.model.SubscriptionState(page.browseId, page.browseId in localFollows))
-                                } else {
-                                    page
+                                page = when (page.type) {
+                                    BrowseType.ARTIST -> {
+                                        val followed = if (page.browseId in localFollowOverrides) {
+                                            page.browseId in localFollows
+                                        } else {
+                                            page.subscription?.subscribed ?: (page.browseId in localFollows)
+                                        }
+                                        page.copy(
+                                            subscription = app.daze.night.data.model.SubscriptionState(page.browseId, followed),
+                                        )
+                                    }
+                                    else -> {
+                                        val saved = offlineLibraryItems[page.browseId]?.saved
+                                            ?: page.library?.saved
+                                            ?: false
+                                        page.copy(
+                                            library = page.library?.copy(saved = saved)
+                                                ?: app.daze.night.data.model.LibraryState(page.browseId, saved),
+                                        )
+                                    }
                                 },
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
@@ -2656,24 +2677,24 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                     viewModel.openDetail(id, name, "Artist", null, BrowseType.ARTIST)
                                 },
                                 onAddSuggested = { song -> viewModel.addSuggestedSong(page.browseId, song) },
-                                onToggleLibrary = if (signedIn) {
-                                    { viewModel.toggleLibrary(page.browseId) }
-                                } else {
-                                    null
-                                },
-                                onToggleSubscription = if (signedIn) {
+                                onToggleLibrary = { viewModel.toggleLibrary(page.browseId) },
+                                onToggleSubscription = if (page.type == BrowseType.ARTIST) {
+                                    {
+                                        val followed = page.browseId !in localFollows
+                                        app.daze.night.data.LocalFollows.toggle(page.browseId)
+                                        if (signedIn) viewModel.toggleSubscription(page.browseId, followed)
+                                    }
+                                } else if (signedIn) {
                                     { viewModel.toggleSubscription(page.browseId) }
-                                } else if (page.type == BrowseType.ARTIST) {
-                                    { app.daze.night.data.LocalFollows.toggle(page.browseId) }
                                 } else {
                                     null
                                 },
                                 releaseLibrary = releaseLibrary,
                                 onLoadReleaseLibrary = viewModel::loadReleaseLibrary,
-                                onToggleReleaseLibrary = if (signedIn) {
-                                    viewModel::toggleReleaseLibrary
-                                } else {
-                                    null
+                                onToggleReleaseLibrary = { item ->
+                                    item.browseId?.let { id ->
+                                        viewModel.toggleReleaseLibrary(id, item.title, item.subtitle, item.thumbnailUrl)
+                                    }
                                 },
                                 songSort = songSort,
                                 folder = folder,
@@ -3056,7 +3077,30 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                                 pullState = libraryPull,
                                 contentPadding = listPadding,
                                 links = libraryLinks(),
-                                deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
+                                deviceItems = libraryDeviceItems(downloadedReleases) +
+                                    localPlaylistItems +
+                                    offlinePlaylists.filterNot { it.isLiked }.map { playlist ->
+                                        ShelfItem(
+                                            title = playlist.title,
+                                            subtitle = context.resources.getQuantityString(
+                                                R.plurals.song_count_plural,
+                                                playlist.songs.size,
+                                                playlist.songs.size,
+                                            ),
+                                            thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl },
+                                            videoId = null,
+                                            browseId = playlist.browseId,
+                                        )
+                                    } +
+                                    offlineLibraryItems.values.filter { it.saved }.map { item ->
+                                        ShelfItem(
+                                            title = item.title,
+                                            subtitle = item.subtitle,
+                                            thumbnailUrl = item.thumbnailUrl,
+                                            videoId = null,
+                                            browseId = item.browseId,
+                                        )
+                                    },
                             )
                         }
                     }
@@ -3769,21 +3813,18 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                     },
                 onToggleLike = { toggleLikeOf(song) },
                 onToggleDislike = {
-                    val previousStatus = viewModel.toggleDislike(song.videoId)
-                    if (
-                        previousStatus != null &&
-                        shouldSkipAfterDislike(
+                    val previousStatus = viewModel.toggleDislike(song.videoId, song)
+                    if (shouldSkipAfterDislike(
                             previousStatus = previousStatus,
                             targetVideoId = song.videoId,
                             currentVideoId = player.song?.videoId,
-                        )
-                    ) {
+                        )) {
                         controller?.seekToNextMediaItem()
                     }
                 },
                 onAddToPlaylist = {
                     songActions = null
-                    if (song.localUri != null && (song.videoId.startsWith("content://") || song.videoId.startsWith("file://"))) {
+                    if (!signedIn || (song.localUri != null && (song.videoId.startsWith("content://") || song.videoId.startsWith("file://")))) {
                         offlinePlaylistTarget = song
                     } else {
                         viewModel.loadPlaylists()
@@ -3824,13 +3865,15 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                     app.daze.night.data.AiReports.report(song)
                     Toast.makeText(context, R.string.report_ai_music_done, Toast.LENGTH_SHORT).show()
                 },
-                onRemoveFromHistory = song.feedbackToken?.takeIf { menuFromHistory }?.let { token ->
+                onRemoveFromHistory = if (menuFromHistory) {
                     {
                         songActions = null
-                        viewModel.removeFromHistory(token, onFailure = {
+                        viewModel.removeHistorySong(song, onFailure = {
                             Toast.makeText(context, R.string.remove_from_history_failed, Toast.LENGTH_SHORT).show()
                         })
                     }
+                } else {
+                    null
                 },
                 onOpenAlbum = { id ->
                     openPage(
@@ -4143,27 +4186,54 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                 playlistTarget = null
                 creatingPlaylist = false
             }
+            val localChoices = remember(offlinePlaylists) {
+                offlinePlaylists.map { playlist ->
+                    UserPlaylist(
+                        playlistId = playlist.browseId,
+                        title = playlist.title,
+                        subtitle = context.resources.getQuantityString(
+                            R.plurals.song_count_plural,
+                            playlist.songs.size,
+                            playlist.songs.size,
+                        ),
+                        thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl }
+                            .takeUnless { playlist.isLiked },
+                    )
+                }
+            }
+            val playlistChoices = remember(localChoices, playlists) { localChoices + playlists }
             PlaylistPickerSheet(
-                playlists = playlists,
+                playlists = playlistChoices,
                 loading = playlistsLoading,
                 song = target,
                 startCreating = target == null,
+                offline = !signedIn,
                 onDismiss = dismiss,
                 onAdd = { picked ->
                     target?.let { song ->
-                        viewModel.addToPlaylists(picked, song) { added, alreadyThere, failed ->
+                        val local = picked.filter { it.playlistId.startsWith(OfflinePlaylists.PREFIX) }
+                        val remote = picked.filterNot { it.playlistId.startsWith(OfflinePlaylists.PREFIX) }
+                        val localResult = OfflinePlaylists.add(
+                            local.map { it.playlistId.removePrefix(OfflinePlaylists.PREFIX) },
+                            listOf(song),
+                        )
+                        val showResult: (Int, Int, Int) -> Unit = { added, alreadyThere, failed ->
+                            val totalAdded = added + localResult.added
+                            val totalAlreadyThere = alreadyThere + localResult.alreadyThere
                             showQueueNotice(
                                 when {
-                                    added > 1 -> context.resources.getQuantityString(
-                                        R.plurals.added_to_playlists_notice, added, added,
+                                    totalAdded > 1 -> context.resources.getQuantityString(
+                                        R.plurals.added_to_playlists_notice, totalAdded, totalAdded,
                                     )
-                                    added == 1 -> context.getString(R.string.song_added_to_playlist)
-                                    alreadyThere > 0 && failed == 0 ->
+                                    totalAdded == 1 -> context.getString(R.string.song_added_to_playlist)
+                                    totalAlreadyThere > 0 && failed == 0 ->
                                         context.getString(R.string.song_already_in_playlist)
                                     else -> context.getString(R.string.failed)
                                 },
                             )
                         }
+                        if (remote.isNotEmpty()) viewModel.addToPlaylists(remote, song, showResult)
+                        else showResult(0, 0, 0)
                     }
                 },
                 onCreate = { title, privacy ->
@@ -4173,14 +4243,52 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
         }
 
         albumPlaylistTarget?.let { target ->
+            val localChoices = remember(offlinePlaylists) {
+                offlinePlaylists.map { playlist ->
+                    UserPlaylist(
+                        playlistId = playlist.browseId,
+                        title = playlist.title,
+                        subtitle = context.resources.getQuantityString(
+                            R.plurals.song_count_plural,
+                            playlist.songs.size,
+                            playlist.songs.size,
+                        ),
+                        thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl }
+                            .takeUnless { playlist.isLiked },
+                    )
+                }
+            }
+            val playlistChoices = remember(localChoices, playlists) { localChoices + playlists }
             PlaylistPickerSheet(
-                playlists = playlists,
+                playlists = playlistChoices,
                 loading = playlistsLoading,
                 song = target.songs.firstOrNull(),
                 headerTitle = target.title,
+                offline = !signedIn,
                 onDismiss = { albumPlaylistTarget = null },
                 onAdd = { picked ->
-                    viewModel.addSongsToPlaylists(picked, target.songs) { added, alreadyThere, failed ->
+                    val local = picked.filter { it.playlistId.startsWith(OfflinePlaylists.PREFIX) }
+                    val remote = picked.filterNot { it.playlistId.startsWith(OfflinePlaylists.PREFIX) }
+                    val localResult = OfflinePlaylists.add(
+                        local.map { it.playlistId.removePrefix(OfflinePlaylists.PREFIX) },
+                        target.songs,
+                    )
+                    val showResult: (Int, Int, Int) -> Unit = { added, alreadyThere, failed ->
+                        val totalAdded = added + localResult.added
+                        val totalAlreadyThere = alreadyThere + localResult.alreadyThere
+                        showQueueNotice(
+                            when {
+                                totalAdded > 0 -> context.getString(R.string.song_added_to_playlist)
+                                totalAlreadyThere > 0 && failed == 0 -> context.getString(R.string.song_already_in_playlist)
+                                else -> context.getString(R.string.failed)
+                            },
+                        )
+                    }
+                    if (remote.isNotEmpty()) viewModel.addSongsToPlaylists(remote, target.songs, showResult)
+                    else showResult(0, 0, 0)
+                },
+                onCreate = { title, privacy ->
+                    viewModel.createPlaylist(title, privacy, target.songs) { added, alreadyThere, failed ->
                         showQueueNotice(
                             when {
                                 added > 0 -> context.getString(R.string.song_added_to_playlist)
@@ -4189,14 +4297,6 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                             },
                         )
                     }
-                },
-                onCreate = { title, privacy ->
-                    viewModel.createPlaylistWithVideoIds(
-                        title = title,
-                        privacy = privacy,
-                        videoIds = target.songs.map { it.videoId },
-                        songs = target.songs,
-                    )
                 },
             )
         }
@@ -4335,10 +4435,10 @@ val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
                     QueueShuffle.enableForNextQueue()
                     play(songs, songs.indices.random())
                 }.takeIf { target.fromCard },
-                onAddToPlaylists = if (target.type == BrowseType.ALBUM && target.browseId != null && signedIn) {
+                onAddToPlaylists = if (target.type == BrowseType.ALBUM && target.browseId != null) {
                     {
                         browseActions = null
-                        viewModel.loadPlaylists()
+                        if (signedIn) viewModel.loadPlaylists()
                         withBrowseSongs(target) { songs ->
                             if (songs.isNotEmpty()) albumPlaylistTarget = target.copy(songs = songs)
                         }

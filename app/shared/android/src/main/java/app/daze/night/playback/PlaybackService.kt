@@ -101,6 +101,7 @@ import app.daze.night.data.listentogether.partyUpcomingAfter
 import app.daze.night.R
 import app.daze.night.data.LocalMediaRepository
 import app.daze.night.data.OfflinePlaylists
+import app.daze.night.data.OfflineHistory
 import app.daze.night.data.canvas.CanvasRepository
 import app.daze.night.data.innertube.InnertubeParser
 import app.daze.night.data.YtMusicRepository
@@ -1597,16 +1598,14 @@ private val speakers by lazy { Speakers(listOf(castPlayback)) }
         }
     }
 
-    private fun canLike(item: MediaItem?): Boolean =
-        item != null && (item.toSong().localUri != null || SignedIn.state(this).value)
+    private fun canLike(item: MediaItem?): Boolean = item != null
 
     private fun isLiked(item: MediaItem?): Boolean {
         val song = item?.toSong() ?: return false
-        return if (song.localUri != null || OfflinePlaylists.isLiked(song)) {
-            OfflinePlaylists.isLiked(song)
-        } else {
-            LikeState.overrides.value[song.videoId] == LikeStatus.LIKE
-        }
+        if (song.localUri != null) return OfflinePlaylists.isLiked(song)
+        OfflinePlaylists.ratings.value[song.videoId]?.let { return it == LikeStatus.LIKE }
+        if (OfflinePlaylists.isLiked(song)) return true
+        return LikeState.overrides.value[song.videoId] == LikeStatus.LIKE
     }
 
     private fun notificationButtons(): List<CommandButton> {
@@ -3162,21 +3161,25 @@ private val speakers by lazy { Speakers(listOf(castPlayback)) }
         exoPlayer.addMediaItems(restored)
     }
 
-    private fun toggleFavoriteFromNotification(videoId: String) {
+    private fun toggleFavoriteFromNotification(song: Song) {
+        val videoId = song.videoId
         favoriteActionJob?.cancel()
-        val previous = LikeState.overrides.value[videoId] ?: LikeStatus.INDIFFERENT
+        val previous = OfflinePlaylists.ratings.value[videoId]
+            ?: LikeState.overrides.value[videoId]
+            ?: LikeStatus.INDIFFERENT
         val target = if (previous == LikeStatus.LIKE) {
             LikeStatus.INDIFFERENT
         } else {
             LikeStatus.LIKE
         }
 
+        OfflinePlaylists.setRating(song, videoId, target)
         LikeState.set(videoId, target)
         refreshCustomLayouts()
+        if (song.localUri != null || !SignedIn.state(this).value) return
         favoriteActionJob = scope.launch {
             YtMusicRepository.rate(videoId, target)
                 .onFailure {
-                    LikeState.set(videoId, previous)
                     refreshCustomLayouts()
                     TrackLog.w("Daze", "notification favorite failed: ${it.message}", about = videoId)
                 }
@@ -3302,7 +3305,11 @@ private val speakers by lazy { Speakers(listOf(castPlayback)) }
         NerdStats.onTrackTransition(mediaItem?.mediaId)
         measuredBitrateCache.clear()
         AudioOutputStatus.onTrackTransition()
-        mediaItem?.let { AudioCache.notePlayed(it.toSong(), it.localConfiguration?.uri) }
+        mediaItem?.let {
+            val song = it.toSong()
+            OfflineHistory.record(song)
+            AudioCache.notePlayed(song, it.localConfiguration?.uri)
+        }
         scheduleForeignCachePurge()
         mediaItem?.mediaId?.let { id ->
             resolveLocalBitrate(id, mediaItem)
@@ -6660,12 +6667,7 @@ override fun onDestroy() {
                     ?.takeIf(::canLike)
                     ?.let { item ->
                         val song = item.toSong()
-                        if (song.localUri != null) {
-                            OfflinePlaylists.toggleLike(song)
-                        } else {
-                            if (OfflinePlaylists.isLiked(song) == isLiked(item)) OfflinePlaylists.toggleLike(song)
-                            toggleFavoriteFromNotification(item.mediaId)
-                        }
+                        toggleFavoriteFromNotification(song)
                     }
                 else -> return Futures.immediateFuture(
                     SessionResult(SessionError.ERROR_NOT_SUPPORTED),
