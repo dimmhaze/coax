@@ -1,8 +1,0 @@
-{
-  "name": "coax-site",
-  "private": true,
-  "type": "module",
-  "devDependencies": {
-    "cf": "1.1.0"
-  }
-}
