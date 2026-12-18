@@ -26,5 +26,3 @@ This repository is no longer the primary development location for Ciel.
 All future development and updates are taking place in the new repositories listed above. Please update your bookmarks and follow the appropriate repository for your platform.
 
 **Thank you for your support! ❤️**
-
-— **The Ciel Team**
